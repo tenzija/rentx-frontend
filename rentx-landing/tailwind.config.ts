@@ -7,11 +7,11 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      fontFamily: {
-        display: ["var(--font-display)", "ui-sans-serif", "system-ui"],
-        body: ["var(--font-body)", "ui-sans-serif", "system-ui"],
-        sans: ["var(--font-body)", "ui-sans-serif", "system-ui"], // default
-      },
+    fontFamily: {
+            display: ["var(--font-display)", "ui-sans-serif", "system-ui"],
+            body: ["var(--font-body)", "ui-sans-serif", "system-ui"],
+            sans: ["var(--font-body)", "ui-sans-serif", "system-ui"],
+        },
     },
   },
   plugins: [],

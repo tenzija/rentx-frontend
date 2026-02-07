@@ -786,7 +786,7 @@ function CTA() {
               <Sparkles size={16} />
               <span>Early access</span>
             </div>
-            <h3 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
+            <h3 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl font-display">
               Launch RentX with a premium first impression
             </h3>
             <p className="rx-muted mt-3 max-w-xl text-base">
@@ -851,7 +851,7 @@ function Footer() {
       <div className="rx-container py-10">
         <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
           <div>
-            <div className="text-sm font-semibold">RentX</div>
+            <div className="text-sm font-semibold font-display">RentX</div>
             <div className="rx-muted mt-1 text-xs">
               © {new Date().getFullYear()} RentX. All rights reserved.
             </div>

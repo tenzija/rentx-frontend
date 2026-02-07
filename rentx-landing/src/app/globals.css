@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* Tailwind v4 custom utilities for fonts */
+@utility font-body {
+  font-family: var(--font-body), ui-sans-serif, system-ui, -apple-system, Segoe UI,
+    Roboto, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+@utility font-display {
+  font-family: var(--font-display), var(--font-body), ui-sans-serif, system-ui,
+    -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+}
+
 /* =========================
    RentX Theme Tokens
    Light: Modern Tech Luxe
@@ -104,7 +115,7 @@ html {
   }
 
   .rx-btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold leading-none transition;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold leading-none transition font-body tracking-tight;
   }
 
   .rx-btn-primary {
@@ -131,7 +142,7 @@ html {
   .rx-pill {
     border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
     background: color-mix(in srgb, var(--surface) 60%, transparent);
-    @apply inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium leading-none;
+    @apply inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium leading-none font-body;
   }
 
   /* Make svg icons align consistently inside pills/buttons */
