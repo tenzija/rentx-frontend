@@ -210,7 +210,7 @@ function Header() {
           {/* <ThemeToggle /> */}
           <a 
             className="rx-btn rx-btn-primary hidden md:inline-flex" 
-            href="#cta"
+            href="http://localhost:3001/dashboard"
           >
             {/* Get early access <ArrowRight size={16} /> */}
             Launch App <ArrowRight size={16} />
