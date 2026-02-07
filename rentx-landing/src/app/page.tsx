@@ -208,8 +208,12 @@ function Header() {
 
         <div className="flex items-center gap-3">
           {/* <ThemeToggle /> */}
-          <a className="rx-btn rx-btn-primary hidden md:inline-flex" href="#cta">
-            Get early access <ArrowRight size={16} />
+          <a 
+            className="rx-btn rx-btn-primary hidden md:inline-flex" 
+            href="#cta"
+          >
+            {/* Get early access <ArrowRight size={16} /> */}
+            Launch App <ArrowRight size={16} />
           </a>
         </div>
       </div>
