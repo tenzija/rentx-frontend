@@ -1,26 +1,115 @@
 @import "tailwindcss";
 
+/* Tailwind v4 custom utilities for fonts */
+@utility font-body {
+  font-family: var(--font-body), ui-sans-serif, system-ui, -apple-system, Segoe UI,
+    Roboto, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+@utility font-display {
+  font-family: var(--font-display), var(--font-body), ui-sans-serif, system-ui,
+    -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+/* Light: Modern Tech Luxe */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #ffffff;
+  --surface: #f3f4f6;
+  --text: #1f2937;
+  --muted: #9ca3af;
+  --border: #d1d5db;
+
+  --gold: #f2c94c;
+  --gold2: #c89b2c;
+
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  --ring: 0 0 0 6px rgba(242, 201, 76, 0.22);
+
+  --background: var(--bg);
+  --foreground: var(--text);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Dark: Sleek Dark */
+.dark {
+  --bg: #0a0a0b;
+  --surface: #141418;
+  --text: #f3f4f6;
+  --muted: #a1a1aa;
+  --border: #27272a;
+
+  --gold: #f2c94c;
+  --gold2: #c89b2c;
+
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  --ring: 0 0 0 6px rgba(242, 201, 76, 0.16);
+
+  --background: var(--bg);
+  --foreground: var(--text);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  height: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body), ui-sans-serif, system-ui, -apple-system,
+    Segoe UI, Roboto, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Scrollbar */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold2) color-mix(in srgb, var(--bg) 85%, var(--surface));
+}
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: color-mix(in srgb, var(--bg) 85%, var(--surface)); }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--gold), var(--gold2));
+  border-radius: 999px;
+  border: 3px solid color-mix(in srgb, var(--bg) 80%, var(--surface));
+}
+::-webkit-scrollbar-thumb:hover { filter: brightness(1.08); }
+
+@layer components {
+  .rx-container { @apply mx-auto w-full max-w-7xl px-6 sm:px-8 lg:px-12; }
+
+  .rx-card {
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+    box-shadow: var(--shadow);
+    @apply rounded-2xl;
+  }
+
+  .rx-muted { color: var(--muted); }
+
+  .rx-pill {
+    border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+    background: color-mix(in srgb, var(--surface) 60%, transparent);
+    @apply inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium leading-none font-body;
+  }
+
+  .rx-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold leading-none transition font-body tracking-tight;
+  }
+
+  .rx-btn-primary {
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    color: #0a0a0b;
+  }
+  .rx-btn-primary:hover { filter: brightness(1.05); transform: translateY(-1px); }
+
+  .rx-btn-ghost {
+    border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    background: color-mix(in srgb, var(--surface) 65%, transparent);
+    color: var(--text);
+  }
+  .rx-btn-ghost:hover { box-shadow: var(--ring); }
+
+  .rx-pill svg,
+  .rx-btn svg { @apply shrink-0; }
 }
