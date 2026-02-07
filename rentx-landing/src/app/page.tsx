@@ -868,7 +868,7 @@ function Footer() {
   );
 }
 
-export default function Page(): JSX.Element {
+export default function Page(): React.ReactElement {
   return (
     <>
       <ScrollProgress />
