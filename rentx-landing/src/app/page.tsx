@@ -61,7 +61,7 @@ function SectionHeading({ eyebrow, title, desc }: SectionHeadingProps) {
         <Sparkles size={16} />
         <span>{eyebrow}</span>
       </div>
-      <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
+      <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl font-display">
         {title}
       </h2>
       <p className="rx-muted mt-3 text-base sm:text-lg">{desc}</p>
@@ -182,7 +182,7 @@ function Header() {
             <Building2 size={20} />
           </div>
           <div className="leading-tight">
-            <div className="text-sm font-semibold">RentX</div>
+            <div className="text-sm font-semibold font-display">RentX</div>
             <div className="rx-muted text-[11px]">Crypto Real Estate</div>
           </div>
         </Link>
@@ -244,7 +244,7 @@ function Hero() {
               </span>
             </div>
 
-            <h1 className="max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl">
+            <h1 className="max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl font-display">
               Real estate, reimagined for the{" "}
               <span
                 style={{
