@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import * as React from "react";
 import {
   motion,
@@ -206,7 +207,7 @@ function Header() {
         </nav>
 
         <div className="flex items-center gap-3">
-          <ThemeToggle />
+          {/* <ThemeToggle /> */}
           <a className="rx-btn rx-btn-primary hidden md:inline-flex" href="#cta">
             Get early access <ArrowRight size={16} />
           </a>
@@ -545,9 +546,30 @@ function StickyHowItWorks() {
 
 function ListingsPreview() {
   const listings = [
-    { city: "Belgrade", type: "Apartment", price: "€1,200/mo", tag: "Prime location" },
-    { city: "Novi Sad", type: "Studio", price: "€650/mo", tag: "Fast move-in" },
-    { city: "Budapest", type: "Loft", price: "€1,450/mo", tag: "EU expansion" },
+    {
+      city: "Belgrade",
+      type: "Apartment",
+      priceEur: "€1,200/mo",
+      priceBtc: "0.028 BTC/mo",
+      tag: "Prime location",
+      image: "/images/beograd.jpg",
+    },
+    {
+      city: "Novi Sad",
+      type: "Studio",
+      priceEur: "€650/mo",
+      priceBtc: "0.015 BTC/mo",
+      tag: "Fast move-in",
+      image: "/images/ns.jpg",
+    },
+    {
+      city: "Budapest",
+      type: "Loft",
+      priceEur: "€1,450/mo",
+      priceBtc: "0.034 BTC/mo",
+      tag: "EU expansion",
+      image: "/images/budapest.jpg",
+    },
   ];
 
   return (
@@ -560,22 +582,46 @@ function ListingsPreview() {
 
       <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
         {listings.map((l, i) => (
-          <FadeIn key={l.city} delay={i * 0.06} className="rx-card overflow-hidden">
-            <div className="relative aspect-[16/10]">
+          <FadeIn
+            key={l.city}
+            delay={i * 0.06}
+            className="rx-card group overflow-hidden"
+          >
+            {/* IMAGE ROUTING (uses your `image` field) */}
+            <div className="relative aspect-[16/10] overflow-hidden">
+              <Image
+                src={l.image}
+                alt={`${l.city} ${l.type}`}
+                fill
+                priority={i === 0}
+                sizes="(max-width: 768px) 100vw, 33vw"
+                className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+              />
+
+              {/* Luxe overlay */}
               <div
                 className="absolute inset-0"
                 style={{
                   background:
-                    "radial-gradient(600px circle at 30% 25%, rgba(242,201,76,0.22), transparent 55%), linear-gradient(135deg, rgba(255,255,255,0.12), rgba(0,0,0,0.25))",
+                    "radial-gradient(600px circle at 30% 25%, rgba(242,201,76,0.22), transparent 55%), linear-gradient(to top, rgba(0,0,0,0.55), rgba(0,0,0,0.05))",
                 }}
               />
+
               <div className="absolute left-4 top-4">
                 <span className="rx-pill">{l.tag}</span>
               </div>
+
               <div className="absolute bottom-4 left-4 right-4">
                 <div className="text-lg font-semibold">{l.city}</div>
-                <div className="rx-muted text-sm">
-                  {l.type} • {l.price}
+
+                {/* EUR (muted) + BTC (highlighted) */}
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                  <span className="rx-muted">{l.type}</span>
+                  <span className="rx-muted">•</span>
+                  <span className="rx-muted">{l.priceEur}</span>
+                  <span className="text-[color:var(--gold)] font-semibold">
+                    {l.priceBtc}
+                  </span>
                 </div>
               </div>
             </div>
@@ -584,16 +630,17 @@ function ListingsPreview() {
               <div className="flex items-center justify-between">
                 <div className="text-sm font-semibold">Crypto options</div>
                 <span className="rx-pill">
-                  <Wallet size={16} /> USDC / ETH / BTC
+                  <Wallet size={16} className="shrink-0" /> USDC / ETH / BTC
                 </span>
               </div>
 
               <div className="rx-muted mt-3 text-sm">
-                Add more details here: deposit rules, availability, partner verified badge, etc.
+                Add more details here: deposit rules, availability, partner verified
+                badge, etc.
               </div>
 
               <a className="rx-btn rx-btn-ghost mt-5 w-full" href="#cta">
-                Request access <ArrowRight size={16} />
+                Request access <ArrowRight size={16} className="shrink-0" />
               </a>
             </div>
           </FadeIn>
