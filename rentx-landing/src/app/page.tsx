@@ -58,7 +58,7 @@ function SectionHeading({ eyebrow, title, desc }: SectionHeadingProps) {
   return (
     <div className="mx-auto max-w-3xl text-center">
       <div className="rx-pill mx-auto w-fit">
-        <Sparkles size={14} />
+        <Sparkles size={16} />
         <span>{eyebrow}</span>
       </div>
       <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -71,41 +71,48 @@ function SectionHeading({ eyebrow, title, desc }: SectionHeadingProps) {
 
 function ThemeToggle() {
   const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => setMounted(true), []);
+
+  const active = mounted ? theme : "system";
 
   return (
     <div className="flex items-center gap-2 rounded-full border border-[color:var(--border)] bg-[color:var(--surface)]/60 p-1">
       <button
         className={cx(
-          "inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold transition",
-          theme === "light" ? "shadow-sm" : "opacity-70 hover:opacity-100"
+          "inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold leading-none transition",
+          active === "light" ? "shadow-sm" : "opacity-70 hover:opacity-100"
         )}
         onClick={() => setTheme("light")}
         aria-label="Light mode"
         type="button"
       >
-        <Sun size={14} /> Light
+        <Sun size={16} className="shrink-0" /> Light
       </button>
+
       <button
         className={cx(
-          "inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold transition",
-          theme === "dark" ? "shadow-sm" : "opacity-70 hover:opacity-100"
+          "inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold leading-none transition",
+          active === "dark" ? "shadow-sm" : "opacity-70 hover:opacity-100"
         )}
         onClick={() => setTheme("dark")}
         aria-label="Dark mode"
         type="button"
       >
-        <Moon size={14} /> Dark
+        <Moon size={16} className="shrink-0" /> Dark
       </button>
+
       <button
         className={cx(
-          "inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold transition",
-          theme === "system" ? "shadow-sm" : "opacity-70 hover:opacity-100"
+          "inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold leading-none transition",
+          active === "system" ? "shadow-sm" : "opacity-70 hover:opacity-100"
         )}
         onClick={() => setTheme("system")}
         aria-label="System mode"
         type="button"
       >
-        <Laptop size={14} /> Auto
+        <Laptop size={16} className="shrink-0" /> Auto
       </button>
     </div>
   );
@@ -172,7 +179,7 @@ function Header() {
               color: "#0A0A0B",
             }}
           >
-            <Building2 size={18} />
+            <Building2 size={20} />
           </div>
           <div className="leading-tight">
             <div className="text-sm font-semibold">RentX</div>
@@ -231,7 +238,7 @@ function Hero() {
         >
           <div className="flex flex-col items-start gap-6">
             <div className="rx-pill">
-              <Wallet size={14} />
+              <Wallet size={16} />
               <span>
                 Rent & buy property with crypto — built for real-world settlement
               </span>
@@ -381,7 +388,7 @@ function Features() {
                     color: "#0A0A0B",
                   }}
                 >
-                  <Icon size={18} />
+                  <Icon size={20} />
                 </div>
                 <div>
                   <div className="text-lg font-semibold">{f.title}</div>
@@ -392,7 +399,7 @@ function Features() {
               <div className="mt-5 flex flex-wrap gap-2">
                 {["Fast", "Clear UX", "Trust", "Mobile-first"].map((t) => (
                   <span key={t} className="rx-pill">
-                    <Check size={14} /> {t}
+                    <Check size={16} /> {t}
                   </span>
                 ))}
               </div>
@@ -455,7 +462,7 @@ function StickyHowItWorks() {
             <div className="flex items-center justify-between">
               <div className="text-sm font-semibold">Experience preview</div>
               <span className="rx-pill">
-                <Sparkles size={14} /> Scroll storytelling
+                <Sparkles size={16} /> Scroll storytelling
               </span>
             </div>
 
@@ -519,7 +526,7 @@ function StickyHowItWorks() {
                         {["KYC-ready", "Status tracking", "Partner UX"].map(
                           (t) => (
                             <span key={t} className="rx-pill">
-                              <Check size={14} /> {t}
+                              <Check size={16} /> {t}
                             </span>
                           )
                         )}
@@ -577,7 +584,7 @@ function ListingsPreview() {
               <div className="flex items-center justify-between">
                 <div className="text-sm font-semibold">Crypto options</div>
                 <span className="rx-pill">
-                  <Wallet size={14} /> USDC / ETH / BTC
+                  <Wallet size={16} /> USDC / ETH / BTC
                 </span>
               </div>
 
@@ -661,7 +668,7 @@ function Security() {
                     color: "#0A0A0B",
                   }}
                 >
-                  <Icon size={18} />
+                  <Icon size={20} />
                 </div>
                 <div>
                   <div className="text-lg font-semibold">{it.title}</div>
@@ -713,7 +720,7 @@ function Testimonials() {
                 <div className="rx-muted text-xs">{q.role}</div>
               </div>
               <span className="rx-pill">
-                <Sparkles size={14} /> Verified
+                <Sparkles size={16} /> Verified
               </span>
             </div>
           </FadeIn>
@@ -776,7 +783,7 @@ function CTA() {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           <div className="md:col-span-7">
             <div className="rx-pill w-fit">
-              <Sparkles size={14} />
+              <Sparkles size={16} />
               <span>Early access</span>
             </div>
             <h3 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -820,7 +827,7 @@ function CTA() {
                         color: "#0A0A0B",
                       }}
                     >
-                      <Check size={14} />
+                      <Check size={16} />
                     </div>
                     <span>{t}</span>
                   </div>
