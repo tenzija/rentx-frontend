@@ -23,7 +23,7 @@ export const CATALOG: Record<TabKey, CatalogItem[]> = {
     { id: "rdth-1", kind: "rent_daily", title: "Hillside Escape", location: "Thessaloniki, Greece", subtitle: "View • Chill", image: "/images/thessaloniki.jpg", priceEur: "€95/night", priceBtc: "0.0022 BTC/night" },
   ],
   rent_monthly: [
-    { id: "rmbg-1", kind: "rent_monthly", title: "Business Apartment", location: "Belgrade, Serbia", subtitle: "Furnished • Long stay", image: "/images/beograd.jpg", priceEur: "€1,200/mo", priceBtc: "0.028 BTC/mo" },
+    { id: "rmbg-1", kind: "rent_monthly", title: "Business Apartment", location: "Belgrade, Serbia", subtitle: "Furnished • Long stay", image: "/images/beograd2.jpg", priceEur: "€1,200/mo", priceBtc: "0.028 BTC/mo" },
     { id: "rmsk-1", kind: "rent_monthly", title: "Modern Flat", location: "Skopje, N. Macedonia", subtitle: "New build • Quiet", image: "/images/skopje.jpg", priceEur: "€780/mo", priceBtc: "0.018 BTC/mo" },
     { id: "rmsa-1", kind: "rent_monthly", title: "Central Studio", location: "Sarajevo, BiH", subtitle: "Old town • Stylish", image: "/images/sarajevo.jpg", priceEur: "€690/mo", priceBtc: "0.016 BTC/mo" },
   ],
