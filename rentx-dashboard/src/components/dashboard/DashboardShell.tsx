@@ -203,10 +203,16 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                     className={[
                       "grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-out",
                       rentOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+                      rentOpen ? "pointer-events-auto" : "pointer-events-none",
                     ].join(" ")}
                   >
-                    {/* NOTE: padding moved INSIDE submenu so ring has room and doesn’t collide */}
-                    <div className="min-h-0 space-y-2 px-2 pb-1.5 pt-1.5">
+                    <div
+                      className={[
+                        "min-h-0 space-y-2",
+                        // ✅ Only add padding when open (removes the nasty bottom space when closed)
+                        rentOpen ? "px-2 pb-1.5 pt-1.5" : "px-0 pb-0 pt-0",
+                      ].join(" ")}
+                    >
                       <button
                         onClick={() => setActive("rent_daily")}
                         className={`w-full rounded-2xl px-3 py-2.5 text-left text-sm transition ${
