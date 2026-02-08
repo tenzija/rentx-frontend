@@ -14,6 +14,9 @@ import {
   Building2,
   Plane,
   Ticket,
+  ChevronDown,
+  ChevronUp,
+  X,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import Image from "next/image";
@@ -21,29 +24,63 @@ import { CATALOG, TabKey, CatalogItem } from "@/lib/catalog";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useRouter } from "next/navigation";
 
-const tabs: Array<{ key: TabKey; label: string; icon: React.ElementType }> = [
-  { key: "buy", label: "Buy", icon: Building2 },
-  { key: "rent_daily", label: "Rent (Daily)", icon: Home },
-  { key: "rent_monthly", label: "Rent (Monthly)", icon: Home },
-  { key: "flights", label: "Flights", icon: Plane },
-  { key: "activities", label: "Activities", icon: Ticket },
-];
+const LABELS: Record<TabKey, string> = {
+  buy: "Buy",
+  rent_daily: "Rent (Daily)",
+  rent_monthly: "Rent (Monthly)",
+  flights: "Flights",
+  activities: "Activities",
+};
 
-export default function DashboardShell({
-  initialAuthed,
-}: {
-  initialAuthed: boolean;
-}) {
+export default function DashboardShell({ initialAuthed }: { initialAuthed: boolean }) {
   const router = useRouter();
   const { authed, refresh } = useAuth();
   const effectiveAuthed = authed || initialAuthed;
 
   const [active, setActive] = React.useState<TabKey>("buy");
+
+  // Search
+  const [query, setQuery] = React.useState("");
+  const q = query.trim().toLowerCase();
+
+  // Theme
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
 
-  const activeTab = tabs.find((t) => t.key === active);
+  // Mobile sidebar dropdown
+  const [mobileNavOpen, setMobileNavOpen] = React.useState(true);
+
+  // Rent grouping
+  const [rentOpen, setRentOpen] = React.useState(
+    active === "rent_daily" || active === "rent_monthly"
+  );
+
+  React.useEffect(() => {
+    if (active === "rent_daily" || active === "rent_monthly") setRentOpen(true);
+  }, [active]);
+
+  const activeLabel = LABELS[active];
+
+  const baseItems = React.useMemo(() => CATALOG[active] ?? [], [active]);
+
+  const filteredItems = React.useMemo(() => {
+    if (!q) return baseItems;
+    return baseItems.filter((it) => {
+      const hay = [
+        it.title,
+        it.location,
+        it.subtitle,
+        it.priceEur,
+        it.priceBtc,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      return hay.includes(q);
+    });
+  }, [baseItems, q]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -53,9 +90,7 @@ export default function DashboardShell({
 
   function onSelectItem(it: CatalogItem) {
     if (!effectiveAuthed) {
-      router.push(
-        `/auth/login?next=${encodeURIComponent(`/dashboard/item/${it.id}`)}`
-      );
+      router.push(`/auth/login?next=${encodeURIComponent(`/dashboard/item/${it.id}`)}`);
       return;
     }
     router.push(`/dashboard/item/${it.id}`);
@@ -65,6 +100,8 @@ export default function DashboardShell({
     const next = mounted && theme === "dark" ? "light" : "dark";
     setTheme(next);
   }
+
+  const isRentActive = active === "rent_daily" || active === "rent_monthly";
 
   return (
     <div className="min-h-screen bg-[color:var(--bg)]">
@@ -77,215 +114,350 @@ export default function DashboardShell({
         }}
       />
 
-      {/* Full-width app shell */}
+      {/* App shell */}
       <div className="flex min-h-screen w-full flex-col lg:flex-row">
-        {/* Sidebar: flush-left + full height */}
+        {/* Sidebar */}
         <aside className="w-full shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/60 backdrop-blur-xl lg:h-screen lg:w-[300px] lg:border-b-0 lg:border-r">
           <div className="flex h-full flex-col p-5">
-            {/* Brand */}
-            <div className="flex items-center gap-3">
-              <div
-                className="grid h-10 w-10 place-items-center rounded-2xl"
-                style={{
-                  background: "linear-gradient(135deg, var(--gold), var(--gold2))",
-                  color: "#0A0A0B",
-                }}
+            {/* Brand + mobile dropdown toggle */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div
+                  className="grid h-10 w-10 place-items-center rounded-2xl"
+                  style={{
+                    background: "linear-gradient(135deg, var(--gold), var(--gold2))",
+                    color: "#0A0A0B",
+                  }}
+                >
+                  <LayoutGrid size={18} />
+                </div>
+                <div>
+                  <div className="text-sm font-semibold font-display">RentX</div>
+                  <div className="rx-muted text-xs">Dashboard</div>
+                </div>
+              </div>
+
+              {/* Only on mobile/small screens */}
+              <button
+                type="button"
+                className="rx-btn rx-btn-ghost px-3 py-2 lg:hidden"
+                onClick={() => setMobileNavOpen((v) => !v)}
+                aria-label={mobileNavOpen ? "Collapse menu" : "Expand menu"}
               >
-                <LayoutGrid size={18} />
-              </div>
-              <div>
-                <div className="text-sm font-semibold font-display">RentX</div>
-                <div className="rx-muted text-xs">Dashboard</div>
-              </div>
+                {mobileNavOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+              </button>
             </div>
 
-            {/* Nav */}
-            <div className="mt-5 space-y-2">
-              {tabs.map((t) => {
-                const Icon = t.icon;
-                const isActive = active === t.key;
-                return (
+            {/* Dropdown area (mobile collapsible, desktop always open) */}
+            <div
+              className={[
+                "overflow-hidden transition-[max-height,opacity] duration-300 ease-out",
+                mobileNavOpen ? "max-h-[520px] opacity-100" : "max-h-0 opacity-0 lg:max-h-none lg:opacity-100",
+                "lg:max-h-none lg:opacity-100",
+              ].join(" ")}
+            >
+              {/* Nav */}
+              <div className="mt-5 space-y-2">
+                {/* Buy */}
+                <button
+                  onClick={() => setActive("buy")}
+                  className={`w-full rounded-2xl px-3 py-3 text-left text-sm transition ${
+                    active === "buy"
+                      ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]"
+                      : "hover:bg-[color:var(--bg)]/40"
+                  }`}
+                  type="button"
+                >
+                  <div className="flex items-center gap-3">
+                    <Building2 size={18} className="shrink-0" />
+                    <span className="font-semibold">Buy</span>
+                  </div>
+                </button>
+
+                {/* Rent group */}
+                <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/20">
                   <button
-                    key={t.key}
-                    onClick={() => setActive(t.key)}
+                    type="button"
+                    onClick={() => setRentOpen((v) => !v)}
                     className={`w-full rounded-2xl px-3 py-3 text-left text-sm transition ${
-                      isActive
+                      isRentActive
                         ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]"
                         : "hover:bg-[color:var(--bg)]/40"
                     }`}
-                    type="button"
                   >
-                    <div className="flex items-center gap-3">
-                      <Icon size={18} className="shrink-0" />
-                      <span className="font-semibold">{t.label}</span>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <Home size={18} className="shrink-0" />
+                        <span className="font-semibold">Rent</span>
+                      </div>
+                      {rentOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
                     </div>
                   </button>
-                );
-              })}
-            </div>
 
-            {/* Push lock box to bottom */}
-            <div className="mt-auto pt-5">
-              {!effectiveAuthed && (
-                <div className="rx-card p-4">
-                  <div className="text-sm font-semibold">Locked content</div>
-                  <div className="rx-muted mt-1 text-xs">
-                    Log in to view exact pricing, availability, and booking flows.
-                  </div>
-                  <div className="mt-3 flex gap-2">
-                    <Link
-                      className="rx-btn rx-btn-primary w-full"
-                      href="/auth/login"
-                    >
-                      Login <ArrowRight size={16} />
-                    </Link>
+                  <div
+                    className={[
+                      "grid overflow-hidden px-2 transition-[grid-template-rows,opacity] duration-300 ease-out",
+                      rentOpen ? "grid-rows-[1fr] opacity-100 pb-2" : "grid-rows-[0fr] opacity-0 pb-0",
+                    ].join(" ")}
+                  >
+                    <div className="min-h-0 space-y-2">
+                      <button
+                        onClick={() => setActive("rent_daily")}
+                        className={`w-full rounded-2xl px-3 py-2 text-left text-sm transition ${
+                          active === "rent_daily"
+                            ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]"
+                            : "hover:bg-[color:var(--bg)]/40"
+                        }`}
+                        type="button"
+                      >
+                        <div className="flex items-center gap-3">
+                          <Home size={16} className="shrink-0 opacity-80" />
+                          <span className="font-semibold">Daily</span>
+                        </div>
+                      </button>
+
+                      <button
+                        onClick={() => setActive("rent_monthly")}
+                        className={`w-full rounded-2xl px-3 py-2 text-left text-sm transition ${
+                          active === "rent_monthly"
+                            ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]"
+                            : "hover:bg-[color:var(--bg)]/40"
+                        }`}
+                        type="button"
+                      >
+                        <div className="flex items-center gap-3">
+                          <Home size={16} className="shrink-0 opacity-80" />
+                          <span className="font-semibold">Monthly</span>
+                        </div>
+                      </button>
+                    </div>
                   </div>
                 </div>
-              )}
+
+                {/* Flights */}
+                <button
+                  onClick={() => setActive("flights")}
+                  className={`w-full rounded-2xl px-3 py-3 text-left text-sm transition ${
+                    active === "flights"
+                      ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]"
+                      : "hover:bg-[color:var(--bg)]/40"
+                  }`}
+                  type="button"
+                >
+                  <div className="flex items-center gap-3">
+                    <Plane size={18} className="shrink-0" />
+                    <span className="font-semibold">Flights</span>
+                  </div>
+                </button>
+
+                {/* Activities */}
+                <button
+                  onClick={() => setActive("activities")}
+                  className={`w-full rounded-2xl px-3 py-3 text-left text-sm transition ${
+                    active === "activities"
+                      ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]"
+                      : "hover:bg-[color:var(--bg)]/40"
+                  }`}
+                  type="button"
+                >
+                  <div className="flex items-center gap-3">
+                    <Ticket size={18} className="shrink-0" />
+                    <span className="font-semibold">Activities</span>
+                  </div>
+                </button>
+              </div>
+
+              {/* Locked box */}
+              <div className="pt-5">
+                {!effectiveAuthed && (
+                  <div className="rx-card p-4">
+                    <div className="text-sm font-semibold">Locked content</div>
+                    <div className="rx-muted mt-1 text-xs">
+                      Log in to view exact pricing, availability, and booking flows.
+                    </div>
+                    <div className="mt-3 flex gap-2">
+                      <Link className="rx-btn rx-btn-primary w-full" href="/auth/login">
+                        Login <ArrowRight size={16} />
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
+
+            {/* Keep spacing on desktop */}
+            <div className="mt-auto hidden lg:block" />
           </div>
         </aside>
 
-        {/* Right side: header full width + scrollable content */}
+        {/* Main */}
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* Header: full width (no container max width) */}
+          {/* Header */}
           <header className="sticky top-0 z-40 border-b border-[color:var(--border)] bg-[color:var(--bg)]/70 backdrop-blur-xl">
             <div className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <div className="text-xl font-semibold font-display">
-                  {activeTab?.label}
-                </div>
-                <div className="rx-muted text-sm">
-                  Curated options across the Balkan peninsula
-                </div>
+                <div className="text-xl font-semibold font-display">{activeLabel}</div>
+                <div className="rx-muted text-sm">Curated options across the Balkan peninsula</div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="hidden sm:flex items-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                {/* Search (now works) */}
+                <div className="flex w-full items-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 sm:w-[320px]">
                   <Search size={16} className="rx-muted" />
                   <input
-                    className="bg-transparent text-sm outline-none placeholder:text-[color:var(--muted)]"
-                    placeholder="Search (demo)"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    className="w-full bg-transparent text-sm outline-none placeholder:text-[color:var(--muted)]"
+                    placeholder={`Search ${activeLabel.toLowerCase()}...`}
                   />
+                  {query.trim().length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery("")}
+                      className="grid h-7 w-7 place-items-center rounded-full hover:bg-[color:var(--surface)]"
+                      aria-label="Clear search"
+                    >
+                      <X size={16} />
+                    </button>
+                  )}
                 </div>
 
-                <button
-                  className="rx-btn rx-btn-ghost px-4"
-                  onClick={toggleTheme}
-                  type="button"
-                  aria-label="Toggle theme"
-                >
-                  {mounted && theme === "dark" ? (
-                    <Sun size={16} />
-                  ) : (
-                    <Moon size={16} />
-                  )}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    className="rx-btn rx-btn-ghost px-4"
+                    onClick={toggleTheme}
+                    type="button"
+                    aria-label="Toggle theme"
+                  >
+                    {mounted && theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+                  </button>
 
-                {!effectiveAuthed ? (
+                  {!effectiveAuthed ? (
+                    <>
+                      <Link className="rx-btn rx-btn-ghost" href="/auth/login">
+                        Login
+                      </Link>
+                      <Link className="rx-btn rx-btn-primary" href="/auth/register">
+                        Register <ArrowRight size={16} />
+                      </Link>
+                    </>
+                  ) : (
+                    <button className="rx-btn rx-btn-ghost" onClick={logout} type="button">
+                      Logout <LogOut size={16} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Search stats */}
+            <div className="px-6 pb-3 text-xs">
+              <span className="rx-muted">
+                Showing <span className="font-semibold text-[color:var(--text)]">{filteredItems.length}</span>
+                {q ? (
                   <>
-                    <Link className="rx-btn rx-btn-ghost" href="/auth/login">
-                      Login
-                    </Link>
-                    <Link className="rx-btn rx-btn-primary" href="/auth/register">
-                      Register <ArrowRight size={16} />
-                    </Link>
+                    {" "}
+                    of <span className="font-semibold text-[color:var(--text)]">{baseItems.length}</span> results
+                    for <span className="font-semibold text-[color:var(--gold2)]">“{query.trim()}”</span>
                   </>
                 ) : (
-                  <button
-                    className="rx-btn rx-btn-ghost"
-                    onClick={logout}
-                    type="button"
-                  >
-                    Logout <LogOut size={16} />
-                  </button>
+                  <> results</>
                 )}
-              </div>
+              </span>
             </div>
           </header>
 
           {/* Content */}
           <main className="flex-1 px-6 py-6">
-            <motion.div
-              className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3"
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: "easeOut" }}
-              key={active}
-            >
-              {CATALOG[active].map((it) => (
-                <button
-                  key={it.id}
-                  onClick={() => onSelectItem(it)}
-                  className="rx-card group overflow-hidden text-left"
-                  type="button"
-                >
-                  <div className="relative aspect-[16/10] overflow-hidden">
-                    <Image
-                      src={it.image}
-                      alt={it.title}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                    />
+            {filteredItems.length === 0 ? (
+              <div className="rx-card p-8">
+                <div className="text-lg font-semibold font-display">No matches</div>
+                <div className="rx-muted mt-2 text-sm">
+                  Try searching by city, title, or property type.
+                </div>
+              </div>
+            ) : (
+              <motion.div
+                className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3"
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, ease: "easeOut" }}
+                key={active}
+              >
+                {filteredItems.map((it) => (
+                  <button
+                    key={it.id}
+                    onClick={() => onSelectItem(it)}
+                    className="rx-card group overflow-hidden text-left"
+                    type="button"
+                  >
+                    <div className="relative aspect-[16/10] overflow-hidden">
+                      <Image
+                        src={it.image}
+                        alt={it.title}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                      />
 
-                    <div
-                      className="absolute inset-0"
-                      style={{
-                        background:
-                          "linear-gradient(to top, rgba(0,0,0,0.65), rgba(0,0,0,0.05)), radial-gradient(600px circle at 30% 20%, rgba(242,201,76,0.18), transparent 55%)",
-                      }}
-                    />
+                      <div
+                        className="absolute inset-0"
+                        style={{
+                          background:
+                            "linear-gradient(to top, rgba(0,0,0,0.65), rgba(0,0,0,0.05)), radial-gradient(600px circle at 30% 20%, rgba(242,201,76,0.18), transparent 55%)",
+                        }}
+                      />
 
-                    {!effectiveAuthed && (
-                      <div className="absolute inset-0 grid place-items-center">
-                        <div className="rx-card px-4 py-3 backdrop-blur-xl">
-                          <div className="text-sm font-semibold">
-                            Sign in to view details
+                      {!effectiveAuthed && (
+                        <div className="absolute inset-0 grid place-items-center">
+                          <div className="rx-card px-4 py-3 backdrop-blur-xl">
+                            <div className="text-sm font-semibold">
+                              Sign in to view details
+                            </div>
+                            <div className="rx-muted text-xs">
+                              Pricing • availability • booking
+                            </div>
                           </div>
-                          <div className="rx-muted text-xs">
-                            Pricing • availability • booking
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="absolute bottom-4 left-4 right-4">
-                      <div className="text-base font-semibold text-white">
-                        {it.title}
-                      </div>
-                      <div className="text-xs text-white/80">
-                        {it.location} • {it.subtitle}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-4">
-                    <div className="flex items-center justify-between">
-                      <span className="rx-pill">Balkan Picks</span>
-
-                      {effectiveAuthed ? (
-                        <div className="text-right text-sm">
-                          <div className="rx-muted">{it.priceEur}</div>
-                          <div className="font-semibold text-[color:var(--gold)]">
-                            {it.priceBtc}
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="text-right text-sm">
-                          <div className="rx-muted">€ —</div>
-                          <div className="rx-muted">BTC —</div>
                         </div>
                       )}
+
+                      <div className="absolute bottom-4 left-4 right-4">
+                        <div className="text-base font-semibold text-white">
+                          {it.title}
+                        </div>
+                        <div className="text-xs text-white/80">
+                          {it.location} • {it.subtitle}
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="rx-muted mt-3 text-xs">
-                      Click to {effectiveAuthed ? "open details" : "login and unlock"}
+                    <div className="p-4">
+                      <div className="flex items-center justify-between">
+                        <span className="rx-pill">Balkan Picks</span>
+
+                        {effectiveAuthed ? (
+                          <div className="text-right text-sm">
+                            <div className="rx-muted">{it.priceEur}</div>
+                            <div className="font-semibold text-[color:var(--gold)]">
+                              {it.priceBtc}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-right text-sm">
+                            <div className="rx-muted">€ —</div>
+                            <div className="rx-muted">BTC —</div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="rx-muted mt-3 text-xs">
+                        Click to {effectiveAuthed ? "open details" : "login and unlock"}
+                      </div>
                     </div>
-                  </div>
-                </button>
-              ))}
-            </motion.div>
+                  </button>
+                ))}
+              </motion.div>
+            )}
           </main>
         </div>
       </div>
