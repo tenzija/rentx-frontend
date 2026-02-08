@@ -11,13 +11,19 @@ function findItem(id: string) {
   return null;
 }
 
-export default async function Page({ params }: { params: { id: string } }) {
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params; // ✅ unwrap params
+
   const authed = await isAuthedServer();
   if (!authed) {
-    redirect(`/auth/login?next=${encodeURIComponent(`/dashboard/item/${params.id}`)}`);
+    redirect(`/auth/login?next=${encodeURIComponent(`/dashboard/item/${id}`)}`);
   }
 
-  const item = findItem(params.id);
+  const item = findItem(id);
   if (!item) redirect("/dashboard");
 
   return (
