@@ -118,7 +118,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
       <div className="flex min-h-screen w-full flex-col lg:flex-row">
         {/* Sidebar */}
         <aside className="w-full shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/60 backdrop-blur-xl lg:h-screen lg:w-[300px] lg:border-b-0 lg:border-r">
-          <div className="flex h-full flex-col p-5">
+          <div className="flex h-full flex-col px-3 py-4">
             {/* Brand + mobile dropdown toggle */}
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -157,7 +157,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
               ].join(" ")}
             >
               {/* Nav */}
-              <div className="mt-5 space-y-2">
+              <div className="mt-4 space-y-1.5 px-2">
                 {/* Buy */}
                 <button
                   onClick={() => setActive("buy")}
@@ -175,14 +175,18 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                 </button>
 
                 {/* Rent group */}
-                <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/20">
+                <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/10 p-1">
+                  {/* IMPORTANT:
+                      - Rent parent does NOT get the ring when a submenu item is active.
+                      - Only shows a subtle background when rent section is open/hovered.
+                  */}
                   <button
                     type="button"
                     onClick={() => setRentOpen((v) => !v)}
                     className={`w-full rounded-2xl px-3 py-3 text-left text-sm transition ${
-                      isRentActive
-                        ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]"
-                        : "hover:bg-[color:var(--bg)]/40"
+                      rentOpen
+                        ? "bg-[color:var(--bg)]/40"
+                        : "hover:bg-[color:var(--bg)]/30"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3">
@@ -194,16 +198,18 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                     </div>
                   </button>
 
+                  {/* Submenu */}
                   <div
                     className={[
-                      "grid overflow-hidden px-2 transition-[grid-template-rows,opacity] duration-300 ease-out",
-                      rentOpen ? "grid-rows-[1fr] opacity-100 pb-2" : "grid-rows-[0fr] opacity-0 pb-0",
+                      "grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-out",
+                      rentOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
                     ].join(" ")}
                   >
-                    <div className="min-h-0 space-y-2">
+                    {/* NOTE: padding moved INSIDE submenu so ring has room and doesn’t collide */}
+                    <div className="min-h-0 space-y-2 px-2 pb-1.5 pt-1.5">
                       <button
                         onClick={() => setActive("rent_daily")}
-                        className={`w-full rounded-2xl px-3 py-2 text-left text-sm transition ${
+                        className={`w-full rounded-2xl px-3 py-2.5 text-left text-sm transition ${
                           active === "rent_daily"
                             ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]"
                             : "hover:bg-[color:var(--bg)]/40"
@@ -218,7 +224,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
 
                       <button
                         onClick={() => setActive("rent_monthly")}
-                        className={`w-full rounded-2xl px-3 py-2 text-left text-sm transition ${
+                        className={`w-full rounded-2xl px-3 py-2.5 text-left text-sm transition ${
                           active === "rent_monthly"
                             ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]"
                             : "hover:bg-[color:var(--bg)]/40"
@@ -268,7 +274,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
               </div>
 
               {/* Locked box */}
-              <div className="pt-5">
+              <div className="pt-4 px-1">
                 {!effectiveAuthed && (
                   <div className="rx-card p-4">
                     <div className="text-sm font-semibold">Locked content</div>
