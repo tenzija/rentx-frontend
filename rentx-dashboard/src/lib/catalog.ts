@@ -33,8 +33,8 @@ export const CATALOG: Record<TabKey, CatalogItem[]> = {
     { id: "fl-3", kind: "flights", title: "SOF → BUD", location: "Sofia to Budapest", subtitle: "Direct • 1h 20m", image: "/images/flight.jpg", priceEur: "€99", priceBtc: "0.0023 BTC" },
   ],
   activities: [
-    { id: "act-1", kind: "activities", title: "Danube Sunset Cruise", location: "Belgrade, Serbia", subtitle: "2 hours • Drinks", image: "/images/activity.jpg", priceEur: "€35", priceBtc: "0.0008 BTC" },
-    { id: "act-2", kind: "activities", title: "Old Town Walking Tour", location: "Budapest, Hungary", subtitle: "3 hours • Guide", image: "/images/activity.jpg", priceEur: "€25", priceBtc: "0.0006 BTC" },
+    { id: "act-1", kind: "activities", title: "Danube Sunset Cruise", location: "Belgrade, Serbia", subtitle: "2 hours • Drinks", image: "/images/activity1.jpg", priceEur: "€35", priceBtc: "0.0008 BTC" },
+    { id: "act-2", kind: "activities", title: "Old Town Walking Tour", location: "Budapest, Hungary", subtitle: "3 hours • Guide", image: "/images/activity2.jpg", priceEur: "€25", priceBtc: "0.0006 BTC" },
     { id: "act-3", kind: "activities", title: "Bay Kayak Experience", location: "Kotor, Montenegro", subtitle: "Half day • Gear included", image: "/images/activity.jpg", priceEur: "€45", priceBtc: "0.0010 BTC" },
   ],
 };
