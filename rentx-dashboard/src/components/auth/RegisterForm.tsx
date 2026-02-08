@@ -2,14 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ArrowRight, UserPlus } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 
-export default function RegisterForm() {
+export default function RegisterForm({ nextPath = "/dashboard" }: { nextPath?: string }) {
   const router = useRouter();
-  const sp = useSearchParams();
-  const next = sp.get("next") || "/dashboard";
+  const next = nextPath;
   const { refresh } = useAuth();
 
   const [email, setEmail] = React.useState("");
@@ -70,7 +69,10 @@ export default function RegisterForm() {
 
               <div className="rx-muted text-xs">
                 Already have an account?{" "}
-                <Link className="text-[color:var(--gold2)] font-semibold" href={`/auth/login?next=${encodeURIComponent(next)}`}>
+                <Link
+                  className="text-[color:var(--gold2)] font-semibold"
+                  href={`/auth/login?next=${encodeURIComponent(next)}`}
+                >
                   Sign in
                 </Link>
               </div>

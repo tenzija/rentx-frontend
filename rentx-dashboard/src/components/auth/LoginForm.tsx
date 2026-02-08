@@ -2,14 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ArrowRight, KeyRound } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 
-export default function LoginForm() {
+export default function LoginForm({ nextUrl }: { nextUrl: string }) {
   const router = useRouter();
-  const sp = useSearchParams();
-  const next = sp.get("next") || "/dashboard";
   const { refresh } = useAuth();
 
   const [email, setEmail] = React.useState("");
@@ -35,7 +33,7 @@ export default function LoginForm() {
     }
 
     await refresh();
-    router.push(next);
+    router.push(nextUrl);
   }
 
   return (
@@ -64,13 +62,20 @@ export default function LoginForm() {
 
               {err && <div className="text-sm text-red-500">{err}</div>}
 
-              <button className="rx-btn rx-btn-primary w-full" disabled={loading} type="submit">
+              <button
+                className="rx-btn rx-btn-primary w-full"
+                disabled={loading}
+                type="submit"
+              >
                 {loading ? "Signing in..." : "Sign in"} <ArrowRight size={16} />
               </button>
 
               <div className="rx-muted text-xs">
                 No account?{" "}
-                <Link className="text-[color:var(--gold2)] font-semibold" href={`/auth/register?next=${encodeURIComponent(next)}`}>
+                <Link
+                  className="text-[color:var(--gold2)] font-semibold"
+                  href={`/auth/register?next=${encodeURIComponent(nextUrl)}`}
+                >
                   Create one
                 </Link>
               </div>
