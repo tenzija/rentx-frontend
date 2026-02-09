@@ -207,7 +207,7 @@ function Header() {
         </nav>
 
         <div className="flex items-center gap-3">
-          {/* <ThemeToggle /> */}
+          <ThemeToggle />
           <a 
             className="rx-btn rx-btn-primary hidden md:inline-flex" 
             // href="http://localhost:3001/dashboard"
