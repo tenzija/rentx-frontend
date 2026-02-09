@@ -93,7 +93,7 @@ function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label="Toggle theme"
-      className="inline-flex items-center justify-center rounded-full border border-[color:var(--border)] bg-[color:var(--surface)]/60 p-2.5 transition hover:shadow-sm"
+      className="rx-btn rx-btn-ghost px-4"
     >
       {mounted && isDark ? (
         <Sun size={18} className="shrink-0" />
