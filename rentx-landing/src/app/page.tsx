@@ -76,46 +76,31 @@ function ThemeToggle() {
 
   React.useEffect(() => setMounted(true), []);
 
-  const active = mounted ? theme : "system";
+  // Determine current effective mode
+  const isDark =
+    mounted &&
+    (theme === "dark" ||
+      (theme === "system" &&
+        window.matchMedia?.("(prefers-color-scheme: dark)").matches));
+
+  function toggle() {
+    // When toggling, set explicit theme (not system) for predictability
+    setTheme(isDark ? "light" : "dark");
+  }
 
   return (
-    <div className="flex items-center gap-2 rounded-full border border-[color:var(--border)] bg-[color:var(--surface)]/60 p-1">
-      <button
-        className={cx(
-          "inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold leading-none transition",
-          active === "light" ? "shadow-sm" : "opacity-70 hover:opacity-100"
-        )}
-        onClick={() => setTheme("light")}
-        aria-label="Light mode"
-        type="button"
-      >
-        <Sun size={16} className="shrink-0" /> Light
-      </button>
-
-      <button
-        className={cx(
-          "inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold leading-none transition",
-          active === "dark" ? "shadow-sm" : "opacity-70 hover:opacity-100"
-        )}
-        onClick={() => setTheme("dark")}
-        aria-label="Dark mode"
-        type="button"
-      >
-        <Moon size={16} className="shrink-0" /> Dark
-      </button>
-
-      <button
-        className={cx(
-          "inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold leading-none transition",
-          active === "system" ? "shadow-sm" : "opacity-70 hover:opacity-100"
-        )}
-        onClick={() => setTheme("system")}
-        aria-label="System mode"
-        type="button"
-      >
-        <Laptop size={16} className="shrink-0" /> Auto
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label="Toggle theme"
+      className="inline-flex items-center justify-center rounded-full border border-[color:var(--border)] bg-[color:var(--surface)]/60 p-2.5 transition hover:shadow-sm"
+    >
+      {mounted && isDark ? (
+        <Sun size={18} className="shrink-0" />
+      ) : (
+        <Moon size={18} className="shrink-0" />
+      )}
+    </button>
   );
 }
 
@@ -171,7 +156,7 @@ function VideoBackdrop({ src, overlay = true }: VideoBackdropProps) {
 function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-[color:var(--border)] bg-[color:var(--bg)]/70 backdrop-blur-xl">
-      <div className="rx-container flex h-16 items-center justify-between">
+      <div className="rx-container flex items-center justify-between py-3 sm:h-16 sm:py-0">
         <Link href="#top" className="flex items-center gap-2">
           <div
             className="grid h-9 w-9 place-items-center rounded-xl"
@@ -208,13 +193,13 @@ function Header() {
 
         <div className="flex items-center gap-3">
           <ThemeToggle />
-          <a 
-            className="rx-btn rx-btn-primary hidden md:inline-flex" 
-            // href="http://localhost:3001/dashboard"
+          <a
+            className="rx-btn rx-btn-primary inline-flex px-4 py-2 sm:px-5 sm:py-3 whitespace-nowrap"
             href="https://rentx-frontend-theta.vercel.app/dashboard"
           >
-            {/* Get early access <ArrowRight size={16} /> */}
-            Launch App <ArrowRight size={16} />
+            <span className="hidden sm:inline">Launch App</span>
+            <span className="sm:hidden">Launch</span>
+            <ArrowRight size={16} />
           </a>
         </div>
       </div>
