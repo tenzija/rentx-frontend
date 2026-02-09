@@ -210,7 +210,8 @@ function Header() {
           {/* <ThemeToggle /> */}
           <a 
             className="rx-btn rx-btn-primary hidden md:inline-flex" 
-            href="http://localhost:3001/dashboard"
+            // href="http://localhost:3001/dashboard"
+            href="https://rentx-frontend-theta.vercel.app/dashboard"
           >
             {/* Get early access <ArrowRight size={16} /> */}
             Launch App <ArrowRight size={16} />
