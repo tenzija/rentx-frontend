@@ -157,7 +157,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
               ].join(" ")}
             >
               {/* Nav */}
-              <div className="mt-4 space-y-1.5 px-2">
+              <div className="mt-4 space-y-2.5 px-2">
                 {/* Buy */}
                 <button
                   onClick={() => setActive("buy")}
