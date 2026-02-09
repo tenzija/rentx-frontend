@@ -306,15 +306,57 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Header */}
           <header className="sticky top-0 z-40 border-b border-[color:var(--border)] bg-[color:var(--bg)]/70 backdrop-blur-xl">
-            <div className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <div className="text-xl font-semibold font-display">{activeLabel}</div>
-                <div className="rx-muted text-sm">Curated options across the Balkan peninsula</div>
+            {/* Compact header row */}
+            <div className="px-4 py-2 sm:px-6 sm:py-4">
+              <div className="flex items-start justify-between gap-3 sm:items-center">
+                {/* Title */}
+                <div className="min-w-0">
+                  <div className="truncate text-lg font-semibold font-display sm:text-xl">
+                    {activeLabel}
+                  </div>
+                  {/* Hide subtitle on mobile to save height */}
+                  <div className="rx-muted hidden text-sm sm:block">
+                    Curated options across the Balkan peninsula
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="flex shrink-0 items-center gap-2">
+                  {/* Theme */}
+                  <button
+                    className="rx-btn rx-btn-ghost px-3 py-2 sm:px-4"
+                    onClick={toggleTheme}
+                    type="button"
+                    aria-label="Toggle theme"
+                  >
+                    {mounted && theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+                  </button>
+
+                  {/* Auth buttons (compact on mobile) */}
+                  {!effectiveAuthed ? (
+                    <>
+                      <Link className="rx-btn rx-btn-ghost px-3 py-2 sm:px-4" href="/auth/login">
+                        Login
+                      </Link>
+                      <Link className="rx-btn rx-btn-primary px-3 py-2 sm:px-4" href="/auth/register">
+                        Register <ArrowRight size={16} />
+                      </Link>
+                    </>
+                  ) : (
+                    <button
+                      className="rx-btn rx-btn-ghost px-3 py-2 sm:px-4"
+                      onClick={logout}
+                      type="button"
+                    >
+                      Logout <LogOut size={16} />
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                {/* Search (now works) */}
-                <div className="flex w-full items-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 sm:w-[320px]">
+              {/* Search row (tighter, always below; smaller padding on mobile) */}
+              <div className="mt-2 flex items-center gap-2 sm:mt-3">
+                <div className="flex w-full items-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 sm:w-[380px]">
                   <Search size={16} className="rx-muted" />
                   <input
                     value={query}
@@ -334,48 +376,22 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    className="rx-btn rx-btn-ghost px-4"
-                    onClick={toggleTheme}
-                    type="button"
-                    aria-label="Toggle theme"
-                  >
-                    {mounted && theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-                  </button>
-
-                  {!effectiveAuthed ? (
-                    <>
-                      <Link className="rx-btn rx-btn-ghost" href="/auth/login">
-                        Login
-                      </Link>
-                      <Link className="rx-btn rx-btn-primary" href="/auth/register">
-                        Register <ArrowRight size={16} />
-                      </Link>
-                    </>
-                  ) : (
-                    <button className="rx-btn rx-btn-ghost" onClick={logout} type="button">
-                      Logout <LogOut size={16} />
-                    </button>
-                  )}
+                {/* Optional: show results count only on >= sm */}
+                <div className="hidden text-xs sm:block">
+                  <span className="rx-muted">
+                    <span className="font-semibold text-[color:var(--text)]">{filteredItems.length}</span>
+                    {q ? (
+                      <>
+                        {" "}of{" "}
+                        <span className="font-semibold text-[color:var(--text)]">{baseItems.length}</span>{" "}
+                        for <span className="font-semibold text-[color:var(--gold2)]">“{query.trim()}”</span>
+                      </>
+                    ) : (
+                      <> results</>
+                    )}
+                  </span>
                 </div>
               </div>
-            </div>
-
-            {/* Search stats */}
-            <div className="px-6 pb-3 text-xs">
-              <span className="rx-muted">
-                Showing <span className="font-semibold text-[color:var(--text)]">{filteredItems.length}</span>
-                {q ? (
-                  <>
-                    {" "}
-                    of <span className="font-semibold text-[color:var(--text)]">{baseItems.length}</span> results
-                    for <span className="font-semibold text-[color:var(--gold2)]">“{query.trim()}”</span>
-                  </>
-                ) : (
-                  <> results</>
-                )}
-              </span>
             </div>
           </header>
 
