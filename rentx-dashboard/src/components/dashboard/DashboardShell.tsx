@@ -306,23 +306,78 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Header */}
           <header className="sticky top-0 z-40 border-b border-[color:var(--border)] bg-[color:var(--bg)]/70 backdrop-blur-xl">
-            {/* Compact header row */}
-            <div className="px-4 py-2 sm:px-6 sm:py-4">
-              <div className="flex items-start justify-between gap-3 sm:items-center">
-                {/* Title */}
+            <div className="px-4 py-3 sm:px-6 sm:py-4">
+              {/* Wrapper:
+                  - Mobile: stacked (title/actions, then search)
+                  - Large: everything inline in one row
+              */}
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+                {/* Left: Title */}
                 <div className="min-w-0">
-                  <div className="truncate text-lg font-semibold font-display sm:text-xl">
+                  <div className="truncate text-xl font-semibold font-display sm:text-2xl lg:text-xl">
                     {activeLabel}
                   </div>
-                  {/* Hide subtitle on mobile to save height */}
-                  <div className="rx-muted hidden text-sm sm:block">
+                  {/* Show subtitle from sm+, keep it on lg as well */}
+                  <div className="rx-muted mt-0.5 hidden text-sm sm:block">
                     Curated options across the Balkan peninsula
                   </div>
                 </div>
 
-                {/* Actions */}
-                <div className="flex shrink-0 items-center gap-2">
-                  {/* Theme */}
+                {/* Middle: Search + results
+                    - Mobile: full width row
+                    - Large: inline, fixed-ish width
+                */}
+                <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto lg:flex-1 lg:justify-center">
+                  <div className="flex w-full items-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 sm:py-2 lg:w-[420px]">
+                    <Search size={16} className="rx-muted" />
+                    <input
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      className="w-full bg-transparent text-sm outline-none placeholder:text-[color:var(--muted)]"
+                      placeholder={`Search ${activeLabel.toLowerCase()}...`}
+                    />
+                    {query.trim().length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setQuery("")}
+                        className="grid h-7 w-7 place-items-center rounded-full hover:bg-[color:var(--surface)]"
+                        aria-label="Clear search"
+                      >
+                        <X size={16} />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Results count:
+                      - Show on sm+ (so it appears on mobile landscape/tablet)
+                      - On lg it sits inline next to search
+                  */}
+                  <div className="hidden text-xs sm:block lg:whitespace-nowrap">
+                    <span className="rx-muted">
+                      <span className="font-semibold text-[color:var(--text)]">
+                        {filteredItems.length}
+                      </span>
+                      {q ? (
+                        <>
+                          {" "}
+                          of{" "}
+                          <span className="font-semibold text-[color:var(--text)]">
+                            {baseItems.length}
+                          </span>{" "}
+                          for{" "}
+                          <span className="font-semibold text-[color:var(--gold2)]">
+                            “{query.trim()}”
+                          </span>
+                        </>
+                      ) : (
+                        <> results</>
+                      )}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Right: Actions */}
+                <div className="flex shrink-0 items-center gap-2 lg:justify-end">
                   <button
                     className="rx-btn rx-btn-ghost px-3 py-2 sm:px-4"
                     onClick={toggleTheme}
@@ -332,7 +387,6 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                     {mounted && theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
                   </button>
 
-                  {/* Auth buttons (compact on mobile) */}
                   {!effectiveAuthed ? (
                     <>
                       <Link className="rx-btn rx-btn-ghost px-3 py-2 sm:px-4" href="/auth/login">
@@ -351,45 +405,6 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                       Logout <LogOut size={16} />
                     </button>
                   )}
-                </div>
-              </div>
-
-              {/* Search row (tighter, always below; smaller padding on mobile) */}
-              <div className="mt-2 flex items-center gap-2 sm:mt-3">
-                <div className="flex w-full items-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 sm:w-[380px]">
-                  <Search size={16} className="rx-muted" />
-                  <input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    className="w-full bg-transparent text-sm outline-none placeholder:text-[color:var(--muted)]"
-                    placeholder={`Search ${activeLabel.toLowerCase()}...`}
-                  />
-                  {query.trim().length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setQuery("")}
-                      className="grid h-7 w-7 place-items-center rounded-full hover:bg-[color:var(--surface)]"
-                      aria-label="Clear search"
-                    >
-                      <X size={16} />
-                    </button>
-                  )}
-                </div>
-
-                {/* Optional: show results count only on >= sm */}
-                <div className="hidden text-xs sm:block">
-                  <span className="rx-muted">
-                    <span className="font-semibold text-[color:var(--text)]">{filteredItems.length}</span>
-                    {q ? (
-                      <>
-                        {" "}of{" "}
-                        <span className="font-semibold text-[color:var(--text)]">{baseItems.length}</span>{" "}
-                        for <span className="font-semibold text-[color:var(--gold2)]">“{query.trim()}”</span>
-                      </>
-                    ) : (
-                      <> results</>
-                    )}
-                  </span>
                 </div>
               </div>
             </div>
