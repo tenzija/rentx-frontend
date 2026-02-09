@@ -348,29 +348,24 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                     )}
                   </div>
 
-                  {/* Results count:
-                      - Show on sm+ (so it appears on mobile landscape/tablet)
-                      - On lg it sits inline next to search
-                  */}
-                  <div className="hidden text-xs sm:block lg:whitespace-nowrap">
-                    <span className="rx-muted">
-                      <span className="font-semibold text-[color:var(--text)]">
-                        {filteredItems.length}
-                      </span>
+                  {/* Results count (stable width + truncation on lg) */}
+                  <div className="hidden text-xs sm:block lg:w-[260px] lg:flex-none">
+                    <span className="rx-muted inline-flex items-center gap-1">
+                      <span className="font-semibold text-[color:var(--text)]">{filteredItems.length}</span>
+
                       {q ? (
                         <>
-                          {" "}
-                          of{" "}
-                          <span className="font-semibold text-[color:var(--text)]">
-                            {baseItems.length}
-                          </span>{" "}
-                          for{" "}
-                          <span className="font-semibold text-[color:var(--gold2)]">
+                          <span>of</span>
+                          <span className="font-semibold text-[color:var(--text)]">{baseItems.length}</span>
+                          <span>for</span>
+
+                          {/* ✅ truncates long queries and prevents layout breaking */}
+                          <span className="min-w-0 max-w-[150px] truncate font-semibold text-[color:var(--gold2)]">
                             “{query.trim()}”
                           </span>
                         </>
                       ) : (
-                        <> results</>
+                        <span>results</span>
                       )}
                     </span>
                   </div>
