@@ -184,7 +184,7 @@ export default async function Page({
                     Choose an action to continue. (UI only for now)
                   </div>
 
-                  <div className="mt-4 space-y-2">
+                  <div className="mt-4 space-y-2.5">
                     <button className="rx-btn rx-btn-primary w-full" type="button">
                       Reserve now <ArrowRight size={16} />
                     </button>
