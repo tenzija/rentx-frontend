@@ -1,13 +1,15 @@
 import RegisterForm from "@/components/auth/RegisterForm";
 
-export default function Page({
+export default async function Page({
   searchParams,
 }: {
-  searchParams?: { next?: string };
+  searchParams: Promise<{ next?: string }>;
 }) {
+  const sp = await searchParams;
+
   const nextPath =
-    typeof searchParams?.next === "string" && searchParams.next.trim().length > 0
-      ? searchParams.next
+    typeof sp?.next === "string" && sp.next.trim().length > 0
+      ? sp.next
       : "/dashboard";
 
   return <RegisterForm nextPath={nextPath} />;

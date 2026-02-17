@@ -1,71 +1,40 @@
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE, ACCESS_COOKIE } from "@/lib/auth";
-import { callBackend, forwardSetCookies, cookieSecureFlag } from "@/lib/backend-server";
+import { SESSION_COOKIE } from "@/lib/auth";
+import { callBackend } from "@/lib/backend-server";
 
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const email = String(body?.email ?? "").trim();
-  const password = String(body?.password ?? "");
-  const role = body?.role === "CLIENT" ? "CLIENT" : "CUSTOMER";
+  const password = body?.password ? String(body.password) : undefined;
 
-  if (!email || !password) {
-    return NextResponse.json({ ok: false, error: "Missing email or password" }, { status: 400 });
-  }
+  if (!email) return NextResponse.json({ ok: false, error: "Missing email" }, { status: 400 });
 
-  // 1) Register on backend
-  const regRes = await callBackend(req, "/api/auth/register", {
+  const backendRes = await callBackend(req, "/api/auth/register", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email, password, role }),
+    body: JSON.stringify({ email, ...(password ? { password } : {}) }),
   });
 
-  const regData = await regRes.json().catch(() => ({} as any));
-  if (!regRes.ok) {
+  const data = await backendRes.json().catch(() => ({} as any));
+  if (!backendRes.ok) {
     return NextResponse.json(
-      { ok: false, error: regData?.error ?? "Register failed" },
-      { status: regRes.status }
+      { ok: false, error: data?.error ?? "Register failed" },
+      { status: backendRes.status }
     );
   }
 
-  // 2) Auto-login to keep the same UX as your demo
-  const loginRes = await callBackend(req, "/api/auth/login", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email, password }),
+  const res = NextResponse.json({ ok: true, user: data?.user ?? null });
+
+  const isProd = process.env.NODE_ENV === "production";
+  res.cookies.set(SESSION_COOKIE, "1", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isProd,     // ✅ critical
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7,
   });
-
-  const loginData = await loginRes.json().catch(() => ({} as any));
-
-  const res = NextResponse.json(
-    loginRes.ok
-      ? { ok: true, user: loginData.user ?? null }
-      : { ok: false, error: loginData?.error ?? "Registered but login failed" },
-    { status: loginRes.status }
-  );
-
-  forwardSetCookies(loginRes, res);
-
-  if (loginRes.ok) {
-    res.cookies.set(SESSION_COOKIE, "1", {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: cookieSecureFlag(),
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
-
-    if (typeof loginData?.accessToken === "string" && loginData.accessToken.length > 10) {
-      res.cookies.set(ACCESS_COOKIE, loginData.accessToken, {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: cookieSecureFlag(),
-        path: "/",
-        maxAge: 60 * 15,
-      });
-    }
-  }
 
   return res;
 }
