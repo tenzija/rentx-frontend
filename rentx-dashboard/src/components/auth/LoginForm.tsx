@@ -11,6 +11,7 @@ export default function LoginForm({ nextUrl }: { nextUrl: string }) {
   const { refresh } = useAuth();
 
   const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [err, setErr] = React.useState<string | null>(null);
 
@@ -22,7 +23,7 @@ export default function LoginForm({ nextUrl }: { nextUrl: string }) {
     const r = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, password }),
     });
 
     const j = await r.json().catch(() => ({}));
@@ -49,7 +50,7 @@ export default function LoginForm({ nextUrl }: { nextUrl: string }) {
               Sign in to RentX
             </h1>
             <p className="rx-muted mt-2 text-sm">
-              Exact booking options and pricing are available after login.
+              Use your RentX account credentials.
             </p>
 
             <form onSubmit={onSubmit} className="mt-6 space-y-4">
@@ -58,32 +59,44 @@ export default function LoginForm({ nextUrl }: { nextUrl: string }) {
                 placeholder="Email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+              />
+
+              <input
+                className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-4 py-3 text-sm outline-none focus:shadow-[var(--ring)]"
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                type="password"
+                autoComplete="current-password"
               />
 
               {err && <div className="text-sm text-red-500">{err}</div>}
 
-              <button
-                className="rx-btn rx-btn-primary w-full"
-                disabled={loading}
-                type="submit"
-              >
+              <button className="rx-btn rx-btn-primary w-full" disabled={loading} type="submit">
                 {loading ? "Signing in..." : "Sign in"} <ArrowRight size={16} />
               </button>
 
-              <div className="rx-muted text-xs">
-                No account?{" "}
-                <Link
-                  className="text-[color:var(--gold2)] font-semibold"
-                  href={`/auth/register?next=${encodeURIComponent(nextUrl)}`}
-                >
-                  Create one
+              <div className="flex items-center justify-between text-xs">
+                <div className="rx-muted">
+                  No account?{" "}
+                  <Link
+                    className="text-[color:var(--gold2)] font-semibold"
+                    href={`/auth/register?next=${encodeURIComponent(nextUrl)}`}
+                  >
+                    Create one
+                  </Link>
+                </div>
+
+                <Link className="text-[color:var(--gold2)] font-semibold" href="/auth/forgot-password">
+                  Forgot password?
                 </Link>
               </div>
             </form>
           </div>
 
           <div className="rx-muted mt-6 text-center text-xs">
-            This is a demo auth flow (cookie-based). Plug in real auth later (NextAuth, Clerk, custom, etc).
+            Backend auth is now live (JWT + refresh cookie via your Express API).
           </div>
         </div>
       </div>
