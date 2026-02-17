@@ -1,6 +1,49 @@
 import { NextResponse } from "next/server";
-import { isAuthedServer } from "@/lib/auth-server";
+import { SESSION_COOKIE, ACCESS_COOKIE } from "@/lib/auth";
+import { callBackend, forwardSetCookies, cookieSecureFlag } from "@/lib/backend-server";
 
-export async function GET() {
-  return NextResponse.json({ authed: await isAuthedServer() });
+export const runtime = "nodejs";
+
+export async function GET(req: Request) {
+  // We treat /me as "try refresh; if it works => authed"
+  const backendRes = await callBackend(req, "/api/auth/refresh", {
+    method: "POST",
+  });
+
+  const data = await backendRes.json().catch(() => ({} as any));
+
+  const res = NextResponse.json(
+    backendRes.ok
+      ? { authed: true, user: data.user ?? null }
+      : { authed: false, user: null },
+    { status: 200 }
+  );
+
+  forwardSetCookies(backendRes, res);
+
+  if (backendRes.ok) {
+    res.cookies.set(SESSION_COOKIE, "1", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: cookieSecureFlag(),
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+
+    if (typeof data?.accessToken === "string" && data.accessToken.length > 10) {
+      res.cookies.set(ACCESS_COOKIE, data.accessToken, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: cookieSecureFlag(),
+        path: "/",
+        maxAge: 60 * 15,
+      });
+    }
+  } else {
+    // backend refresh failed => clear session
+    res.cookies.set(SESSION_COOKIE, "", { path: "/", maxAge: 0, secure: cookieSecureFlag() });
+    res.cookies.set(ACCESS_COOKIE, "", { path: "/", maxAge: 0, secure: cookieSecureFlag() });
+  }
+
+  return res;
 }
