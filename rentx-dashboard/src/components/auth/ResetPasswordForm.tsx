@@ -10,6 +10,7 @@ export default function ResetPasswordForm() {
   const router = useRouter();
 
   const token = (sp.get("token") ?? "").trim();
+  const email = (sp.get("email") ?? "").trim();
 
   const [password, setPassword] = React.useState("");
   const [password2, setPassword2] = React.useState("");
@@ -39,7 +40,7 @@ export default function ResetPasswordForm() {
     const r = await fetch("/api/auth/reset-password", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token, password }),
+      body: JSON.stringify({ token, email, password }),
     });
 
     const j = await r.json().catch(() => ({} as any));
