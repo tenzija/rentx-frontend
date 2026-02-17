@@ -12,6 +12,9 @@ export default function RegisterForm({ nextPath = "/dashboard" }: { nextPath?: s
   const { refresh } = useAuth();
 
   const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [isProvider, setIsProvider] = React.useState(false);
+
   const [loading, setLoading] = React.useState(false);
   const [err, setErr] = React.useState<string | null>(null);
 
@@ -23,7 +26,7 @@ export default function RegisterForm({ nextPath = "/dashboard" }: { nextPath?: s
     const r = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, password, role: isProvider ? "CLIENT" : "CUSTOMER" }),
     });
 
     const j = await r.json().catch(() => ({}));
@@ -50,7 +53,7 @@ export default function RegisterForm({ nextPath = "/dashboard" }: { nextPath?: s
               Create your account
             </h1>
             <p className="rx-muted mt-2 text-sm">
-              Unlock full listings, pricing, flights, and activities.
+              Create a customer account, or register as a provider to list services.
             </p>
 
             <form onSubmit={onSubmit} className="mt-6 space-y-4">
@@ -59,7 +62,26 @@ export default function RegisterForm({ nextPath = "/dashboard" }: { nextPath?: s
                 placeholder="Email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
               />
+
+              <input
+                className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-4 py-3 text-sm outline-none focus:shadow-[var(--ring)]"
+                placeholder="Password (min 8 chars)"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                type="password"
+                autoComplete="new-password"
+              />
+
+              <label className="rx-pill w-full justify-between">
+                <span className="rx-muted">I’m a service provider</span>
+                <input
+                  type="checkbox"
+                  checked={isProvider}
+                  onChange={(e) => setIsProvider(e.target.checked)}
+                />
+              </label>
 
               {err && <div className="text-sm text-red-500">{err}</div>}
 
@@ -77,6 +99,10 @@ export default function RegisterForm({ nextPath = "/dashboard" }: { nextPath?: s
                 </Link>
               </div>
             </form>
+          </div>
+
+          <div className="rx-muted mt-6 text-center text-xs">
+            You’ll receive a verification email if your backend requires it.
           </div>
         </div>
       </div>
