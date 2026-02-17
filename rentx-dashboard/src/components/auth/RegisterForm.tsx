@@ -74,14 +74,15 @@ export default function RegisterForm({ nextPath = "/dashboard" }: { nextPath?: s
                 autoComplete="new-password"
               />
 
-              <label className="rx-pill w-full justify-between">
+              {/* uncomment once ready for production */}
+              {/* <label className="rx-pill w-full justify-between">
                 <span className="rx-muted">I’m a service provider</span>
                 <input
                   type="checkbox"
                   checked={isProvider}
                   onChange={(e) => setIsProvider(e.target.checked)}
                 />
-              </label>
+              </label> */}
 
               {err && <div className="text-sm text-red-500">{err}</div>}
 
