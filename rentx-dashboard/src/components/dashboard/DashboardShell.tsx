@@ -32,6 +32,21 @@ const LABELS: Record<TabKey, string> = {
   activities: "Activities",
 };
 
+function serviceTypeForTab(tab: TabKey): number {
+  switch (tab) {
+    case "buy": return 0;
+    case "rent_daily": return 1;
+    case "rent_monthly": return 2;
+    case "flights": return 3;
+    case "activities": return 4;
+  }
+}
+
+function shortAddr(a: string) {
+  if (!a?.startsWith("0x") || a.length < 10) return a ?? "";
+  return `${a.slice(0, 6)}…${a.slice(-4)}`;
+}
+
 export default function DashboardShell({ initialAuthed }: { initialAuthed: boolean }) {
   const router = useRouter();
   const { authed, refresh } = useAuth();
@@ -62,7 +77,54 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
 
   const activeLabel = LABELS[active];
 
-  const baseItems = React.useMemo(() => CATALOG[active] ?? [], [active]);
+  const [remoteItems, setRemoteItems] = React.useState<CatalogItem[] | null>(null);
+
+  React.useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const st = serviceTypeForTab(active);
+        const r = await fetch(`/api/services?serviceType=${st}`, { cache: "no-store" });
+        const j = await r.json().catch(() => ({}));
+
+        const itemsFromBackend = Array.isArray(j.items) ? j.items : [];
+
+        const mapped: CatalogItem[] = itemsFromBackend.map((s: any) => {
+          const imgFallback =
+            active === "buy" ? "/images/beograd.jpg"
+            : active === "rent_daily" ? "/images/ns.jpg"
+            : active === "rent_monthly" ? "/images/beograd2.jpg"
+            : active === "flights" ? "/images/flight.jpg"
+            : "/images/activity.jpg";
+
+          const firstPricing = Array.isArray(s.pricing) && s.pricing.length > 0 ? s.pricing[0] : null;
+
+          return {
+            id: String(s._id),
+            kind: active,
+            title: String(s.title ?? "Untitled"),
+            location: `Provider ${shortAddr(String(s.providerAddress ?? ""))}`,
+            subtitle: String(s.description ?? "").slice(0, 30) + (String(s.description ?? "").length > 30 ? "…" : ""),
+            image: Array.isArray(s.images) && s.images[0] ? String(s.images[0]) : imgFallback,
+            priceEur: firstPricing ? `${firstPricing.amountPerUnit} / unit` : "—",
+            priceBtc: firstPricing ? `${shortAddr(String(firstPricing.paymentToken))}` : "—",
+          };
+        });
+
+        if (!cancelled) {
+          setRemoteItems(mapped.length > 0 ? mapped : null);
+        }
+      } catch {
+        if (!cancelled) setRemoteItems(null);
+      }
+    }
+
+    void load();
+    return () => { cancelled = true; };
+  }, [active]);
+
+  const baseItems = React.useMemo(() => remoteItems ?? (CATALOG[active] ?? []), [remoteItems, active]);
 
   const filteredItems = React.useMemo(() => {
     if (!q) return baseItems;
