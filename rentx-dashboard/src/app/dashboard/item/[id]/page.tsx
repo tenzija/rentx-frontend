@@ -5,6 +5,11 @@ import { ArrowLeft, ArrowRight, Check, MapPin, Shield, Sparkles, Wallet } from "
 
 import { isAuthedServer } from "@/lib/auth-server";
 import { CATALOG, TabKey } from "@/lib/catalog";
+import ReserveWidget from "@/components/booking/ReserveWidget";
+
+function isMongoId(id: string) {
+  return /^[a-fA-F0-9]{24}$/.test(id);
+}
 
 function findItem(id: string) {
   const keys = Object.keys(CATALOG) as TabKey[];
@@ -15,11 +20,14 @@ function findItem(id: string) {
   return null;
 }
 
-export default async function Page({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+async function fetchService(id: string) {
+  const base = process.env.BACKEND_API_URL ?? "http://localhost:4000";
+  const r = await fetch(`${base}/api/services/${id}`, { cache: "no-store" });
+  if (!r.ok) return null;
+  return r.json();
+}
+
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   const authed = await isAuthedServer();
@@ -27,8 +35,20 @@ export default async function Page({
     redirect(`/auth/login?next=${encodeURIComponent(`/dashboard/item/${id}`)}`);
   }
 
-  const item = findItem(id);
-  if (!item) redirect("/dashboard");
+  // backend service (if mongo id)
+  const svc = isMongoId(id) ? await fetchService(id) : null;
+
+  // fallback demo item
+  const demo = svc ? null : findItem(id);
+  if (!svc && !demo) redirect("/dashboard");
+
+  const title = svc ? String(svc.title) : demo!.title;
+  const location = svc ? `Provider ${String(svc.providerAddress ?? "").slice(0, 6)}…` : demo!.location;
+  const subtitle = svc ? String(svc.description ?? "").slice(0, 40) + "…" : demo!.subtitle;
+
+  const image =
+    svc?.images?.[0] ??
+    (demo ? demo.image : "/images/beograd.jpg");
 
   return (
     <div className="min-h-screen bg-[color:var(--bg)]">
@@ -45,18 +65,14 @@ export default async function Page({
         {/* Top row */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <Link
-              href="/dashboard"
-              className="rx-btn rx-btn-ghost px-4 py-2"
-              aria-label="Back to dashboard"
-            >
+            <Link href="/dashboard" className="rx-btn rx-btn-ghost px-4 py-2" aria-label="Back to dashboard">
               <ArrowLeft size={16} /> Back
             </Link>
 
             <div className="hidden sm:block text-xs">
               <span className="rx-muted">Dashboard</span>
               <span className="rx-muted mx-2">/</span>
-              <span className="font-semibold">{item.title}</span>
+              <span className="font-semibold">{title}</span>
             </div>
           </div>
 
@@ -74,15 +90,14 @@ export default async function Page({
         <div className="rx-card mt-6 overflow-hidden">
           <div className="relative aspect-[16/8] md:aspect-[16/6] overflow-hidden">
             <Image
-              src={item.image}
-              alt={item.title}
+              src={image}
+              alt={title}
               fill
               priority
               sizes="(max-width: 768px) 100vw, 80vw"
               className="object-cover"
             />
 
-            {/* Overlay */}
             <div
               className="absolute inset-0"
               style={{
@@ -99,23 +114,25 @@ export default async function Page({
                   </div>
 
                   <h1 className="mt-3 text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight font-display text-white">
-                    {item.title}
+                    {title}
                   </h1>
 
                   <div className="mt-2 flex items-center gap-2 text-white/85">
                     <MapPin size={16} className="shrink-0" />
                     <p className="text-sm sm:text-base">
-                      {item.location} • {item.subtitle}
+                      {location} • {subtitle}
                     </p>
                   </div>
                 </div>
 
-                {/* Price */}
+                {/* Price box: demo if demo, otherwise show token pricing hint */}
                 <div className="rx-card border-white/10 bg-black/25 backdrop-blur-xl p-4 sm:p-5">
                   <div className="text-xs text-white/70">From</div>
-                  <div className="mt-1 text-sm text-white/75">{item.priceEur}</div>
+                  <div className="mt-1 text-sm text-white/75">
+                    {demo?.priceEur ?? "Token-priced"}
+                  </div>
                   <div className="mt-1 text-lg font-semibold text-[color:var(--gold)]">
-                    {item.priceBtc}
+                    {demo?.priceBtc ?? "On-chain checkout"}
                   </div>
                 </div>
               </div>
@@ -125,12 +142,13 @@ export default async function Page({
           {/* Actions + quick info */}
           <div className="p-5 sm:p-7">
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-              {/* Left column */}
+              {/* Left */}
               <div className="lg:col-span-8">
                 <div className="text-lg font-semibold font-display">Overview</div>
                 <p className="rx-muted mt-2 text-sm leading-relaxed">
-                  Premium listing experience with crypto-first checkout. This is a demo details view —
-                  connect real availability, policies, and booking actions later.
+                  {svc
+                    ? String(svc.description ?? "")
+                    : "Premium listing experience with crypto-first checkout. This is a demo details view — connect real availability, policies, and booking actions later."}
                 </p>
 
                 <div className="mt-5 flex flex-wrap gap-2">
@@ -140,69 +158,29 @@ export default async function Page({
                     </span>
                   ))}
                 </div>
-
-                {/* Detail grid */}
-                <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div className="rx-card p-5">
-                    <div className="text-sm font-semibold">What’s included</div>
-                    <ul className="mt-3 space-y-2 text-sm">
-                      {["Secure checkout flow", "Booking timeline status", "Partner verification badge"].map((t) => (
-                        <li key={t} className="flex items-start gap-2">
-                          <span
-                            className="mt-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full"
-                            style={{
-                              background: "linear-gradient(135deg, var(--gold), var(--gold2))",
-                              color: "#0A0A0B",
-                            }}
-                          >
-                            <Check size={14} />
-                          </span>
-                          <span className="rx-muted">{t}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="rx-card p-5">
-                    <div className="text-sm font-semibold">Policies (placeholder)</div>
-                    <div className="rx-muted mt-3 text-sm leading-relaxed">
-                      Add cancellation windows, deposit rules, and local requirements here.
-                      Keep it calm and transparent — trust wins.
-                    </div>
-                    <div className="mt-4 text-xs rx-muted">
-                      Tip: store these per item in your catalog schema later.
-                    </div>
-                  </div>
-                </div>
               </div>
 
-              {/* Right column */}
+              {/* Right */}
               <div className="lg:col-span-4">
-                <div className="rx-card p-5">
-                  <div className="text-sm font-semibold">Next steps</div>
-                  <div className="rx-muted mt-2 text-sm">
-                    Choose an action to continue. (UI only for now)
-                  </div>
+                {svc ? (
+                  <ReserveWidget service={svc} />
+                ) : (
+                  <div className="rx-card p-5">
+                    <div className="text-sm font-semibold">Next steps</div>
+                    <div className="rx-muted mt-2 text-sm">
+                      This is a demo item (not connected to backend). Create services in your backend to enable on-chain checkout.
+                    </div>
 
-                  <div className="mt-4 space-y-2.5">
-                    <button className="rx-btn rx-btn-primary w-full" type="button">
-                      Reserve now <ArrowRight size={16} />
-                    </button>
-                    <button className="rx-btn rx-btn-ghost w-full" type="button">
-                      Contact partner
-                    </button>
-                    <button className="rx-btn rx-btn-ghost w-full" type="button">
-                      Share
-                    </button>
-                  </div>
-
-                  <div className="mt-4 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/50 p-4">
-                    <div className="text-xs font-semibold">Payment options</div>
-                    <div className="rx-muted mt-2 text-xs">
-                      USDC • ETH • BTC (demo)
+                    <div className="mt-4 space-y-2.5">
+                      <button className="rx-btn rx-btn-primary w-full" type="button">
+                        Reserve now <ArrowRight size={16} />
+                      </button>
+                      <button className="rx-btn rx-btn-ghost w-full" type="button">
+                        Contact partner
+                      </button>
                     </div>
                   </div>
-                </div>
+                )}
 
                 <div className="mt-4 rx-card p-5">
                   <div className="text-sm font-semibold">Location note</div>
