@@ -117,16 +117,32 @@ export default function ReserveWidget({ service }: { service: Service }) {
         borderWidth: "1px !important",
       },
 
-      // ✅ Text color fix (covers pickers input variants + autofill)
-      "& input, & .MuiInputBase-input, & .MuiPickersInputBase-input, & .MuiPickersOutlinedInput-input": {
+      // ✅ Regular input text (Select, etc.)
+      "& input, & .MuiInputBase-input, & .MuiPickersInputBase-input, & .MuiPickersOutlinedInput-input, & .MuiOutlinedInput-input": {
         color: "var(--text) !important",
         WebkitTextFillColor: "var(--text) !important",
-        fontSize: "0.875rem",
-        padding: "12px 16px",
+        backgroundColor: "transparent",
+        caretColor: "var(--text)",
       },
       "& input::placeholder": {
         color: "var(--muted)",
         opacity: 1,
+      },
+      "& input:-webkit-autofill": {
+        WebkitTextFillColor: "var(--text) !important",
+        transition: "background-color 999999s ease-out 0s",
+      },
+
+      // ✅ DatePicker visible text is NOT an input — it's PickersSectionList (spans/div)
+      "& .MuiPickersSectionList-root": {
+        color: "var(--text) !important",
+        caretColor: "var(--text)",
+      },
+      "& .MuiPickersSectionList-section, & .MuiPickersSectionList-sectionContent": {
+        color: "var(--text) !important",
+      },
+      "& .MuiPickersSectionList-sectionSeparator": {
+        color: "var(--muted) !important",
       },
 
       // Calendar icon button inside DatePicker field
@@ -149,11 +165,22 @@ export default function ReserveWidget({ service }: { service: Service }) {
   const rxDateFieldSx = React.useMemo(
     () => ({
       ...rxOutlinedSx,
-      "& input, & .MuiInputBase-input, & .MuiPickersInputBase-input, & .MuiPickersOutlinedInput-input": {
+      // ✅ Text color fix (covers pickers variants + autofill + webkit)
+      "& input, & .MuiInputBase-input, & .MuiPickersInputBase-input, & .MuiPickersOutlinedInput-input, & .MuiOutlinedInput-input": {
         color: "var(--text) !important",
         WebkitTextFillColor: "var(--text) !important",
-        fontSize: "0.8125rem",
-        padding: "10px 14px",
+        backgroundColor: "transparent",
+        caretColor: "var(--text)",
+      },
+      "& input::placeholder": {
+        color: "var(--muted)",
+        opacity: 1,
+      },
+
+      // Optional but helps some Chrome autofill edge-cases:
+      "& input:-webkit-autofill": {
+        WebkitTextFillColor: "var(--text) !important",
+        transition: "background-color 999999s ease-out 0s",
       },
       "& .MuiIconButton-root": {
         padding: "6px",
