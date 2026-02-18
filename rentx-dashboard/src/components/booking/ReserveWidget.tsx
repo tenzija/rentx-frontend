@@ -24,13 +24,11 @@ const ERC20_ABI = [
 ];
 
 function toUnixSeconds(dateStr: string): number {
-  // dateStr: YYYY-MM-DD
   const d = new Date(`${dateStr}T00:00:00Z`);
   return Math.floor(d.getTime() / 1000);
 }
 
 function isRentType(serviceType: number) {
-  // 1 = RENT_DAILY, 2 = RENT_MONTHLY
   return serviceType === 1 || serviceType === 2;
 }
 
@@ -63,6 +61,16 @@ export default function ReserveWidget({ service }: { service: Service }) {
         throw new Error("No wallet found. Install MetaMask (or another EIP-1193 wallet).");
       }
 
+      // Rent validations
+      let start = 0;
+      let end = 0;
+      if (isRentType(service.serviceType)) {
+        if (!startDate || !endDate) throw new Error("Please select start and end dates");
+        start = toUnixSeconds(startDate);
+        end = toUnixSeconds(endDate);
+        if (end <= start) throw new Error("End date must be after start date");
+      }
+
       setLoading(true);
 
       const provider = new ethers.BrowserProvider((window as any).ethereum);
@@ -73,9 +81,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
       if (expectedChainId !== 0n && net.chainId !== expectedChainId) {
         throw new Error(`Wrong network. Expected chainId=${expectedChainId}, got=${net.chainId}`);
       }
-
-      const start = isRentType(service.serviceType) && startDate ? toUnixSeconds(startDate) : 0;
-      const end = isRentType(service.serviceType) && endDate ? toUnixSeconds(endDate) : 0;
 
       // 1) Ask backend to create quote (signed)
       const quoteRes = await fetch("/api/quotes", {
@@ -98,13 +103,19 @@ export default function ReserveWidget({ service }: { service: Service }) {
       });
 
       const qj = await quoteRes.json().catch(() => ({} as any));
-      if (!quoteRes.ok || !qj.ok) {
-        throw new Error(qj?.error ?? "Failed to create quote");
-      }
+      if (!quoteRes.ok) throw new Error(qj?.error ?? "Failed to create quote");
 
-      const q = qj.quote;
-      const items = qj.items;
-      const signature = qj.signature as string;
+      // Option A: accept direct backend payload OR proxy { ok: true, ...payload }
+      const payload = qj?.quote ? qj : (qj?.ok ? qj : null);
+      if (!payload) throw new Error("Unexpected quote response shape");
+
+      const q = payload.quote;
+      const items = payload.items;
+      const signature = payload.signature as string;
+
+      if (!q || !items || !signature) {
+        throw new Error("Quote response missing fields (quote/items/signature)");
+      }
 
       const quoteStruct = {
         payer: q.payer as string,
@@ -147,7 +158,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
 
       const tx = await marketplace.purchase(quoteStruct, itemStructs, signature, overrides);
       setTxHash(tx.hash);
-
       await tx.wait();
     } catch (e: any) {
       setErr(e?.message ?? "Reservation failed");
