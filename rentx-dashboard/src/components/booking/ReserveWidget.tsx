@@ -63,6 +63,13 @@ function CalendarIcon(props: any) {
   return <Calendar {...rest} color="currentColor" size={18} />;
 }
 
+const ERC721_TRANSFER_TOPIC0 = ethers.id("Transfer(address,address,uint256)").toLowerCase();
+
+function topicToAddress(topic: string): string {
+  // topic is 32-byte hex (0x + 64 chars). Address is the last 20 bytes.
+  return ethers.getAddress("0x" + topic.slice(-40));
+}
+
 export default function ReserveWidget({ service }: { service: Service }) {
   const marketplaceAddress = process.env.NEXT_PUBLIC_MARKETPLACE_ADDRESS ?? "";
   const expectedChainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID ?? "0");
@@ -80,6 +87,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
   const [loading, setLoading] = React.useState(false);
   const [err, setErr] = React.useState<string | null>(null);
   const [txHash, setTxHash] = React.useState<string | null>(null);
+  const [mintedTokenIds, setMintedTokenIds] = React.useState<string[]>([]);
 
   /**
    * RX look for MUI outlined fields:
@@ -203,6 +211,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
     try {
       setErr(null);
       setTxHash(null);
+      setMintedTokenIds([]);
 
       if (!marketplaceAddress || !ethers.isAddress(marketplaceAddress)) {
         throw new Error("Missing NEXT_PUBLIC_MARKETPLACE_ADDRESS");
@@ -307,7 +316,34 @@ export default function ReserveWidget({ service }: { service: Service }) {
 
       const tx = await marketplace.purchase(quoteStruct, itemStructs, signature, overrides);
       setTxHash(tx.hash);
-      await tx.wait();
+
+      const receipt = await tx.wait();
+
+      // ✅ Extract minted ERC-721 tokenIds from logs (mints = from == 0x0)
+      const minted: string[] = [];
+      const wantTo = String(quoteStruct.recipient ?? payer).toLowerCase();
+
+      for (const log of (receipt?.logs ?? [])) {
+        const topics = (log as any)?.topics as string[] | undefined;
+        if (!topics || topics.length < 4) continue;
+
+        if (String(topics[0]).toLowerCase() !== ERC721_TRANSFER_TOPIC0) continue;
+
+        try {
+          const from = topicToAddress(topics[1]).toLowerCase();
+          const to = topicToAddress(topics[2]).toLowerCase();
+
+          if (from !== ethers.ZeroAddress.toLowerCase()) continue;
+          if (to !== wantTo) continue;
+
+          const tokenId = BigInt(topics[3]).toString();
+          minted.push(tokenId);
+        } catch {
+          // ignore non-ERC721 / unexpected logs
+        }
+      }
+
+      if (minted.length > 0) setMintedTokenIds(minted);
     } catch (e: any) {
       setErr(e?.message ?? "Reservation failed");
     } finally {
@@ -679,7 +715,13 @@ export default function ReserveWidget({ service }: { service: Service }) {
 
         {txHash && (
           <div className="rx-muted text-xs break-all">
-            Tx: <span className="font-semibold">{txHash}</span>
+            Transaction hash: <span className="font-semibold">{txHash}</span>
+          </div>
+        )}
+
+        {mintedTokenIds.length > 0 && (
+          <div className="rx-muted text-xs break-all">
+            Token identification: <span className="font-semibold">{mintedTokenIds.join(", ")}</span>
           </div>
         )}
 
