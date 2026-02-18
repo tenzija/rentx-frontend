@@ -89,43 +89,47 @@ export default function ReserveWidget({ service }: { service: Service }) {
     () => ({
       fontFamily: "var(--font-body)",
 
-      // ✅ Cover BOTH normal MUI inputs and MUI X Pickers inputs
+      // Apply to both standard inputs AND pickers inputs
       "& .MuiOutlinedInput-root, & .MuiInputBase-root, & .MuiPickersOutlinedInput-root, & .MuiPickersInputBase-root": {
         borderRadius: "16px !important",
         overflow: "hidden",
         backgroundColor: "color-mix(in srgb, var(--bg) 60%, transparent)",
-        transition: "box-shadow 160ms ease, border-color 160ms ease",
+        transition: "box-shadow 160ms ease",
       },
 
-      // ✅ Round the outline itself (Pickers often uses its own notched outline class)
+      // Keep outline neutral ALWAYS (no hover black, no focus blue)
       "& .MuiOutlinedInput-notchedOutline, & .MuiPickersOutlinedInput-notchedOutline, & fieldset": {
         borderRadius: "16px !important",
-        borderColor: "var(--border)",
-        borderWidth: "1px",
+        borderColor: "var(--border) !important",
+        borderWidth: "1px !important",
       },
       "&:hover .MuiOutlinedInput-notchedOutline, &:hover .MuiPickersOutlinedInput-notchedOutline, &:hover fieldset": {
-        borderColor: "color-mix(in srgb, var(--border) 92%, transparent)",
-        borderWidth: "1px",
+        borderColor: "var(--border) !important",
+        borderWidth: "1px !important",
       },
 
-      // ✅ Only your glow; keep outline neutral and thin
-      "& .MuiOutlinedInput-root.Mui-focused, & .MuiPickersOutlinedInput-root.Mui-focused, & .MuiInputBase-root.Mui-focused, & .MuiPickersInputBase-root.Mui-focused":
-        {
-          boxShadow: "var(--ring)",
-        },
-      "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline, & .MuiPickersOutlinedInput-root.Mui-focused .MuiPickersOutlinedInput-notchedOutline, & .MuiInputBase-root.Mui-focused fieldset":
-        {
-          borderColor: "var(--border)",
-          borderWidth: "1px",
-        },
+      // Only your glow; keep outline neutral
+      "& .MuiOutlinedInput-root.Mui-focused, & .MuiPickersOutlinedInput-root.Mui-focused, & .MuiInputBase-root.Mui-focused, & .MuiPickersInputBase-root.Mui-focused": {
+        boxShadow: "var(--ring)",
+      },
+      "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline, & .MuiPickersOutlinedInput-root.Mui-focused .MuiPickersOutlinedInput-notchedOutline, & .MuiInputBase-root.Mui-focused fieldset": {
+        borderColor: "var(--border) !important",
+        borderWidth: "1px !important",
+      },
 
-      "& .MuiInputBase-input": {
-        padding: "12px 16px",
+      // ✅ Text color fix (covers pickers input variants + autofill)
+      "& input, & .MuiInputBase-input, & .MuiPickersInputBase-input, & .MuiPickersOutlinedInput-input": {
+        color: "var(--text) !important",
+        WebkitTextFillColor: "var(--text) !important",
         fontSize: "0.875rem",
-        color: "var(--text)",
+        padding: "12px 16px",
+      },
+      "& input::placeholder": {
+        color: "var(--muted)",
+        opacity: 1,
       },
 
-      // calendar icon button inside DatePicker field
+      // Calendar icon button inside DatePicker field
       "& .MuiIconButton-root": {
         color: "var(--muted)",
       },
@@ -139,6 +143,23 @@ export default function ReserveWidget({ service }: { service: Service }) {
       },
     }),
     []
+  );
+
+  // ✅ Compact version just for Start/End fields (smaller)
+  const rxDateFieldSx = React.useMemo(
+    () => ({
+      ...rxOutlinedSx,
+      "& input, & .MuiInputBase-input, & .MuiPickersInputBase-input, & .MuiPickersOutlinedInput-input": {
+        color: "var(--text) !important",
+        WebkitTextFillColor: "var(--text) !important",
+        fontSize: "0.8125rem",
+        padding: "10px 14px",
+      },
+      "& .MuiIconButton-root": {
+        padding: "6px",
+      },
+    }),
+    [rxOutlinedSx]
   );
 
   async function reserve() {
@@ -482,7 +503,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
                       fullWidth: true,
                       variant: "outlined",
                       placeholder: "YYYY-MM-DD",
-                      sx: rxOutlinedSx,
+                      sx: rxDateFieldSx,
                     },
                     // reduce blue/ripple vibes on the icon button
                     openPickerButton: {
@@ -498,23 +519,23 @@ export default function ReserveWidget({ service }: { service: Service }) {
                           boxShadow: "var(--shadow)",
                           color: "var(--text)",
                         },
+
                         "& .MuiPickersCalendarHeader-label": {
                           fontFamily: "var(--font-display)",
                           color: "var(--text)",
                         },
-                        "& .MuiSvgIcon-root": {
-                          color: "var(--muted)",
+                        "& .MuiSvgIcon-root": { color: "var(--muted)" },
+
+                        // ✅ Replace blue semi-transparent "focus" background with gold
+                        "& .MuiPickersDay-root.Mui-focusVisible:not(.Mui-selected)": {
+                          backgroundColor: "color-mix(in srgb, var(--gold) 18%, transparent) !important",
+                        },
+                        "& .MuiPickersDay-root.Mui-focusVisible:hover:not(.Mui-selected)": {
+                          backgroundColor: "color-mix(in srgb, var(--gold) 24%, transparent) !important",
                         },
 
-                        // ✅ remove common "blue" sources
-                        "& .MuiPickersDay-root.MuiPickersDay-today:not(.Mui-selected)": {
-                          borderColor: "color-mix(in srgb, var(--gold2) 70%, transparent)",
-                        },
+                        // Keep ring behavior clean (no blue)
                         "& .MuiPickersDay-root.Mui-focusVisible": {
-                          outline: "none",
-                          backgroundColor: "transparent",
-                        },
-                        "& .MuiButtonBase-root.Mui-focusVisible": {
                           outline: "none",
                         },
 
@@ -522,6 +543,8 @@ export default function ReserveWidget({ service }: { service: Service }) {
                           fontFamily: "var(--font-body)",
                           color: "var(--text)",
                         },
+
+                        // Selected day styling
                         "& .MuiPickersDay-root.Mui-selected": {
                           backgroundColor: "var(--gold2)",
                           color: "#0a0a0b",
@@ -530,9 +553,9 @@ export default function ReserveWidget({ service }: { service: Service }) {
                           backgroundColor: "var(--gold)",
                         },
 
-                        "& .MuiPickersYear-yearButton.Mui-selected, & .MuiPickersMonth-monthButton.Mui-selected": {
-                          backgroundColor: "color-mix(in srgb, var(--gold) 18%, transparent)",
-                          color: "var(--text)",
+                        // Today ring (no blue)
+                        "& .MuiPickersDay-root.MuiPickersDay-today:not(.Mui-selected)": {
+                          borderColor: "color-mix(in srgb, var(--gold2) 70%, transparent)",
                         },
                       },
                     },
@@ -551,7 +574,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
                       fullWidth: true,
                       variant: "outlined",
                       placeholder: "YYYY-MM-DD",
-                      sx: rxOutlinedSx,
+                      sx: rxDateFieldSx,
                     },
                     openPickerButton: {
                       disableRipple: true,
@@ -566,27 +589,32 @@ export default function ReserveWidget({ service }: { service: Service }) {
                           boxShadow: "var(--shadow)",
                           color: "var(--text)",
                         },
+
                         "& .MuiPickersCalendarHeader-label": {
                           fontFamily: "var(--font-display)",
                           color: "var(--text)",
                         },
-                        "& .MuiSvgIcon-root": {
-                          color: "var(--muted)",
+                        "& .MuiSvgIcon-root": { color: "var(--muted)" },
+
+                        // ✅ Replace blue semi-transparent "focus" background with gold
+                        "& .MuiPickersDay-root.Mui-focusVisible:not(.Mui-selected)": {
+                          backgroundColor: "color-mix(in srgb, var(--gold) 18%, transparent) !important",
                         },
-                        "& .MuiPickersDay-root.MuiPickersDay-today:not(.Mui-selected)": {
-                          borderColor: "color-mix(in srgb, var(--gold2) 70%, transparent)",
+                        "& .MuiPickersDay-root.Mui-focusVisible:hover:not(.Mui-selected)": {
+                          backgroundColor: "color-mix(in srgb, var(--gold) 24%, transparent) !important",
                         },
+
+                        // Keep ring behavior clean (no blue)
                         "& .MuiPickersDay-root.Mui-focusVisible": {
                           outline: "none",
-                          backgroundColor: "transparent",
                         },
-                        "& .MuiButtonBase-root.Mui-focusVisible": {
-                          outline: "none",
-                        },
+
                         "& .MuiPickersDay-root": {
                           fontFamily: "var(--font-body)",
                           color: "var(--text)",
                         },
+
+                        // Selected day styling
                         "& .MuiPickersDay-root.Mui-selected": {
                           backgroundColor: "var(--gold2)",
                           color: "#0a0a0b",
@@ -594,9 +622,10 @@ export default function ReserveWidget({ service }: { service: Service }) {
                         "& .MuiPickersDay-root.Mui-selected:hover": {
                           backgroundColor: "var(--gold)",
                         },
-                        "& .MuiPickersYear-yearButton.Mui-selected, & .MuiPickersMonth-monthButton.Mui-selected": {
-                          backgroundColor: "color-mix(in srgb, var(--gold) 18%, transparent)",
-                          color: "var(--text)",
+
+                        // Today ring (no blue)
+                        "& .MuiPickersDay-root.MuiPickersDay-today:not(.Mui-selected)": {
+                          borderColor: "color-mix(in srgb, var(--gold2) 70%, transparent)",
                         },
                       },
                     },
