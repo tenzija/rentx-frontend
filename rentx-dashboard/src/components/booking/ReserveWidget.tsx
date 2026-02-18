@@ -4,7 +4,7 @@ import * as React from "react";
 import { ethers } from "ethers";
 import { ArrowRight, ChevronDown, Calendar } from "lucide-react";
 
-import { FormControl, MenuItem, OutlinedInput, Select } from "@mui/material";
+import { FormControl, MenuItem, OutlinedInput, Select, Tooltip, ListItemText, Box } from "@mui/material";
 import type { SelectChangeEvent } from "@mui/material";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
@@ -29,6 +29,11 @@ const ERC20_ABI = [
   "function allowance(address owner,address spender) view returns (uint256)",
   "function approve(address spender,uint256 amount) returns (bool)",
 ];
+
+function shortAddr(a: string) {
+  if (!a?.startsWith("0x") || a.length < 10) return a ?? "";
+  return `${a.slice(0, 6)}…${a.slice(-4)}`;
+}
 
 function toUnixSeconds(dateStr: string): number {
   // Force UTC midnight to match your previous behavior
@@ -88,7 +93,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
           borderColor: "color-mix(in srgb, var(--gold2) 65%, var(--border))",
         },
       },
-      "& input": {
+      "& .MuiInputBase-input": {
         padding: "12px 16px",
         fontSize: "0.875rem",
         color: "var(--text)",
@@ -239,6 +244,43 @@ export default function ReserveWidget({ service }: { service: Service }) {
               onChange={(e: SelectChangeEvent) => setPaymentToken(String(e.target.value))}
               IconComponent={SelectIcon}
               input={<OutlinedInput />}
+              renderValue={(val) => {
+                const v = String(val);
+                const isNative = v.toLowerCase() === ethers.ZeroAddress.toLowerCase();
+                const label = isNative ? "Native" : shortAddr(v);
+
+                return (
+                  <Tooltip
+                    title={isNative ? "Native" : v}
+                    placement="top"
+                    arrow
+                    enterDelay={250}
+                    componentsProps={{
+                      tooltip: {
+                        sx: {
+                          fontFamily: "var(--font-body)",
+                          fontSize: "0.75rem",
+                          backgroundColor: "color-mix(in srgb, var(--surface) 92%, transparent)",
+                          color: "var(--text)",
+                          border: "1px solid color-mix(in srgb, var(--border) 85%, transparent)",
+                          boxShadow: "var(--shadow)",
+                          borderRadius: "12px",
+                        },
+                      },
+                      arrow: {
+                        sx: {
+                          color: "color-mix(in srgb, var(--surface) 92%, transparent)",
+                          "&:before": {
+                            border: "1px solid color-mix(in srgb, var(--border) 85%, transparent)",
+                          },
+                        },
+                      },
+                    }}
+                  >
+                    <span>{label}</span>
+                  </Tooltip>
+                );
+              }}
               MenuProps={{
                 PaperProps: {
                   sx: {
@@ -302,11 +344,72 @@ export default function ReserveWidget({ service }: { service: Service }) {
                 },
               }}
             >
-              {(service.pricing ?? []).map((p) => (
-                <MenuItem key={p.paymentToken} value={p.paymentToken}>
-                  {p.paymentToken === ethers.ZeroAddress ? "Native" : p.paymentToken}
-                </MenuItem>
-              ))}
+              {(service.pricing ?? []).map((p) => {
+                const isNative = p.paymentToken === ethers.ZeroAddress;
+                const full = isNative ? "Native" : p.paymentToken;
+                const label = isNative ? "Native" : shortAddr(p.paymentToken);
+
+                return (
+                  <MenuItem key={p.paymentToken} value={p.paymentToken}>
+                    <Tooltip
+                      title={full}
+                      placement="right"
+                      arrow
+                      enterDelay={250}
+                      componentsProps={{
+                        tooltip: {
+                          sx: {
+                            fontFamily: "var(--font-body)",
+                            fontSize: "0.75rem",
+                            backgroundColor: "color-mix(in srgb, var(--surface) 92%, transparent)",
+                            color: "var(--text)",
+                            border: "1px solid color-mix(in srgb, var(--border) 85%, transparent)",
+                            boxShadow: "var(--shadow)",
+                            borderRadius: "12px",
+                          },
+                        },
+                        arrow: {
+                          sx: {
+                            color: "color-mix(in srgb, var(--surface) 92%, transparent)",
+                            "&:before": {
+                              border: "1px solid color-mix(in srgb, var(--border) 85%, transparent)",
+                            },
+                          },
+                        },
+                      }}
+                    >
+                      <Box className="flex w-full items-center justify-between gap-3">
+                        {/* Left: label (truncated) */}
+                        <ListItemText
+                          primary={label}
+                          primaryTypographyProps={{
+                            sx: {
+                              fontFamily: "var(--font-body)",
+                              fontSize: "0.875rem",
+                              color: "var(--text)",
+                            },
+                          }}
+                        />
+
+                        {/* Right: optional small hint */}
+                        {!isNative && (
+                          <span
+                            className="rx-pill"
+                            style={{
+                              padding: "6px 10px",
+                              fontSize: "10px",
+                              lineHeight: 1,
+                              opacity: 0.9,
+                            }}
+                          >
+                            ERC20
+                          </span>
+                        )}
+                      </Box>
+                    </Tooltip>
+                  </MenuItem>
+                );
+              })}
             </Select>
           </FormControl>
         </div>
