@@ -89,28 +89,31 @@ export default function ReserveWidget({ service }: { service: Service }) {
     () => ({
       fontFamily: "var(--font-body)",
 
-      // cover PickersTextField + regular TextField
-      "& .MuiInputBase-root, & .MuiOutlinedInput-root": {
-        borderRadius: "16px",
+      // ✅ Cover BOTH normal MUI inputs and MUI X Pickers inputs
+      "& .MuiOutlinedInput-root, & .MuiInputBase-root, & .MuiPickersOutlinedInput-root, & .MuiPickersInputBase-root": {
+        borderRadius: "16px !important",
+        overflow: "hidden",
         backgroundColor: "color-mix(in srgb, var(--bg) 60%, transparent)",
         transition: "box-shadow 160ms ease, border-color 160ms ease",
       },
 
-      // neutral outline (and keep it 1px even when focused)
-      "& .MuiOutlinedInput-notchedOutline, & fieldset": {
+      // ✅ Round the outline itself (Pickers often uses its own notched outline class)
+      "& .MuiOutlinedInput-notchedOutline, & .MuiPickersOutlinedInput-notchedOutline, & fieldset": {
+        borderRadius: "16px !important",
         borderColor: "var(--border)",
         borderWidth: "1px",
       },
-      "&:hover .MuiOutlinedInput-notchedOutline, &:hover fieldset": {
+      "&:hover .MuiOutlinedInput-notchedOutline, &:hover .MuiPickersOutlinedInput-notchedOutline, &:hover fieldset": {
         borderColor: "color-mix(in srgb, var(--border) 92%, transparent)",
         borderWidth: "1px",
       },
 
-      // ✅ only the ring; do NOT change outline to gold and do NOT make it thicker
-      "& .MuiInputBase-root.Mui-focused, & .MuiOutlinedInput-root.Mui-focused": {
-        boxShadow: "var(--ring)",
-      },
-      "& .MuiInputBase-root.Mui-focused .MuiOutlinedInput-notchedOutline, & .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline":
+      // ✅ Only your glow; keep outline neutral and thin
+      "& .MuiOutlinedInput-root.Mui-focused, & .MuiPickersOutlinedInput-root.Mui-focused, & .MuiInputBase-root.Mui-focused, & .MuiPickersInputBase-root.Mui-focused":
+        {
+          boxShadow: "var(--ring)",
+        },
+      "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline, & .MuiPickersOutlinedInput-root.Mui-focused .MuiPickersOutlinedInput-notchedOutline, & .MuiInputBase-root.Mui-focused fieldset":
         {
           borderColor: "var(--border)",
           borderWidth: "1px",
