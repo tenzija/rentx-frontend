@@ -54,11 +54,13 @@ function isRentType(serviceType: number) {
 }
 
 function SelectIcon(props: any) {
-  return <ChevronDown {...props} size={18} />;
+  const { color, htmlColor, ...rest } = props;
+  return <ChevronDown {...rest} color="currentColor" size={18} />;
 }
 
 function CalendarIcon(props: any) {
-  return <Calendar {...props} size={18} />;
+  const { color, htmlColor, ...rest } = props;
+  return <Calendar {...rest} color="currentColor" size={18} />;
 }
 
 export default function ReserveWidget({ service }: { service: Service }) {
@@ -165,6 +167,14 @@ export default function ReserveWidget({ service }: { service: Service }) {
   const rxDateFieldSx = React.useMemo(
     () => ({
       ...rxOutlinedSx,
+      // Calendar icon button inside DatePicker field
+      "& .MuiPickersInputAdornment-root .MuiIconButton-root": {
+        color: "var(--muted) !important",
+      },
+      "& .MuiPickersInputAdornment-root svg": {
+        color: "inherit",         // ensures currentColor flows
+        stroke: "currentColor",   // lucide uses stroke
+      },
       // ✅ Text color fix (covers pickers variants + autofill + webkit)
       "& input, & .MuiInputBase-input, & .MuiPickersInputBase-input, & .MuiPickersOutlinedInput-input, & .MuiOutlinedInput-input": {
         color: "var(--text) !important",
@@ -536,6 +546,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
                     openPickerButton: {
                       disableRipple: true,
                       disableFocusRipple: true,
+                      sx: { color: "var(--muted) !important" },
                     } as any,
                     popper: {
                       sx: {
@@ -606,6 +617,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
                     openPickerButton: {
                       disableRipple: true,
                       disableFocusRipple: true,
+                      sx: { color: "var(--muted) !important" },
                     } as any,
                     popper: {
                       sx: {
