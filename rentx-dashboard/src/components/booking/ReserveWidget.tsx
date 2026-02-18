@@ -32,12 +32,19 @@ type Service = {
 
 const MARKETPLACE_ABI = [
   "function purchase((address payer,address recipient,address paymentToken,uint256 totalAmount,uint256 nonce,uint64 expiresAt) q,(uint8 serviceType,uint64 start,uint64 end,uint32 units,address provider,uint256 price,bytes32 offchainRef,bytes32 metadataHash,bool transferable)[] items,bytes quoteSignature) payable returns (uint256[])",
+  // ✅ add getter so we can auto-detect the booking NFT address
+  "function bookingNFT() view returns (address)",
 ];
 
 const ERC20_ABI = [
   "function allowance(address owner,address spender) view returns (uint256)",
   "function approve(address spender,uint256 amount) returns (bool)",
 ];
+
+// ✅ used to parse mint Transfer logs
+const ERC721_TRANSFER_IFACE = new ethers.Interface([
+  "event Transfer(address indexed from,address indexed to,uint256 indexed tokenId)",
+]);
 
 function shortAddr(a: string) {
   if (!a?.startsWith("0x") || a.length < 10) return a ?? "";
@@ -67,6 +74,9 @@ export default function ReserveWidget({ service }: { service: Service }) {
   const marketplaceAddress = process.env.NEXT_PUBLIC_MARKETPLACE_ADDRESS ?? "";
   const expectedChainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID ?? "0");
 
+  // Optional override (not required because we auto-detect via marketplace.bookingNFT())
+  const bookingNftEnv = process.env.NEXT_PUBLIC_BOOKING_NFT_ADDRESS ?? "";
+
   const [units, setUnits] = React.useState<number>(1);
   const unitsRef = React.useRef<HTMLInputElement | null>(null);
 
@@ -81,6 +91,8 @@ export default function ReserveWidget({ service }: { service: Service }) {
   const [err, setErr] = React.useState<string | null>(null);
   const [txHash, setTxHash] = React.useState<string | null>(null);
 
+  const [mintedTokenIds, setMintedTokenIds] = React.useState<string[]>([]);
+
   /**
    * RX look for MUI outlined fields:
    * - Keep ONLY your var(--ring) glow
@@ -91,7 +103,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
     () => ({
       fontFamily: "var(--font-body)",
 
-      // Apply to both standard inputs AND pickers inputs
       "& .MuiOutlinedInput-root, & .MuiInputBase-root, & .MuiPickersOutlinedInput-root, & .MuiPickersInputBase-root": {
         borderRadius: "16px !important",
         overflow: "hidden",
@@ -99,7 +110,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
         transition: "box-shadow 160ms ease",
       },
 
-      // Keep outline neutral ALWAYS (no hover black, no focus blue)
       "& .MuiOutlinedInput-notchedOutline, & .MuiPickersOutlinedInput-notchedOutline, & fieldset": {
         borderRadius: "16px !important",
         borderColor: "var(--border) !important",
@@ -110,7 +120,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
         borderWidth: "1px !important",
       },
 
-      // Only your glow; keep outline neutral
       "& .MuiOutlinedInput-root.Mui-focused, & .MuiPickersOutlinedInput-root.Mui-focused, & .MuiInputBase-root.Mui-focused, & .MuiPickersInputBase-root.Mui-focused": {
         boxShadow: "var(--ring)",
       },
@@ -119,7 +128,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
         borderWidth: "1px !important",
       },
 
-      // ✅ Regular input text (Select, etc.)
       "& input, & .MuiInputBase-input, & .MuiPickersInputBase-input, & .MuiPickersOutlinedInput-input, & .MuiOutlinedInput-input": {
         color: "var(--text) !important",
         WebkitTextFillColor: "var(--text) !important",
@@ -135,7 +143,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
         transition: "background-color 999999s ease-out 0s",
       },
 
-      // ✅ DatePicker visible text is NOT an input — it's PickersSectionList (spans/div)
       "& .MuiPickersSectionList-root": {
         color: "var(--text) !important",
         caretColor: "var(--text)",
@@ -147,7 +154,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
         color: "var(--muted) !important",
       },
 
-      // Calendar icon button inside DatePicker field
       "& .MuiIconButton-root": {
         color: "var(--muted)",
       },
@@ -163,19 +169,16 @@ export default function ReserveWidget({ service }: { service: Service }) {
     []
   );
 
-  // ✅ Compact version just for Start/End fields (smaller)
   const rxDateFieldSx = React.useMemo(
     () => ({
       ...rxOutlinedSx,
-      // Calendar icon button inside DatePicker field
       "& .MuiPickersInputAdornment-root .MuiIconButton-root": {
         color: "var(--muted) !important",
       },
       "& .MuiPickersInputAdornment-root svg": {
-        color: "inherit",         // ensures currentColor flows
-        stroke: "currentColor",   // lucide uses stroke
+        color: "inherit",
+        stroke: "currentColor",
       },
-      // ✅ Text color fix (covers pickers variants + autofill + webkit)
       "& input, & .MuiInputBase-input, & .MuiPickersInputBase-input, & .MuiPickersOutlinedInput-input, & .MuiOutlinedInput-input": {
         color: "var(--text) !important",
         WebkitTextFillColor: "var(--text) !important",
@@ -186,8 +189,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
         color: "var(--muted)",
         opacity: 1,
       },
-
-      // Optional but helps some Chrome autofill edge-cases:
       "& input:-webkit-autofill": {
         WebkitTextFillColor: "var(--text) !important",
         transition: "background-color 999999s ease-out 0s",
@@ -203,6 +204,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
     try {
       setErr(null);
       setTxHash(null);
+      setMintedTokenIds([]); // ✅ reset
 
       if (!marketplaceAddress || !ethers.isAddress(marketplaceAddress)) {
         throw new Error("Missing NEXT_PUBLIC_MARKETPLACE_ADDRESS");
@@ -305,9 +307,54 @@ export default function ReserveWidget({ service }: { service: Service }) {
           ? { value: quoteStruct.totalAmount }
           : {};
 
+      // 3) Call marketplace.purchase
       const tx = await marketplace.purchase(quoteStruct, itemStructs, signature, overrides);
       setTxHash(tx.hash);
-      await tx.wait();
+
+      const receipt = await tx.wait();
+      if (!receipt) throw new Error("Transaction did not return a receipt");
+
+      // ✅ Find BookingNFT address (env override OR marketplace getter)
+      let bookingNftAddress: string | null = null;
+      if (bookingNftEnv && ethers.isAddress(bookingNftEnv)) {
+        bookingNftAddress = bookingNftEnv;
+      } else {
+        try {
+          const addr = (await marketplace.bookingNFT()) as string;
+          if (addr && ethers.isAddress(addr)) bookingNftAddress = addr;
+        } catch {
+          // ignore; parsing will just be best-effort
+        }
+      }
+
+      // ✅ Parse minted token IDs from Transfer logs (from == 0x0 && to == payer)
+      const minted: string[] = [];
+      const payerLower = payer.toLowerCase();
+
+      for (const log of receipt.logs as any[]) {
+        if (bookingNftAddress && String(log.address).toLowerCase() !== bookingNftAddress.toLowerCase()) continue;
+
+        try {
+          const parsed = ERC721_TRANSFER_IFACE.parseLog({
+            topics: log.topics,
+            data: log.data,
+          });
+
+          if (parsed?.name !== "Transfer") continue;
+
+          const from = String(parsed.args.from).toLowerCase();
+          const to = String(parsed.args.to).toLowerCase();
+          const tokenId = parsed.args.tokenId;
+
+          if (from === ethers.ZeroAddress.toLowerCase() && to === payerLower) {
+            minted.push(tokenId.toString());
+          }
+        } catch {
+          // not a Transfer log (or not ERC721) — ignore
+        }
+      }
+
+      setMintedTokenIds(minted);
     } catch (e: any) {
       setErr(e?.message ?? "Reservation failed");
     } finally {
@@ -408,7 +455,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
                   color: "var(--text)",
                 },
 
-                // ✅ remove MUI focus accent: keep outline neutral + 1px always
                 "& .MuiOutlinedInput-notchedOutline": {
                   borderColor: "var(--border)",
                   borderWidth: "1px",
@@ -517,7 +563,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
             min={1}
             value={units}
             onChange={(e) => setUnits(Number(e.target.value))}
-            // ✅ stop mouse wheel changing the value
             onWheel={(e) => {
               (e.currentTarget as HTMLInputElement).blur();
             }}
@@ -535,68 +580,17 @@ export default function ReserveWidget({ service }: { service: Service }) {
                   onChange={(v) => setStartDate(v)}
                   slots={{ openPickerIcon: CalendarIcon }}
                   slotProps={{
-                    // ✅ force outlined and apply RX styling to match your inputs
                     textField: {
                       fullWidth: true,
                       variant: "outlined",
                       placeholder: "YYYY-MM-DD",
                       sx: rxDateFieldSx,
                     },
-                    // reduce blue/ripple vibes on the icon button
                     openPickerButton: {
                       disableRipple: true,
                       disableFocusRipple: true,
                       sx: { color: "var(--muted) !important" },
                     } as any,
-                    popper: {
-                      sx: {
-                        "& .MuiPaper-root": {
-                          borderRadius: "16px",
-                          backgroundColor: "color-mix(in srgb, var(--surface) 92%, transparent)",
-                          border: "1px solid color-mix(in srgb, var(--border) 85%, transparent)",
-                          boxShadow: "var(--shadow)",
-                          color: "var(--text)",
-                        },
-
-                        "& .MuiPickersCalendarHeader-label": {
-                          fontFamily: "var(--font-display)",
-                          color: "var(--text)",
-                        },
-                        "& .MuiSvgIcon-root": { color: "var(--muted)" },
-
-                        // ✅ Replace blue semi-transparent "focus" background with gold
-                        "& .MuiPickersDay-root.Mui-focusVisible:not(.Mui-selected)": {
-                          backgroundColor: "color-mix(in srgb, var(--gold) 18%, transparent) !important",
-                        },
-                        "& .MuiPickersDay-root.Mui-focusVisible:hover:not(.Mui-selected)": {
-                          backgroundColor: "color-mix(in srgb, var(--gold) 24%, transparent) !important",
-                        },
-
-                        // Keep ring behavior clean (no blue)
-                        "& .MuiPickersDay-root.Mui-focusVisible": {
-                          outline: "none",
-                        },
-
-                        "& .MuiPickersDay-root": {
-                          fontFamily: "var(--font-body)",
-                          color: "var(--text)",
-                        },
-
-                        // Selected day styling
-                        "& .MuiPickersDay-root.Mui-selected": {
-                          backgroundColor: "var(--gold2)",
-                          color: "#0a0a0b",
-                        },
-                        "& .MuiPickersDay-root.Mui-selected:hover": {
-                          backgroundColor: "var(--gold)",
-                        },
-
-                        // Today ring (no blue)
-                        "& .MuiPickersDay-root.MuiPickersDay-today:not(.Mui-selected)": {
-                          borderColor: "color-mix(in srgb, var(--gold2) 70%, transparent)",
-                        },
-                      },
-                    },
                   }}
                 />
               </div>
@@ -619,55 +613,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
                       disableFocusRipple: true,
                       sx: { color: "var(--muted) !important" },
                     } as any,
-                    popper: {
-                      sx: {
-                        "& .MuiPaper-root": {
-                          borderRadius: "16px",
-                          backgroundColor: "color-mix(in srgb, var(--surface) 92%, transparent)",
-                          border: "1px solid color-mix(in srgb, var(--border) 85%, transparent)",
-                          boxShadow: "var(--shadow)",
-                          color: "var(--text)",
-                        },
-
-                        "& .MuiPickersCalendarHeader-label": {
-                          fontFamily: "var(--font-display)",
-                          color: "var(--text)",
-                        },
-                        "& .MuiSvgIcon-root": { color: "var(--muted)" },
-
-                        // ✅ Replace blue semi-transparent "focus" background with gold
-                        "& .MuiPickersDay-root.Mui-focusVisible:not(.Mui-selected)": {
-                          backgroundColor: "color-mix(in srgb, var(--gold) 18%, transparent) !important",
-                        },
-                        "& .MuiPickersDay-root.Mui-focusVisible:hover:not(.Mui-selected)": {
-                          backgroundColor: "color-mix(in srgb, var(--gold) 24%, transparent) !important",
-                        },
-
-                        // Keep ring behavior clean (no blue)
-                        "& .MuiPickersDay-root.Mui-focusVisible": {
-                          outline: "none",
-                        },
-
-                        "& .MuiPickersDay-root": {
-                          fontFamily: "var(--font-body)",
-                          color: "var(--text)",
-                        },
-
-                        // Selected day styling
-                        "& .MuiPickersDay-root.Mui-selected": {
-                          backgroundColor: "var(--gold2)",
-                          color: "#0a0a0b",
-                        },
-                        "& .MuiPickersDay-root.Mui-selected:hover": {
-                          backgroundColor: "var(--gold)",
-                        },
-
-                        // Today ring (no blue)
-                        "& .MuiPickersDay-root.MuiPickersDay-today:not(.Mui-selected)": {
-                          borderColor: "color-mix(in srgb, var(--gold2) 70%, transparent)",
-                        },
-                      },
-                    },
                   }}
                 />
               </div>
@@ -680,6 +625,16 @@ export default function ReserveWidget({ service }: { service: Service }) {
         {txHash && (
           <div className="rx-muted text-xs break-all">
             Tx: <span className="font-semibold">{txHash}</span>
+          </div>
+        )}
+
+        {/* ✅ NEW: Minted token IDs */}
+        {mintedTokenIds.length > 0 && (
+          <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/50 p-4">
+            <div className="text-xs font-semibold">Minted token IDs</div>
+            <div className="rx-muted mt-2 text-xs break-all">
+              {mintedTokenIds.join(", ")}
+            </div>
           </div>
         )}
 
