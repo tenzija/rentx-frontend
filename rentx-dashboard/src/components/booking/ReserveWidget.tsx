@@ -2,7 +2,14 @@
 
 import * as React from "react";
 import { ethers } from "ethers";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronDown, Calendar } from "lucide-react";
+
+import { FormControl, MenuItem, OutlinedInput, Select } from "@mui/material";
+import type { SelectChangeEvent } from "@mui/material";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import type { Dayjs } from "dayjs";
 
 type Pricing = { paymentToken: string; amountPerUnit: string };
 type Service = {
@@ -24,6 +31,7 @@ const ERC20_ABI = [
 ];
 
 function toUnixSeconds(dateStr: string): number {
+  // Force UTC midnight to match your previous behavior
   const d = new Date(`${dateStr}T00:00:00Z`);
   return Math.floor(d.getTime() / 1000);
 }
@@ -32,13 +40,24 @@ function isRentType(serviceType: number) {
   return serviceType === 1 || serviceType === 2;
 }
 
+// MUI Select icon that rotates using MUI's .MuiSelect-iconOpen class
+function SelectIcon(props: any) {
+  return <ChevronDown {...props} size={18} />;
+}
+
+function CalendarIcon(props: any) {
+  return <Calendar {...props} size={18} />;
+}
+
 export default function ReserveWidget({ service }: { service: Service }) {
   const marketplaceAddress = process.env.NEXT_PUBLIC_MARKETPLACE_ADDRESS ?? "";
   const expectedChainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID ?? "0");
 
   const [units, setUnits] = React.useState<number>(1);
-  const [startDate, setStartDate] = React.useState<string>("");
-  const [endDate, setEndDate] = React.useState<string>("");
+
+  // Use MUI Dayjs values for the pickers, but still compute unix seconds via YYYY-MM-DD + UTC midnight
+  const [startDate, setStartDate] = React.useState<Dayjs | null>(null);
+  const [endDate, setEndDate] = React.useState<Dayjs | null>(null);
 
   const [paymentToken, setPaymentToken] = React.useState<string>(
     service.pricing?.[0]?.paymentToken ?? ethers.ZeroAddress
@@ -47,6 +66,39 @@ export default function ReserveWidget({ service }: { service: Service }) {
   const [loading, setLoading] = React.useState(false);
   const [err, setErr] = React.useState<string | null>(null);
   const [txHash, setTxHash] = React.useState<string | null>(null);
+
+  // Shared "rx input" look, applied to MUI fields via sx
+  const rxOutlinedSx = React.useMemo(
+    () => ({
+      fontFamily: "var(--font-body)",
+      "& .MuiOutlinedInput-root": {
+        borderRadius: "16px",
+        backgroundColor: "color-mix(in srgb, var(--bg) 60%, transparent)",
+        transition: "box-shadow 160ms ease, border-color 160ms ease",
+        "& fieldset": {
+          borderColor: "var(--border)",
+        },
+        "&:hover fieldset": {
+          borderColor: "color-mix(in srgb, var(--border) 92%, transparent)",
+        },
+        "&.Mui-focused": {
+          boxShadow: "var(--ring)",
+        },
+        "&.Mui-focused fieldset": {
+          borderColor: "color-mix(in srgb, var(--gold2) 65%, var(--border))",
+        },
+      },
+      "& input": {
+        padding: "12px 16px",
+        fontSize: "0.875rem",
+        color: "var(--text)",
+      },
+      "& .MuiInputAdornment-root svg": {
+        color: "var(--muted)",
+      },
+    }),
+    []
+  );
 
   async function reserve() {
     try {
@@ -61,13 +113,16 @@ export default function ReserveWidget({ service }: { service: Service }) {
         throw new Error("No wallet found. Install MetaMask (or another EIP-1193 wallet).");
       }
 
-      // Rent validations
+      // Rent validations + unix conversion
       let start = 0;
       let end = 0;
       if (isRentType(service.serviceType)) {
-        if (!startDate || !endDate) throw new Error("Please select start and end dates");
-        start = toUnixSeconds(startDate);
-        end = toUnixSeconds(endDate);
+        const s = startDate?.format("YYYY-MM-DD") ?? "";
+        const e = endDate?.format("YYYY-MM-DD") ?? "";
+        if (!s || !e) throw new Error("Please select start and end dates");
+
+        start = toUnixSeconds(s);
+        end = toUnixSeconds(e);
         if (end <= start) throw new Error("End date must be after start date");
       }
 
@@ -105,8 +160,8 @@ export default function ReserveWidget({ service }: { service: Service }) {
       const qj = await quoteRes.json().catch(() => ({} as any));
       if (!quoteRes.ok) throw new Error(qj?.error ?? "Failed to create quote");
 
-      // Option A: accept direct backend payload OR proxy { ok: true, ...payload }
-      const payload = qj?.quote ? qj : (qj?.ok ? qj : null);
+      // Accept direct backend payload OR proxy { ok: true, ...payload }
+      const payload = qj?.quote ? qj : qj?.ok ? qj : null;
       if (!payload) throw new Error("Unexpected quote response shape");
 
       const q = payload.quote;
@@ -174,25 +229,93 @@ export default function ReserveWidget({ service }: { service: Service }) {
       </div>
 
       <div className="mt-4 space-y-3">
+        {/* Payment token */}
         <div>
           <div className="rx-muted text-xs mb-1.5">Payment token</div>
-          <select
-            className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-4 py-3 text-sm outline-none focus:shadow-[var(--ring)]"
-            value={paymentToken}
-            onChange={(e) => setPaymentToken(e.target.value)}
-          >
-            {(service.pricing ?? []).map((p) => (
-              <option key={p.paymentToken} value={p.paymentToken}>
-                {p.paymentToken === ethers.ZeroAddress ? "Native" : p.paymentToken}
-              </option>
-            ))}
-          </select>
+
+          <FormControl fullWidth>
+            <Select
+              value={paymentToken}
+              onChange={(e: SelectChangeEvent) => setPaymentToken(String(e.target.value))}
+              IconComponent={SelectIcon}
+              input={<OutlinedInput />}
+              MenuProps={{
+                PaperProps: {
+                  sx: {
+                    mt: 1,
+                    borderRadius: "16px",
+                    backgroundColor: "color-mix(in srgb, var(--surface) 92%, transparent)",
+                    border: "1px solid color-mix(in srgb, var(--border) 85%, transparent)",
+                    boxShadow: "var(--shadow)",
+                    overflow: "hidden",
+                    "& .MuiMenuItem-root": {
+                      fontFamily: "var(--font-body)",
+                      fontSize: "0.875rem",
+                      color: "var(--text)",
+                      "&:hover": {
+                        backgroundColor: "color-mix(in srgb, var(--surface) 70%, transparent)",
+                      },
+                      "&.Mui-selected": {
+                        backgroundColor: "color-mix(in srgb, var(--gold) 18%, transparent)",
+                      },
+                      "&.Mui-selected:hover": {
+                        backgroundColor: "color-mix(in srgb, var(--gold) 24%, transparent)",
+                      },
+                    },
+                  },
+                },
+              }}
+              sx={{
+                fontFamily: "var(--font-body)",
+                borderRadius: "16px",
+                backgroundColor: "color-mix(in srgb, var(--bg) 60%, transparent)",
+
+                "& .MuiSelect-select": {
+                  padding: "12px 16px",
+                  paddingRight: "44px", // room for icon
+                  fontSize: "0.875rem",
+                  color: "var(--text)",
+                },
+
+                // Outline colors
+                "& .MuiOutlinedInput-notchedOutline": {
+                  borderColor: "var(--border)",
+                },
+                "&:hover .MuiOutlinedInput-notchedOutline": {
+                  borderColor: "color-mix(in srgb, var(--border) 92%, transparent)",
+                },
+                "&.Mui-focused": {
+                  boxShadow: "var(--ring)",
+                },
+                "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
+                  borderColor: "color-mix(in srgb, var(--gold2) 65%, var(--border))",
+                },
+
+                // Icon positioning + rotation when open
+                "& .MuiSelect-icon": {
+                  right: 14,
+                  transition: "transform 160ms ease",
+                  color: "var(--muted)",
+                },
+                "& .MuiSelect-iconOpen": {
+                  transform: "rotate(180deg)",
+                },
+              }}
+            >
+              {(service.pricing ?? []).map((p) => (
+                <MenuItem key={p.paymentToken} value={p.paymentToken}>
+                  {p.paymentToken === ethers.ZeroAddress ? "Native" : p.paymentToken}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
         </div>
 
+        {/* Units */}
         <div>
           <div className="rx-muted text-xs mb-1.5">Units</div>
           <input
-            className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-4 py-3 text-sm outline-none focus:shadow-[var(--ring)]"
+            className="rx-no-spin w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-4 py-3 text-sm outline-none focus:shadow-[var(--ring)]"
             type="number"
             min={1}
             value={units}
@@ -200,28 +323,99 @@ export default function ReserveWidget({ service }: { service: Service }) {
           />
         </div>
 
+        {/* Dates (rent types only) */}
         {isRentType(service.serviceType) && (
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <div className="rx-muted text-xs mb-1.5">Start date</div>
-              <input
-                className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-4 py-3 text-sm outline-none focus:shadow-[var(--ring)]"
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-              />
-            </div>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <div className="rx-muted text-xs mb-1.5">Start date</div>
+                <DatePicker
+                  value={startDate}
+                  onChange={(v) => setStartDate(v)}
+                  slots={{ openPickerIcon: CalendarIcon }}
+                  slotProps={{
+                    textField: {
+                      fullWidth: true,
+                      placeholder: "YYYY-MM-DD",
+                      sx: rxOutlinedSx,
+                    },
+                    popper: {
+                      sx: {
+                        "& .MuiPaper-root": {
+                          borderRadius: "16px",
+                          backgroundColor: "color-mix(in srgb, var(--surface) 92%, transparent)",
+                          border: "1px solid color-mix(in srgb, var(--border) 85%, transparent)",
+                          boxShadow: "var(--shadow)",
+                          color: "var(--text)",
+                        },
+                        "& .MuiPickersDay-root": {
+                          fontFamily: "var(--font-body)",
+                          color: "var(--text)",
+                        },
+                        "& .MuiPickersDay-root.Mui-selected": {
+                          backgroundColor: "var(--gold2)",
+                          color: "#0a0a0b",
+                        },
+                        "& .MuiPickersDay-root.Mui-selected:hover": {
+                          backgroundColor: "var(--gold)",
+                        },
+                        "& .MuiPickersCalendarHeader-label": {
+                          fontFamily: "var(--font-display)",
+                        },
+                        "& .MuiSvgIcon-root": {
+                          color: "var(--muted)",
+                        },
+                      },
+                    },
+                  }}
+                />
+              </div>
 
-            <div>
-              <div className="rx-muted text-xs mb-1.5">End date</div>
-              <input
-                className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-4 py-3 text-sm outline-none focus:shadow-[var(--ring)]"
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-              />
+              <div>
+                <div className="rx-muted text-xs mb-1.5">End date</div>
+                <DatePicker
+                  value={endDate}
+                  onChange={(v) => setEndDate(v)}
+                  slots={{ openPickerIcon: CalendarIcon }}
+                  slotProps={{
+                    textField: {
+                      fullWidth: true,
+                      placeholder: "YYYY-MM-DD",
+                      sx: rxOutlinedSx,
+                    },
+                    popper: {
+                      sx: {
+                        "& .MuiPaper-root": {
+                          borderRadius: "16px",
+                          backgroundColor: "color-mix(in srgb, var(--surface) 92%, transparent)",
+                          border: "1px solid color-mix(in srgb, var(--border) 85%, transparent)",
+                          boxShadow: "var(--shadow)",
+                          color: "var(--text)",
+                        },
+                        "& .MuiPickersDay-root": {
+                          fontFamily: "var(--font-body)",
+                          color: "var(--text)",
+                        },
+                        "& .MuiPickersDay-root.Mui-selected": {
+                          backgroundColor: "var(--gold2)",
+                          color: "#0a0a0b",
+                        },
+                        "& .MuiPickersDay-root.Mui-selected:hover": {
+                          backgroundColor: "var(--gold)",
+                        },
+                        "& .MuiPickersCalendarHeader-label": {
+                          fontFamily: "var(--font-display)",
+                        },
+                        "& .MuiSvgIcon-root": {
+                          color: "var(--muted)",
+                        },
+                      },
+                    },
+                  }}
+                />
+              </div>
             </div>
-          </div>
+          </LocalizationProvider>
         )}
 
         {err && <div className="text-sm text-red-500">{err}</div>}
