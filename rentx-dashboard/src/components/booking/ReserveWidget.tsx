@@ -4,8 +4,17 @@ import * as React from "react";
 import { ethers } from "ethers";
 import { ArrowRight, ChevronDown, Calendar } from "lucide-react";
 
-import { FormControl, MenuItem, OutlinedInput, Select, Tooltip, ListItemText, Box } from "@mui/material";
+import {
+  FormControl,
+  MenuItem,
+  OutlinedInput,
+  Select,
+  Tooltip,
+  ListItemText,
+  Box,
+} from "@mui/material";
 import type { SelectChangeEvent } from "@mui/material";
+
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
@@ -36,7 +45,6 @@ function shortAddr(a: string) {
 }
 
 function toUnixSeconds(dateStr: string): number {
-  // Force UTC midnight to match your previous behavior
   const d = new Date(`${dateStr}T00:00:00Z`);
   return Math.floor(d.getTime() / 1000);
 }
@@ -45,7 +53,6 @@ function isRentType(serviceType: number) {
   return serviceType === 1 || serviceType === 2;
 }
 
-// MUI Select icon that rotates using MUI's .MuiSelect-iconOpen class
 function SelectIcon(props: any) {
   return <ChevronDown {...props} size={18} />;
 }
@@ -59,8 +66,8 @@ export default function ReserveWidget({ service }: { service: Service }) {
   const expectedChainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID ?? "0");
 
   const [units, setUnits] = React.useState<number>(1);
+  const unitsRef = React.useRef<HTMLInputElement | null>(null);
 
-  // Use MUI Dayjs values for the pickers, but still compute unix seconds via YYYY-MM-DD + UTC midnight
   const [startDate, setStartDate] = React.useState<Dayjs | null>(null);
   const [endDate, setEndDate] = React.useState<Dayjs | null>(null);
 
@@ -72,34 +79,60 @@ export default function ReserveWidget({ service }: { service: Service }) {
   const [err, setErr] = React.useState<string | null>(null);
   const [txHash, setTxHash] = React.useState<string | null>(null);
 
-  // Shared "rx input" look, applied to MUI fields via sx
+  /**
+   * RX look for MUI outlined fields:
+   * - Keep ONLY your var(--ring) glow
+   * - Remove MUI focus accent (no colored/thick outline)
+   * - Also works for DatePicker PickersTextField
+   */
   const rxOutlinedSx = React.useMemo(
     () => ({
       fontFamily: "var(--font-body)",
-      "& .MuiOutlinedInput-root": {
+
+      // cover PickersTextField + regular TextField
+      "& .MuiInputBase-root, & .MuiOutlinedInput-root": {
         borderRadius: "16px",
         backgroundColor: "color-mix(in srgb, var(--bg) 60%, transparent)",
         transition: "box-shadow 160ms ease, border-color 160ms ease",
-        "& fieldset": {
-          borderColor: "var(--border)",
-        },
-        "&:hover fieldset": {
-          borderColor: "color-mix(in srgb, var(--border) 92%, transparent)",
-        },
-        "&.Mui-focused": {
-          boxShadow: "var(--ring)",
-        },
-        "&.Mui-focused fieldset": {
-          borderColor: "color-mix(in srgb, var(--gold2) 65%, var(--border))",
-        },
       },
+
+      // neutral outline (and keep it 1px even when focused)
+      "& .MuiOutlinedInput-notchedOutline, & fieldset": {
+        borderColor: "var(--border)",
+        borderWidth: "1px",
+      },
+      "&:hover .MuiOutlinedInput-notchedOutline, &:hover fieldset": {
+        borderColor: "color-mix(in srgb, var(--border) 92%, transparent)",
+        borderWidth: "1px",
+      },
+
+      // ✅ only the ring; do NOT change outline to gold and do NOT make it thicker
+      "& .MuiInputBase-root.Mui-focused, & .MuiOutlinedInput-root.Mui-focused": {
+        boxShadow: "var(--ring)",
+      },
+      "& .MuiInputBase-root.Mui-focused .MuiOutlinedInput-notchedOutline, & .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline":
+        {
+          borderColor: "var(--border)",
+          borderWidth: "1px",
+        },
+
       "& .MuiInputBase-input": {
         padding: "12px 16px",
         fontSize: "0.875rem",
         color: "var(--text)",
       },
-      "& .MuiInputAdornment-root svg": {
+
+      // calendar icon button inside DatePicker field
+      "& .MuiIconButton-root": {
         color: "var(--muted)",
+      },
+      "& .MuiIconButton-root:hover": {
+        backgroundColor: "color-mix(in srgb, var(--surface) 65%, transparent)",
+      },
+      "& .MuiIconButton-root.Mui-focusVisible": {
+        outline: "none",
+        boxShadow: "none",
+        backgroundColor: "transparent",
       },
     }),
     []
@@ -118,7 +151,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
         throw new Error("No wallet found. Install MetaMask (or another EIP-1193 wallet).");
       }
 
-      // Rent validations + unix conversion
       let start = 0;
       let end = 0;
       if (isRentType(service.serviceType)) {
@@ -142,7 +174,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
         throw new Error(`Wrong network. Expected chainId=${expectedChainId}, got=${net.chainId}`);
       }
 
-      // 1) Ask backend to create quote (signed)
       const quoteRes = await fetch("/api/quotes", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -165,7 +196,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
       const qj = await quoteRes.json().catch(() => ({} as any));
       if (!quoteRes.ok) throw new Error(qj?.error ?? "Failed to create quote");
 
-      // Accept direct backend payload OR proxy { ok: true, ...payload }
       const payload = qj?.quote ? qj : qj?.ok ? qj : null;
       if (!payload) throw new Error("Unexpected quote response shape");
 
@@ -198,7 +228,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
         transferable: Boolean(it.transferable),
       }));
 
-      // 2) If ERC20 payment, ensure approval
       if (paymentToken.toLowerCase() !== ethers.ZeroAddress.toLowerCase()) {
         const erc20 = new ethers.Contract(paymentToken, ERC20_ABI, signer);
         const allowance: bigint = await erc20.allowance(payer, marketplaceAddress);
@@ -208,7 +237,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
         }
       }
 
-      // 3) Call marketplace.purchase
       const marketplace = new ethers.Contract(marketplaceAddress, MARKETPLACE_ABI, signer);
 
       const overrides =
@@ -314,26 +342,32 @@ export default function ReserveWidget({ service }: { service: Service }) {
 
                 "& .MuiSelect-select": {
                   padding: "12px 16px",
-                  paddingRight: "44px", // room for icon
+                  paddingRight: "44px",
                   fontSize: "0.875rem",
                   color: "var(--text)",
                 },
 
-                // Outline colors
+                // ✅ remove MUI focus accent: keep outline neutral + 1px always
                 "& .MuiOutlinedInput-notchedOutline": {
                   borderColor: "var(--border)",
+                  borderWidth: "1px",
                 },
                 "&:hover .MuiOutlinedInput-notchedOutline": {
                   borderColor: "color-mix(in srgb, var(--border) 92%, transparent)",
+                  borderWidth: "1px",
                 },
                 "&.Mui-focused": {
                   boxShadow: "var(--ring)",
                 },
                 "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                  borderColor: "color-mix(in srgb, var(--gold2) 65%, var(--border))",
+                  borderColor: "var(--border)",
+                  borderWidth: "1px",
                 },
 
-                // Icon positioning + rotation when open
+                "& .MuiSelect-select:focus": {
+                  backgroundColor: "transparent",
+                },
+
                 "& .MuiSelect-icon": {
                   right: 14,
                   transition: "transform 160ms ease",
@@ -379,7 +413,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
                       }}
                     >
                       <Box className="flex w-full items-center justify-between gap-3">
-                        {/* Left: label (truncated) */}
                         <ListItemText
                           primary={label}
                           primaryTypographyProps={{
@@ -391,7 +424,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
                           }}
                         />
 
-                        {/* Right: optional small hint */}
                         {!isNative && (
                           <span
                             className="rx-pill"
@@ -418,11 +450,16 @@ export default function ReserveWidget({ service }: { service: Service }) {
         <div>
           <div className="rx-muted text-xs mb-1.5">Units</div>
           <input
+            ref={unitsRef}
             className="rx-no-spin w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-4 py-3 text-sm outline-none focus:shadow-[var(--ring)]"
             type="number"
             min={1}
             value={units}
             onChange={(e) => setUnits(Number(e.target.value))}
+            // ✅ stop mouse wheel changing the value
+            onWheel={(e) => {
+              (e.currentTarget as HTMLInputElement).blur();
+            }}
           />
         </div>
 
@@ -437,11 +474,18 @@ export default function ReserveWidget({ service }: { service: Service }) {
                   onChange={(v) => setStartDate(v)}
                   slots={{ openPickerIcon: CalendarIcon }}
                   slotProps={{
+                    // ✅ force outlined and apply RX styling to match your inputs
                     textField: {
                       fullWidth: true,
+                      variant: "outlined",
                       placeholder: "YYYY-MM-DD",
                       sx: rxOutlinedSx,
                     },
+                    // reduce blue/ripple vibes on the icon button
+                    openPickerButton: {
+                      disableRipple: true,
+                      disableFocusRipple: true,
+                    } as any,
                     popper: {
                       sx: {
                         "& .MuiPaper-root": {
@@ -451,6 +495,26 @@ export default function ReserveWidget({ service }: { service: Service }) {
                           boxShadow: "var(--shadow)",
                           color: "var(--text)",
                         },
+                        "& .MuiPickersCalendarHeader-label": {
+                          fontFamily: "var(--font-display)",
+                          color: "var(--text)",
+                        },
+                        "& .MuiSvgIcon-root": {
+                          color: "var(--muted)",
+                        },
+
+                        // ✅ remove common "blue" sources
+                        "& .MuiPickersDay-root.MuiPickersDay-today:not(.Mui-selected)": {
+                          borderColor: "color-mix(in srgb, var(--gold2) 70%, transparent)",
+                        },
+                        "& .MuiPickersDay-root.Mui-focusVisible": {
+                          outline: "none",
+                          backgroundColor: "transparent",
+                        },
+                        "& .MuiButtonBase-root.Mui-focusVisible": {
+                          outline: "none",
+                        },
+
                         "& .MuiPickersDay-root": {
                           fontFamily: "var(--font-body)",
                           color: "var(--text)",
@@ -462,11 +526,10 @@ export default function ReserveWidget({ service }: { service: Service }) {
                         "& .MuiPickersDay-root.Mui-selected:hover": {
                           backgroundColor: "var(--gold)",
                         },
-                        "& .MuiPickersCalendarHeader-label": {
-                          fontFamily: "var(--font-display)",
-                        },
-                        "& .MuiSvgIcon-root": {
-                          color: "var(--muted)",
+
+                        "& .MuiPickersYear-yearButton.Mui-selected, & .MuiPickersMonth-monthButton.Mui-selected": {
+                          backgroundColor: "color-mix(in srgb, var(--gold) 18%, transparent)",
+                          color: "var(--text)",
                         },
                       },
                     },
@@ -483,9 +546,14 @@ export default function ReserveWidget({ service }: { service: Service }) {
                   slotProps={{
                     textField: {
                       fullWidth: true,
+                      variant: "outlined",
                       placeholder: "YYYY-MM-DD",
                       sx: rxOutlinedSx,
                     },
+                    openPickerButton: {
+                      disableRipple: true,
+                      disableFocusRipple: true,
+                    } as any,
                     popper: {
                       sx: {
                         "& .MuiPaper-root": {
@@ -494,6 +562,23 @@ export default function ReserveWidget({ service }: { service: Service }) {
                           border: "1px solid color-mix(in srgb, var(--border) 85%, transparent)",
                           boxShadow: "var(--shadow)",
                           color: "var(--text)",
+                        },
+                        "& .MuiPickersCalendarHeader-label": {
+                          fontFamily: "var(--font-display)",
+                          color: "var(--text)",
+                        },
+                        "& .MuiSvgIcon-root": {
+                          color: "var(--muted)",
+                        },
+                        "& .MuiPickersDay-root.MuiPickersDay-today:not(.Mui-selected)": {
+                          borderColor: "color-mix(in srgb, var(--gold2) 70%, transparent)",
+                        },
+                        "& .MuiPickersDay-root.Mui-focusVisible": {
+                          outline: "none",
+                          backgroundColor: "transparent",
+                        },
+                        "& .MuiButtonBase-root.Mui-focusVisible": {
+                          outline: "none",
                         },
                         "& .MuiPickersDay-root": {
                           fontFamily: "var(--font-body)",
@@ -506,11 +591,9 @@ export default function ReserveWidget({ service }: { service: Service }) {
                         "& .MuiPickersDay-root.Mui-selected:hover": {
                           backgroundColor: "var(--gold)",
                         },
-                        "& .MuiPickersCalendarHeader-label": {
-                          fontFamily: "var(--font-display)",
-                        },
-                        "& .MuiSvgIcon-root": {
-                          color: "var(--muted)",
+                        "& .MuiPickersYear-yearButton.Mui-selected, & .MuiPickersMonth-monthButton.Mui-selected": {
+                          backgroundColor: "color-mix(in srgb, var(--gold) 18%, transparent)",
+                          color: "var(--text)",
                         },
                       },
                     },
