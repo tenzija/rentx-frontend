@@ -175,7 +175,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
 
       <div className="mt-4 space-y-3">
         <div>
-          <div className="rx-muted text-xs mb-1">Payment token</div>
+          <div className="rx-muted text-xs mb-1.5">Payment token</div>
           <select
             className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-4 py-3 text-sm outline-none focus:shadow-[var(--ring)]"
             value={paymentToken}
@@ -190,7 +190,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
         </div>
 
         <div>
-          <div className="rx-muted text-xs mb-1">Units</div>
+          <div className="rx-muted text-xs mb-1.5">Units</div>
           <input
             className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-4 py-3 text-sm outline-none focus:shadow-[var(--ring)]"
             type="number"
@@ -203,7 +203,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
         {isRentType(service.serviceType) && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <div className="rx-muted text-xs mb-1">Start date</div>
+              <div className="rx-muted text-xs mb-1.5">Start date</div>
               <input
                 className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-4 py-3 text-sm outline-none focus:shadow-[var(--ring)]"
                 type="date"
@@ -213,7 +213,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
             </div>
 
             <div>
-              <div className="rx-muted text-xs mb-1">End date</div>
+              <div className="rx-muted text-xs mb-1.5">End date</div>
               <input
                 className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-4 py-3 text-sm outline-none focus:shadow-[var(--ring)]"
                 type="date"
