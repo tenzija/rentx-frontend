@@ -54,12 +54,12 @@ function isRentType(serviceType: number) {
 }
 
 function SelectIcon(props: any) {
-  const { color, htmlColor, ...rest } = props;
+  const { color, htmlColor, ownerState, ...rest } = props;
   return <ChevronDown {...rest} color="currentColor" size={18} />;
 }
 
 function CalendarIcon(props: any) {
-  const { color, htmlColor, ...rest } = props;
+  const { color, htmlColor, ownerState, ...rest } = props;
   return <Calendar {...rest} color="currentColor" size={18} />;
 }
 
