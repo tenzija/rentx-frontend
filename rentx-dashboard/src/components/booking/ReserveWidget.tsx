@@ -528,7 +528,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
         setMintedTokenIds(minted);
 
         const syncResults = await Promise.allSettled(
-          itemStructs.map(async (item, idx) => {
+          itemStructs.map(async (item: any, idx: any) => {
             const tokenId = minted[idx];
             if (!tokenId) return;
 
