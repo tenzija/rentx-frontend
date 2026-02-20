@@ -314,6 +314,80 @@ export default function ReserveWidget({ service }: { service: Service }) {
     []
   );
 
+    const rxPickerDaySlotSx = React.useMemo(
+    () => ({
+      fontFamily: "var(--font-body)",
+      color: "var(--text)",
+
+      "&:hover:not(.Mui-selected)": {
+        backgroundColor: "color-mix(in srgb, var(--gold) 10%, transparent)",
+      },
+
+      // non-selected keyboard focus
+      "&.Mui-focusVisible:not(.Mui-selected)": {
+        backgroundColor: "color-mix(in srgb, var(--gold) 18%, transparent) !important",
+        outline: "none",
+      },
+      "&.Mui-focusVisible:hover:not(.Mui-selected)": {
+        backgroundColor: "color-mix(in srgb, var(--gold) 24%, transparent) !important",
+      },
+
+      // selected day
+      "&.Mui-selected": {
+        backgroundColor: "var(--gold2) !important",
+        color: "#0a0a0b !important",
+      },
+      "&.Mui-selected:hover": {
+        backgroundColor: "var(--gold) !important",
+      },
+
+      // ✅ selected + focusVisible (this is often the leftover blue)
+      "&.Mui-selected.Mui-focusVisible": {
+        backgroundColor: "var(--gold) !important",
+        color: "#0a0a0b !important",
+        outline: "none",
+      },
+
+      // today ring when not selected
+      "&.MuiPickersDay-today:not(.Mui-selected)": {
+        borderColor: "color-mix(in srgb, var(--gold2) 70%, transparent)",
+      },
+    }),
+    []
+  );
+
+  const rxPickerYearMonthButtonSx = React.useMemo(
+    () => ({
+      color: "var(--text)",
+      fontFamily: "var(--font-body)",
+
+      "&:hover:not(.Mui-selected)": {
+        backgroundColor: "color-mix(in srgb, var(--gold) 10%, transparent)",
+      },
+
+      "&.Mui-focusVisible:not(.Mui-selected)": {
+        backgroundColor: "color-mix(in srgb, var(--gold) 16%, transparent) !important",
+        outline: "none",
+      },
+
+      "&.Mui-selected": {
+        backgroundColor: "var(--gold2) !important",
+        color: "#0a0a0b !important",
+      },
+      "&.Mui-selected:hover": {
+        backgroundColor: "var(--gold) !important",
+      },
+
+      // ✅ selected + focusVisible (year/month blue fix)
+      "&.Mui-selected.Mui-focusVisible": {
+        backgroundColor: "var(--gold) !important",
+        color: "#0a0a0b !important",
+        outline: "none",
+      },
+    }),
+    []
+  );
+
   async function reserve() {
     try {
       setErr(null);
@@ -690,12 +764,24 @@ export default function ReserveWidget({ service }: { service: Service }) {
                       sx: { color: "var(--muted) !important" },
                     } as any,
 
-                    // Desktop popup
+                    // ✅ Direct slot styling (more reliable than only popper descendant selectors)
+                    day: {
+                      sx: rxPickerDaySlotSx,
+                      disableRipple: true,
+                    } as any,
+                    yearButton: {
+                      sx: rxPickerYearMonthButtonSx,
+                      disableRipple: true,
+                    } as any,
+                    monthButton: {
+                      sx: rxPickerYearMonthButtonSx,
+                      disableRipple: true,
+                    } as any,
+
                     popper: {
                       sx: rxDatePickerUiSx,
                     },
 
-                    // Extra coverage (especially mobile mode / small screens)
                     desktopPaper: {
                       sx: rxDatePickerUiSx,
                     } as any,
@@ -728,12 +814,24 @@ export default function ReserveWidget({ service }: { service: Service }) {
                       sx: { color: "var(--muted) !important" },
                     } as any,
 
-                    // Desktop popup
+                    // ✅ Direct slot styling (more reliable than only popper descendant selectors)
+                    day: {
+                      sx: rxPickerDaySlotSx,
+                      disableRipple: true,
+                    } as any,
+                    yearButton: {
+                      sx: rxPickerYearMonthButtonSx,
+                      disableRipple: true,
+                    } as any,
+                    monthButton: {
+                      sx: rxPickerYearMonthButtonSx,
+                      disableRipple: true,
+                    } as any,
+
                     popper: {
                       sx: rxDatePickerUiSx,
                     },
 
-                    // Extra coverage (especially mobile mode / small screens)
                     desktopPaper: {
                       sx: rxDatePickerUiSx,
                     } as any,
