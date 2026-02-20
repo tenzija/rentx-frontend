@@ -524,7 +524,37 @@ export default function ReserveWidget({ service }: { service: Service }) {
         }
       }
 
-      if (minted.length > 0) setMintedTokenIds(minted);
+      if (minted.length > 0) {
+        setMintedTokenIds(minted);
+
+        const syncResults = await Promise.allSettled(
+          itemStructs.map(async (item, idx) => {
+            const tokenId = minted[idx];
+            if (!tokenId) return;
+
+            const syncRes = await fetch(`/api/quotes/offchain/${item.offchainRef}`, {
+              method: "PATCH",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                tokenId: Number(tokenId),
+                status: "CONFIRMED",
+              }),
+            });
+
+            if (!syncRes.ok) {
+              const syncErr = await syncRes.json().catch(() => ({} as any));
+              throw new Error(syncErr?.error ?? "Failed to sync booking status/tokenId");
+            }
+          })
+        );
+
+        const syncFailures = syncResults.filter((r) => r.status === "rejected") as PromiseRejectedResult[];
+        if (syncFailures.length > 0) {
+          setErr(
+            `Reservation minted, but ${syncFailures.length} booking record(s) failed to sync tokenId/status.`
+          );
+        }
+      }
     } catch (e: any) {
       setErr(e?.message ?? "Reservation failed");
     } finally {
