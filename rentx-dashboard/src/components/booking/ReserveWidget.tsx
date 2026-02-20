@@ -183,7 +183,6 @@ export default function ReserveWidget({ service }: { service: Service }) {
         color: "inherit",         // ensures currentColor flows
         stroke: "currentColor",   // lucide uses stroke
       },
-      // ✅ Text color fix (covers pickers variants + autofill + webkit)
       "& input, & .MuiInputBase-input, & .MuiPickersInputBase-input, & .MuiPickersOutlinedInput-input, & .MuiOutlinedInput-input": {
         color: "var(--text) !important",
         WebkitTextFillColor: "var(--text) !important",
@@ -194,7 +193,13 @@ export default function ReserveWidget({ service }: { service: Service }) {
         color: "var(--muted)",
         opacity: 1,
       },
-
+      "& .MuiPickersSectionList-section[aria-selected='true'], & .MuiPickersSectionList-section.Mui-selected": {
+        backgroundColor: "color-mix(in srgb, var(--gold) 20%, transparent) !important",
+        borderRadius: "6px",
+      },
+      "& .MuiPickersSectionList-section:focus, & .MuiPickersSectionList-sectionContent:focus": {
+        outline: "none",
+      },
       // Optional but helps some Chrome autofill edge-cases:
       "& input:-webkit-autofill": {
         WebkitTextFillColor: "var(--text) !important",
@@ -205,6 +210,108 @@ export default function ReserveWidget({ service }: { service: Service }) {
       },
     }),
     [rxOutlinedSx]
+  );
+
+  const rxDatePickerUiSx = React.useMemo(
+    () => ({
+      // Paper / dialog shell
+      "&.MuiPaper-root, & .MuiPaper-root, & .MuiDialog-paper": {
+        borderRadius: "16px",
+        backgroundColor: "color-mix(in srgb, var(--surface) 92%, transparent)",
+        border: "1px solid color-mix(in srgb, var(--border) 85%, transparent)",
+        boxShadow: "var(--shadow)",
+        color: "var(--text)",
+      },
+
+      // Header / nav
+      "& .MuiPickersCalendarHeader-label": {
+        fontFamily: "var(--font-display)",
+        color: "var(--text)",
+      },
+      "& .MuiSvgIcon-root": {
+        color: "var(--muted)",
+      },
+      "& .MuiPickersArrowSwitcher-button, & .MuiPickersCalendarHeader-switchViewButton": {
+        color: "var(--muted)",
+      },
+      "& .MuiPickersArrowSwitcher-button:hover, & .MuiPickersCalendarHeader-switchViewButton:hover": {
+        backgroundColor: "color-mix(in srgb, var(--gold) 12%, transparent)",
+      },
+      "& .MuiPickersArrowSwitcher-button.Mui-focusVisible, & .MuiPickersCalendarHeader-switchViewButton.Mui-focusVisible": {
+        backgroundColor: "color-mix(in srgb, var(--gold) 16%, transparent)",
+        outline: "none",
+      },
+
+      // Day cells
+      "& .MuiPickersDay-root": {
+        fontFamily: "var(--font-body)",
+        color: "var(--text)",
+      },
+      "& .MuiPickersDay-root:hover:not(.Mui-selected)": {
+        backgroundColor: "color-mix(in srgb, var(--gold) 10%, transparent)",
+      },
+      "& .MuiPickersDay-root.Mui-focusVisible:not(.Mui-selected)": {
+        backgroundColor: "color-mix(in srgb, var(--gold) 18%, transparent) !important",
+        outline: "none",
+      },
+      "& .MuiPickersDay-root.Mui-focusVisible:hover:not(.Mui-selected)": {
+        backgroundColor: "color-mix(in srgb, var(--gold) 24%, transparent) !important",
+      },
+      "& .MuiPickersDay-root.Mui-selected": {
+        backgroundColor: "var(--gold2)",
+        color: "#0a0a0b",
+      },
+      "& .MuiPickersDay-root.Mui-selected:hover": {
+        backgroundColor: "var(--gold)",
+      },
+      "& .MuiPickersDay-root.MuiPickersDay-today:not(.Mui-selected)": {
+        borderColor: "color-mix(in srgb, var(--gold2) 70%, transparent)",
+      },
+
+      // ✅ Month / Year buttons (these are often the leftover blue ones)
+      "& .MuiPickersMonth-monthButton, & .MuiPickersYear-yearButton": {
+        color: "var(--text)",
+        fontFamily: "var(--font-body)",
+      },
+      "& .MuiPickersMonth-monthButton:hover:not(.Mui-selected), & .MuiPickersYear-yearButton:hover:not(.Mui-selected)": {
+        backgroundColor: "color-mix(in srgb, var(--gold) 10%, transparent)",
+      },
+      "& .MuiPickersMonth-monthButton.Mui-focusVisible:not(.Mui-selected), & .MuiPickersYear-yearButton.Mui-focusVisible:not(.Mui-selected)": {
+        backgroundColor: "color-mix(in srgb, var(--gold) 16%, transparent)",
+        outline: "none",
+      },
+      "& .MuiPickersMonth-monthButton.Mui-selected, & .MuiPickersYear-yearButton.Mui-selected": {
+        backgroundColor: "var(--gold2) !important",
+        color: "#0a0a0b !important",
+      },
+      "& .MuiPickersMonth-monthButton.Mui-selected:hover, & .MuiPickersYear-yearButton.Mui-selected:hover": {
+        backgroundColor: "var(--gold) !important",
+      },
+
+      // ✅ Mobile toolbar / selected toolbar text (can be blue on small screens)
+      "& .MuiPickersToolbar-root, & .MuiDatePickerToolbar-root": {
+        color: "var(--text)",
+      },
+      "& .MuiPickersToolbarText-root": {
+        color: "color-mix(in srgb, var(--text) 70%, transparent)",
+      },
+      "& .MuiPickersToolbarText-root.Mui-selected": {
+        color: "var(--gold2) !important",
+      },
+
+      // ✅ Mobile action buttons (OK / Cancel) can be blue by default
+      "& .MuiPickersActionBar-root .MuiButton-root": {
+        color: "var(--gold2)",
+        fontFamily: "var(--font-body)",
+      },
+      "& .MuiPickersActionBar-root .MuiButton-root:hover": {
+        backgroundColor: "color-mix(in srgb, var(--gold) 12%, transparent)",
+      },
+      "& .MuiPickersActionBar-root .MuiButton-root.Mui-focusVisible": {
+        backgroundColor: "color-mix(in srgb, var(--gold) 16%, transparent)",
+      },
+    }),
+    []
   );
 
   async function reserve() {
@@ -571,68 +678,33 @@ export default function ReserveWidget({ service }: { service: Service }) {
                   onChange={(v) => setStartDate(v)}
                   slots={{ openPickerIcon: CalendarIcon }}
                   slotProps={{
-                    // ✅ force outlined and apply RX styling to match your inputs
                     textField: {
                       fullWidth: true,
                       variant: "outlined",
                       placeholder: "YYYY-MM-DD",
                       sx: rxDateFieldSx,
                     },
-                    // reduce blue/ripple vibes on the icon button
                     openPickerButton: {
                       disableRipple: true,
                       disableFocusRipple: true,
                       sx: { color: "var(--muted) !important" },
                     } as any,
+
+                    // Desktop popup
                     popper: {
-                      sx: {
-                        "& .MuiPaper-root": {
-                          borderRadius: "16px",
-                          backgroundColor: "color-mix(in srgb, var(--surface) 92%, transparent)",
-                          border: "1px solid color-mix(in srgb, var(--border) 85%, transparent)",
-                          boxShadow: "var(--shadow)",
-                          color: "var(--text)",
-                        },
-
-                        "& .MuiPickersCalendarHeader-label": {
-                          fontFamily: "var(--font-display)",
-                          color: "var(--text)",
-                        },
-                        "& .MuiSvgIcon-root": { color: "var(--muted)" },
-
-                        // ✅ Replace blue semi-transparent "focus" background with gold
-                        "& .MuiPickersDay-root.Mui-focusVisible:not(.Mui-selected)": {
-                          backgroundColor: "color-mix(in srgb, var(--gold) 18%, transparent) !important",
-                        },
-                        "& .MuiPickersDay-root.Mui-focusVisible:hover:not(.Mui-selected)": {
-                          backgroundColor: "color-mix(in srgb, var(--gold) 24%, transparent) !important",
-                        },
-
-                        // Keep ring behavior clean (no blue)
-                        "& .MuiPickersDay-root.Mui-focusVisible": {
-                          outline: "none",
-                        },
-
-                        "& .MuiPickersDay-root": {
-                          fontFamily: "var(--font-body)",
-                          color: "var(--text)",
-                        },
-
-                        // Selected day styling
-                        "& .MuiPickersDay-root.Mui-selected": {
-                          backgroundColor: "var(--gold2)",
-                          color: "#0a0a0b",
-                        },
-                        "& .MuiPickersDay-root.Mui-selected:hover": {
-                          backgroundColor: "var(--gold)",
-                        },
-
-                        // Today ring (no blue)
-                        "& .MuiPickersDay-root.MuiPickersDay-today:not(.Mui-selected)": {
-                          borderColor: "color-mix(in srgb, var(--gold2) 70%, transparent)",
-                        },
-                      },
+                      sx: rxDatePickerUiSx,
                     },
+
+                    // Extra coverage (especially mobile mode / small screens)
+                    desktopPaper: {
+                      sx: rxDatePickerUiSx,
+                    } as any,
+                    mobilePaper: {
+                      sx: rxDatePickerUiSx,
+                    } as any,
+                    layout: {
+                      sx: rxDatePickerUiSx,
+                    } as any,
                   }}
                 />
               </div>
@@ -655,55 +727,22 @@ export default function ReserveWidget({ service }: { service: Service }) {
                       disableFocusRipple: true,
                       sx: { color: "var(--muted) !important" },
                     } as any,
+
+                    // Desktop popup
                     popper: {
-                      sx: {
-                        "& .MuiPaper-root": {
-                          borderRadius: "16px",
-                          backgroundColor: "color-mix(in srgb, var(--surface) 92%, transparent)",
-                          border: "1px solid color-mix(in srgb, var(--border) 85%, transparent)",
-                          boxShadow: "var(--shadow)",
-                          color: "var(--text)",
-                        },
-
-                        "& .MuiPickersCalendarHeader-label": {
-                          fontFamily: "var(--font-display)",
-                          color: "var(--text)",
-                        },
-                        "& .MuiSvgIcon-root": { color: "var(--muted)" },
-
-                        // ✅ Replace blue semi-transparent "focus" background with gold
-                        "& .MuiPickersDay-root.Mui-focusVisible:not(.Mui-selected)": {
-                          backgroundColor: "color-mix(in srgb, var(--gold) 18%, transparent) !important",
-                        },
-                        "& .MuiPickersDay-root.Mui-focusVisible:hover:not(.Mui-selected)": {
-                          backgroundColor: "color-mix(in srgb, var(--gold) 24%, transparent) !important",
-                        },
-
-                        // Keep ring behavior clean (no blue)
-                        "& .MuiPickersDay-root.Mui-focusVisible": {
-                          outline: "none",
-                        },
-
-                        "& .MuiPickersDay-root": {
-                          fontFamily: "var(--font-body)",
-                          color: "var(--text)",
-                        },
-
-                        // Selected day styling
-                        "& .MuiPickersDay-root.Mui-selected": {
-                          backgroundColor: "var(--gold2)",
-                          color: "#0a0a0b",
-                        },
-                        "& .MuiPickersDay-root.Mui-selected:hover": {
-                          backgroundColor: "var(--gold)",
-                        },
-
-                        // Today ring (no blue)
-                        "& .MuiPickersDay-root.MuiPickersDay-today:not(.Mui-selected)": {
-                          borderColor: "color-mix(in srgb, var(--gold2) 70%, transparent)",
-                        },
-                      },
+                      sx: rxDatePickerUiSx,
                     },
+
+                    // Extra coverage (especially mobile mode / small screens)
+                    desktopPaper: {
+                      sx: rxDatePickerUiSx,
+                    } as any,
+                    mobilePaper: {
+                      sx: rxDatePickerUiSx,
+                    } as any,
+                    layout: {
+                      sx: rxDatePickerUiSx,
+                    } as any,
                   }}
                 />
               </div>
