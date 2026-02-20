@@ -764,18 +764,14 @@ export default function ReserveWidget({ service }: { service: Service }) {
                       sx: { color: "var(--muted) !important" },
                     } as any,
 
-                    // ✅ Direct slot styling (more reliable than only popper descendant selectors)
                     day: {
                       sx: rxPickerDaySlotSx,
-                      disableRipple: true,
                     } as any,
                     yearButton: {
                       sx: rxPickerYearMonthButtonSx,
-                      disableRipple: true,
                     } as any,
                     monthButton: {
                       sx: rxPickerYearMonthButtonSx,
-                      disableRipple: true,
                     } as any,
 
                     popper: {
@@ -814,18 +810,14 @@ export default function ReserveWidget({ service }: { service: Service }) {
                       sx: { color: "var(--muted) !important" },
                     } as any,
 
-                    // ✅ Direct slot styling (more reliable than only popper descendant selectors)
                     day: {
                       sx: rxPickerDaySlotSx,
-                      disableRipple: true,
                     } as any,
                     yearButton: {
                       sx: rxPickerYearMonthButtonSx,
-                      disableRipple: true,
                     } as any,
                     monthButton: {
                       sx: rxPickerYearMonthButtonSx,
-                      disableRipple: true,
                     } as any,
 
                     popper: {
