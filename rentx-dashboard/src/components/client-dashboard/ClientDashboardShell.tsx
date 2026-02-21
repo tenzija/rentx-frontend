@@ -136,9 +136,11 @@ function formatAmount(token: string, amount: bigint) {
 export default function ClientDashboardShell({
   activeTab,
   initialAuthed,
+  currentPage = 1,
 }: {
   activeTab: ClientTab;
   initialAuthed: boolean;
+  currentPage?: number;
 }) {
   const router = useRouter();
   const { authed, user } = useAuth();
@@ -151,10 +153,12 @@ export default function ClientDashboardShell({
 
   const [services, setServices] = React.useState<Service[]>([]);
   const [servicesLoading, setServicesLoading] = React.useState(false);
+  const [servicesFetched, setServicesFetched] = React.useState(false);
   const [servicesError, setServicesError] = React.useState<string | null>(null);
 
   const [bookings, setBookings] = React.useState<Booking[]>([]);
   const [bookingsLoading, setBookingsLoading] = React.useState(false);
+  const [bookingsFetched, setBookingsFetched] = React.useState(false);
   const [bookingsError, setBookingsError] = React.useState<string | null>(null);
   const [statusDraft, setStatusDraft] = React.useState<Record<string, string>>({});
   const [statusBusy, setStatusBusy] = React.useState<Record<string, boolean>>({});
@@ -175,6 +179,8 @@ export default function ClientDashboardShell({
   const [submitLoading, setSubmitLoading] = React.useState(false);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = React.useState<string | null>(null);
+  const listViewportRef = React.useRef<HTMLDivElement | null>(null);
+  const [itemsPerPage, setItemsPerPage] = React.useState(6);
 
   const marketplaceAddress = process.env.NEXT_PUBLIC_MARKETPLACE_ADDRESS ?? "";
   const expectedChainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID ?? "0");
@@ -192,9 +198,76 @@ export default function ClientDashboardShell({
     return services.filter((service) => String(service.providerAddress ?? "").toLowerCase() === provider);
   }, [services, walletAddress]);
 
+  const normalizedPage = Number.isFinite(currentPage) && currentPage > 0 ? Math.floor(currentPage) : 1;
+  const isMyServicesTab = activeTab === "my-services";
+  const isBookedServicesTab = activeTab === "booked-services";
+  const paginatedItems = isMyServicesTab ? myServices : isBookedServicesTab ? bookings : [];
+  const totalPages = React.useMemo(() => {
+    return Math.max(1, Math.ceil(paginatedItems.length / Math.max(1, itemsPerPage)));
+  }, [itemsPerPage, paginatedItems.length]);
+  const safePage = Math.min(normalizedPage, totalPages);
+  const canNormalizePage =
+    (isMyServicesTab && servicesFetched) || (isBookedServicesTab && bookingsFetched);
+
+  React.useEffect(() => {
+    if (!isMyServicesTab && !isBookedServicesTab) return;
+    if (!canNormalizePage) return;
+    if (normalizedPage === safePage) return;
+
+    const base = isMyServicesTab ? "/client-dashboard/my-services" : "/client-dashboard/booked-services";
+    router.replace(safePage <= 1 ? base : `${base}/${safePage}`);
+  }, [bookingsFetched, canNormalizePage, isBookedServicesTab, isMyServicesTab, normalizedPage, router, safePage, servicesFetched]);
+
+  React.useEffect(() => {
+    if (!isMyServicesTab && !isBookedServicesTab) return;
+
+    function recalculateItemsPerPage() {
+      const viewport = listViewportRef.current;
+      if (!viewport) return;
+      const sampleCard = viewport.querySelector<HTMLElement>("[data-page-card]");
+      const viewportHeight = viewport.clientHeight || 900;
+      const sampleCardHeight = sampleCard?.getBoundingClientRect().height ?? 320;
+      const gap = 16;
+      const width = window.innerWidth;
+      const columns = width >= 1280 ? 2 : 1;
+      const rowHeight = sampleCardHeight + gap;
+      const rows = Math.max(1, Math.floor((viewportHeight + gap) / rowHeight));
+      setItemsPerPage(Math.max(1, rows * columns));
+    }
+
+    recalculateItemsPerPage();
+    window.addEventListener("resize", recalculateItemsPerPage);
+    return () => window.removeEventListener("resize", recalculateItemsPerPage);
+  }, [isBookedServicesTab, isMyServicesTab, bookings.length, myServices.length, safePage]);
+
+  const pageStart = (safePage - 1) * Math.max(1, itemsPerPage);
+  const pageEnd = pageStart + Math.max(1, itemsPerPage);
+  const visibleMyServices = React.useMemo(() => myServices.slice(pageStart, pageEnd), [myServices, pageEnd, pageStart]);
+  const visibleBookings = React.useMemo(() => bookings.slice(pageStart, pageEnd), [bookings, pageEnd, pageStart]);
+
+  function pageHref(page: number) {
+    const target = Math.max(1, page);
+    if (activeTab === "my-services") {
+      return target <= 1 ? "/client-dashboard/my-services" : `/client-dashboard/my-services/${target}`;
+    }
+    if (activeTab === "booked-services") {
+      return target <= 1 ? "/client-dashboard/booked-services" : `/client-dashboard/booked-services/${target}`;
+    }
+    return TAB_META[activeTab].path;
+  }
+
+  const pageLinks = React.useMemo(() => {
+    if (totalPages <= 1) return [1];
+    const pages = new Set<number>([1, totalPages, safePage - 1, safePage, safePage + 1]);
+    return Array.from(pages)
+      .filter((page) => page >= 1 && page <= totalPages)
+      .sort((a, b) => a - b);
+  }, [safePage, totalPages]);
+
   const loadServices = React.useCallback(async () => {
     if (!effectiveAuthed || !isClient) return;
 
+    setServicesFetched(false);
     setServicesLoading(true);
     setServicesError(null);
     try {
@@ -207,12 +280,14 @@ export default function ClientDashboardShell({
       setServices([]);
     } finally {
       setServicesLoading(false);
+      setServicesFetched(true);
     }
   }, [effectiveAuthed, isClient]);
 
   const loadBookings = React.useCallback(async () => {
     if (!effectiveAuthed || !isClient || !ethers.isAddress(walletAddress)) return;
 
+    setBookingsFetched(false);
     setBookingsLoading(true);
     setBookingsError(null);
     try {
@@ -231,6 +306,7 @@ export default function ClientDashboardShell({
       setBookings([]);
     } finally {
       setBookingsLoading(false);
+      setBookingsFetched(true);
     }
   }, [effectiveAuthed, isClient, walletAddress]);
 
@@ -586,34 +662,67 @@ export default function ClientDashboardShell({
                   </div>
                 )}
                 {!servicesLoading && !servicesError && myServices.length > 0 && (
-                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                    {myServices.map((service, index) => (
-                      <article key={service._id ?? `service-${index}`} className="rx-card p-5">
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <div className="text-sm rx-muted">Service</div>
-                            <div className="text-lg font-semibold font-display">{service.title ?? "Untitled"}</div>
-                          </div>
-                          <span className="rx-pill">{serviceTypeLabel(service.serviceType)}</span>
-                        </div>
-                        <div className="rx-muted mt-2 text-sm">{service.description ?? "No description"}</div>
-
-                        <div className="mt-4 grid grid-cols-1 gap-2">
-                          {(service.pricing ?? []).map((price, rowIndex) => (
-                            <div
-                              key={`${service._id ?? index}-price-${rowIndex}`}
-                              className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3 text-xs"
-                            >
-                              <div className="rx-muted">Token</div>
-                              <div className="mt-1 font-semibold break-all">{price.paymentToken}</div>
-                              <div className="rx-muted mt-2">Amount per unit</div>
-                              <div className="mt-1 font-semibold">{price.amountPerUnit}</div>
+                  <>
+                    <div ref={listViewportRef} className="min-h-0">
+                      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                        {visibleMyServices.map((service, index) => (
+                          <article data-page-card key={service._id ?? `service-${index}`} className="rx-card p-5">
+                            <div className="flex items-start justify-between gap-3">
+                              <div>
+                                <div className="text-sm rx-muted">Service</div>
+                                <div className="text-lg font-semibold font-display">{service.title ?? "Untitled"}</div>
+                              </div>
+                              <span className="rx-pill">{serviceTypeLabel(service.serviceType)}</span>
                             </div>
-                          ))}
-                        </div>
-                      </article>
-                    ))}
-                  </div>
+                            <div className="rx-muted mt-2 text-sm">{service.description ?? "No description"}</div>
+
+                            <div className="mt-4 grid grid-cols-1 gap-2">
+                              {(service.pricing ?? []).map((price, rowIndex) => (
+                                <div
+                                  key={`${service._id ?? index}-price-${rowIndex}`}
+                                  className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3 text-xs"
+                                >
+                                  <div className="rx-muted">Token</div>
+                                  <div className="mt-1 font-semibold break-all">{price.paymentToken}</div>
+                                  <div className="rx-muted mt-2">Amount per unit</div>
+                                  <div className="mt-1 font-semibold">{price.amountPerUnit}</div>
+                                </div>
+                              ))}
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    </div>
+                    {totalPages > 1 && (
+                      <div className="mt-4 flex items-center justify-center gap-2">
+                        <Link
+                          href={pageHref(safePage - 1)}
+                          className={`rx-btn rx-btn-ghost px-3 py-2 text-sm ${safePage <= 1 ? "pointer-events-none opacity-50" : ""}`}
+                          aria-disabled={safePage <= 1}
+                        >
+                          Prev
+                        </Link>
+                        {pageLinks.map((page) => (
+                          <Link
+                            key={`my-services-page-${page}`}
+                            href={pageHref(page)}
+                            className={`rx-btn px-3 py-2 text-sm ${page === safePage ? "rx-btn-primary" : "rx-btn-ghost"}`}
+                          >
+                            {page}
+                          </Link>
+                        ))}
+                        <Link
+                          href={pageHref(safePage + 1)}
+                          className={`rx-btn rx-btn-ghost px-3 py-2 text-sm ${
+                            safePage >= totalPages ? "pointer-events-none opacity-50" : ""
+                          }`}
+                          aria-disabled={safePage >= totalPages}
+                        >
+                          Next
+                        </Link>
+                      </div>
+                    )}
+                  </>
                 )}
               </section>
             )}
@@ -772,76 +881,109 @@ export default function ClientDashboardShell({
                   </div>
                 )}
                 {!bookingsLoading && !bookingsError && bookings.length > 0 && (
-                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                    {bookings.map((booking, index) => {
-                      const offchainRef = String(booking.offchainRef ?? "");
-                      const currentDraft = statusDraft[offchainRef] ?? String(booking.status ?? "PENDING").toUpperCase();
-                      return (
-                        <article key={booking._id ?? offchainRef ?? `booking-${index}`} className="rx-card p-5">
-                          <div className="flex items-start justify-between gap-3">
-                            <div>
-                              <div className="text-sm rx-muted">Booking</div>
-                              <div className="text-lg font-semibold font-display">{booking.bookingId ?? "N/A"}</div>
-                            </div>
-                            <span className={`rx-pill ${statusClass(booking.status)}`}>{booking.status ?? "UNKNOWN"}</span>
-                          </div>
-
-                          <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                            <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
-                              <div className="rx-muted text-xs">Service type</div>
-                              <div className="mt-1 font-semibold">{serviceTypeLabel(booking.serviceType)}</div>
-                            </div>
-                            <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
-                              <div className="rx-muted text-xs">Token ID</div>
-                              <div className="mt-1 font-semibold">{booking.tokenId ?? "Pending mint"}</div>
-                            </div>
-                            <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
-                              <div className="rx-muted text-xs">Period</div>
-                              <div className="mt-1 font-semibold">
-                                {formatEpoch(booking.start)} - {formatEpoch(booking.end)}
+                  <>
+                    <div ref={listViewportRef} className="min-h-0">
+                      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                        {visibleBookings.map((booking, index) => {
+                          const offchainRef = String(booking.offchainRef ?? "");
+                          const currentDraft = statusDraft[offchainRef] ?? String(booking.status ?? "PENDING").toUpperCase();
+                          return (
+                            <article data-page-card key={booking._id ?? offchainRef ?? `booking-${index}`} className="rx-card p-5">
+                              <div className="flex items-start justify-between gap-3">
+                                <div>
+                                  <div className="text-sm rx-muted">Booking</div>
+                                  <div className="text-lg font-semibold font-display">{booking.bookingId ?? "N/A"}</div>
+                                </div>
+                                <span className={`rx-pill ${statusClass(booking.status)}`}>{booking.status ?? "UNKNOWN"}</span>
                               </div>
-                            </div>
-                            <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
-                              <div className="rx-muted text-xs">Units</div>
-                              <div className="mt-1 font-semibold">{booking.units ?? "N/A"}</div>
-                            </div>
-                          </div>
 
-                          <div className="rx-muted mt-3 text-xs break-all">
-                            OffchainRef: {offchainRef || "N/A"} | Recipient: {shortAddr(booking.recipient)}
-                          </div>
+                              <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                                <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                                  <div className="rx-muted text-xs">Service type</div>
+                                  <div className="mt-1 font-semibold">{serviceTypeLabel(booking.serviceType)}</div>
+                                </div>
+                                <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                                  <div className="rx-muted text-xs">Token ID</div>
+                                  <div className="mt-1 font-semibold">{booking.tokenId ?? "Pending mint"}</div>
+                                </div>
+                                <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                                  <div className="rx-muted text-xs">Period</div>
+                                  <div className="mt-1 font-semibold">
+                                    {formatEpoch(booking.start)} - {formatEpoch(booking.end)}
+                                  </div>
+                                </div>
+                                <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                                  <div className="rx-muted text-xs">Units</div>
+                                  <div className="mt-1 font-semibold">{booking.units ?? "N/A"}</div>
+                                </div>
+                              </div>
 
-                          <div className="mt-4 flex flex-wrap items-center gap-2">
-                            <select
-                              className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 text-sm outline-none focus:shadow-[var(--ring)]"
-                              value={currentDraft}
-                              onChange={(event) =>
-                                setStatusDraft((prev) => ({
-                                  ...prev,
-                                  [offchainRef]: event.target.value.toUpperCase(),
-                                }))
-                              }
-                              disabled={!offchainRef}
-                            >
-                              {STATUS_OPTIONS.map((status) => (
-                                <option key={`status-${offchainRef}-${status}`} value={status}>
-                                  {status}
-                                </option>
-                              ))}
-                            </select>
-                            <button
-                              type="button"
-                              className="rx-btn rx-btn-primary px-4 py-2 text-sm"
-                              onClick={() => void updateBookingStatus(booking)}
-                              disabled={!offchainRef || statusBusy[offchainRef]}
-                            >
-                              {statusBusy[offchainRef] ? "Updating..." : "Update status"}
-                            </button>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
+                              <div className="rx-muted mt-3 text-xs break-all">
+                                OffchainRef: {offchainRef || "N/A"} | Recipient: {shortAddr(booking.recipient)}
+                              </div>
+
+                              <div className="mt-4 flex flex-wrap items-center gap-2">
+                                <select
+                                  className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 text-sm outline-none focus:shadow-[var(--ring)]"
+                                  value={currentDraft}
+                                  onChange={(event) =>
+                                    setStatusDraft((prev) => ({
+                                      ...prev,
+                                      [offchainRef]: event.target.value.toUpperCase(),
+                                    }))
+                                  }
+                                  disabled={!offchainRef}
+                                >
+                                  {STATUS_OPTIONS.map((status) => (
+                                    <option key={`status-${offchainRef}-${status}`} value={status}>
+                                      {status}
+                                    </option>
+                                  ))}
+                                </select>
+                                <button
+                                  type="button"
+                                  className="rx-btn rx-btn-primary px-4 py-2 text-sm"
+                                  onClick={() => void updateBookingStatus(booking)}
+                                  disabled={!offchainRef || statusBusy[offchainRef]}
+                                >
+                                  {statusBusy[offchainRef] ? "Updating..." : "Update status"}
+                                </button>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    {totalPages > 1 && (
+                      <div className="mt-4 flex items-center justify-center gap-2">
+                        <Link
+                          href={pageHref(safePage - 1)}
+                          className={`rx-btn rx-btn-ghost px-3 py-2 text-sm ${safePage <= 1 ? "pointer-events-none opacity-50" : ""}`}
+                          aria-disabled={safePage <= 1}
+                        >
+                          Prev
+                        </Link>
+                        {pageLinks.map((page) => (
+                          <Link
+                            key={`booked-services-page-${page}`}
+                            href={pageHref(page)}
+                            className={`rx-btn px-3 py-2 text-sm ${page === safePage ? "rx-btn-primary" : "rx-btn-ghost"}`}
+                          >
+                            {page}
+                          </Link>
+                        ))}
+                        <Link
+                          href={pageHref(safePage + 1)}
+                          className={`rx-btn rx-btn-ghost px-3 py-2 text-sm ${
+                            safePage >= totalPages ? "pointer-events-none opacity-50" : ""
+                          }`}
+                          aria-disabled={safePage >= totalPages}
+                        >
+                          Next
+                        </Link>
+                      </div>
+                    )}
+                  </>
                 )}
               </section>
             )}
