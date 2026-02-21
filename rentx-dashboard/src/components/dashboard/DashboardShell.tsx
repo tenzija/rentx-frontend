@@ -34,6 +34,15 @@ const LABELS: Record<TabKey, string> = {
   activities: "Activities",
 };
 
+type BackendService = {
+  _id?: string;
+  title?: string;
+  description?: string;
+  providerAddress?: string;
+  images?: string[];
+  pricing?: Array<{ paymentToken: string; amountPerUnit: string }>;
+};
+
 function serviceTypeForTab(tab: TabKey): number {
   switch (tab) {
     case "buy": return 0;
@@ -114,7 +123,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
 
         const itemsFromBackend = Array.isArray(j.items) ? j.items : [];
 
-        const mapped: CatalogItem[] = itemsFromBackend.map((s: any) => {
+        const mapped: CatalogItem[] = itemsFromBackend.map((s: BackendService) => {
           const imgFallback =
             active === "buy" ? "/images/beograd.jpg"
             : active === "rent_daily" ? "/images/ns.jpg"
@@ -188,7 +197,6 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
     setTheme(next);
   }
 
-  const isRentActive = active === "rent_daily" || active === "rent_monthly";
   const role = String(user?.role ?? "").toUpperCase();
   const showClientDashboard = role === "CLIENT";
   const userEmail = user?.email ?? "Account";
@@ -505,7 +513,10 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                           <button
                             type="button"
                             role="menuitem"
-                            onClick={() => setUserMenuOpen(false)}
+                            onClick={() => {
+                              setUserMenuOpen(false);
+                              router.push("/profile/me");
+                            }}
                             className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition hover:bg-[color:var(--bg)]/55"
                           >
                             <User size={15} />
