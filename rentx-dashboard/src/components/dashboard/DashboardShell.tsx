@@ -527,7 +527,10 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                             <button
                               type="button"
                               role="menuitem"
-                              onClick={() => setUserMenuOpen(false)}
+                              onClick={() => {
+                                setUserMenuOpen(false);
+                                router.push("/client-dashboard/my-services");
+                              }}
                               className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition hover:bg-[color:var(--bg)]/55"
                             >
                               <LayoutDashboard size={15} />
