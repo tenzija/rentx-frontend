@@ -180,7 +180,7 @@ export default function ClientDashboardShell({
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = React.useState<string | null>(null);
   const listViewportRef = React.useRef<HTMLDivElement | null>(null);
-  const [itemsPerPage, setItemsPerPage] = React.useState(6);
+  const [itemsPerPage, setItemsPerPage] = React.useState(4);
 
   const marketplaceAddress = process.env.NEXT_PUBLIC_MARKETPLACE_ADDRESS ?? "";
   const expectedChainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID ?? "0");
@@ -222,23 +222,22 @@ export default function ClientDashboardShell({
     if (!isMyServicesTab && !isBookedServicesTab) return;
 
     function recalculateItemsPerPage() {
-      const viewport = listViewportRef.current;
-      if (!viewport) return;
-      const sampleCard = viewport.querySelector<HTMLElement>("[data-page-card]");
-      const viewportHeight = viewport.clientHeight || 900;
-      const sampleCardHeight = sampleCard?.getBoundingClientRect().height ?? 320;
-      const gap = 16;
       const width = window.innerWidth;
-      const columns = width >= 1280 ? 2 : 1;
-      const rowHeight = sampleCardHeight + gap;
-      const rows = Math.max(1, Math.floor((viewportHeight + gap) / rowHeight));
-      setItemsPerPage(Math.max(1, rows * columns));
+      if (width >= 1280) {
+        setItemsPerPage(4); // 2 columns x 2 rows on xl
+        return;
+      }
+      if (width >= 768) {
+        setItemsPerPage(3);
+        return;
+      }
+      setItemsPerPage(2);
     }
 
     recalculateItemsPerPage();
     window.addEventListener("resize", recalculateItemsPerPage);
     return () => window.removeEventListener("resize", recalculateItemsPerPage);
-  }, [isBookedServicesTab, isMyServicesTab, bookings.length, myServices.length, safePage]);
+  }, [isBookedServicesTab, isMyServicesTab]);
 
   const pageStart = (safePage - 1) * Math.max(1, itemsPerPage);
   const pageEnd = pageStart + Math.max(1, itemsPerPage);
