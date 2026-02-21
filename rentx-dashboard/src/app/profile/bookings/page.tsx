@@ -8,5 +8,5 @@ export default async function Page() {
     redirect(`/auth/login?next=${encodeURIComponent("/profile/bookings")}`);
   }
 
-  return <ProfileShell activeTab="bookings" initialAuthed={authed} />;
+  return <ProfileShell activeTab="bookings" currentPage={1} initialAuthed={authed} />;
 }
