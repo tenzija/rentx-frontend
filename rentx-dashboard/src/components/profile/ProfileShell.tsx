@@ -97,9 +97,11 @@ function getErrorMessage(error: unknown, fallback: string) {
 
 export default function ProfileShell({
   activeTab,
+  currentPage = 1,
   initialAuthed = false,
 }: {
   activeTab: ProfileTab;
+  currentPage?: number;
   initialAuthed?: boolean;
 }) {
   const router = useRouter();
@@ -109,12 +111,15 @@ export default function ProfileShell({
   const [mounted, setMounted] = React.useState(false);
 
   const [bookingsLoading, setBookingsLoading] = React.useState(false);
+  const [bookingsFetched, setBookingsFetched] = React.useState(false);
   const [bookingsError, setBookingsError] = React.useState<string | null>(null);
   const [bookings, setBookings] = React.useState<Booking[]>([]);
 
   const [nftsLoading, setNftsLoading] = React.useState(false);
   const [nftsError, setNftsError] = React.useState<string | null>(null);
   const [nftMetadata, setNftMetadata] = React.useState<Record<string, NftMetadata>>({});
+  const listViewportRef = React.useRef<HTMLDivElement | null>(null);
+  const [itemsPerPage, setItemsPerPage] = React.useState(1);
 
   React.useEffect(() => setMounted(true), []);
 
@@ -126,6 +131,7 @@ export default function ProfileShell({
       setBookings([]);
       setBookingsError(null);
       setBookingsLoading(false);
+      setBookingsFetched(true);
       return;
     }
 
@@ -133,6 +139,7 @@ export default function ProfileShell({
 
     let cancelled = false;
     async function loadBookings() {
+      if (!cancelled) setBookingsFetched(false);
       setBookingsLoading(true);
       setBookingsError(null);
       try {
@@ -147,7 +154,10 @@ export default function ProfileShell({
       } catch (error: unknown) {
         if (!cancelled) setBookingsError(getErrorMessage(error, "Failed to fetch bookings"));
       } finally {
-        if (!cancelled) setBookingsLoading(false);
+        if (!cancelled) {
+          setBookingsLoading(false);
+          setBookingsFetched(true);
+        }
       }
     }
 
@@ -161,6 +171,77 @@ export default function ProfileShell({
     () => bookings.filter((booking) => typeof booking.tokenId === "number" && booking.tokenId > 0),
     [bookings]
   );
+
+  const normalizedPage = Number.isFinite(currentPage) && currentPage > 0 ? Math.floor(currentPage) : 1;
+  const isBookingsTab = activeTab === "bookings";
+  const isNftsTab = activeTab === "nfts";
+  const paginatedItems = isBookingsTab ? bookings : bookingsWithTokenIds;
+
+  const totalPages = React.useMemo(() => {
+    return Math.max(1, Math.ceil(paginatedItems.length / Math.max(1, itemsPerPage)));
+  }, [itemsPerPage, paginatedItems.length]);
+
+  const safePage = Math.min(normalizedPage, totalPages);
+  const canNormalizePage = (isBookingsTab || isNftsTab) && bookingsFetched;
+
+  React.useEffect(() => {
+    if (!isBookingsTab && !isNftsTab) return;
+    if (!canNormalizePage) return;
+    if (normalizedPage === safePage) return;
+    const base = activeTab === "bookings" ? "/profile/bookings" : "/profile/nfts";
+    router.replace(safePage <= 1 ? base : `${base}/${safePage}`);
+  }, [activeTab, canNormalizePage, isBookingsTab, isNftsTab, normalizedPage, router, safePage]);
+
+  React.useEffect(() => {
+    if (!isBookingsTab && !isNftsTab) return;
+
+    function recalculateItemsPerPage() {
+      const viewport = listViewportRef.current;
+      if (!viewport) return;
+      const sampleCard = viewport.querySelector<HTMLElement>("[data-page-card]");
+      const viewportHeight = viewport.clientHeight;
+      const sampleCardHeight = sampleCard?.getBoundingClientRect().height ?? (isNftsTab ? 330 : 265);
+      const gap = isNftsTab ? 20 : 16;
+
+      const width = window.innerWidth;
+      const columns = isBookingsTab ? (width >= 1280 ? 2 : 1) : width >= 1280 ? 3 : width >= 768 ? 2 : 1;
+
+      const rowHeight = sampleCardHeight + gap;
+      const rows = Math.max(1, Math.floor((viewportHeight + gap) / rowHeight));
+      setItemsPerPage(Math.max(1, rows * columns));
+    }
+
+    recalculateItemsPerPage();
+    window.addEventListener("resize", recalculateItemsPerPage);
+    return () => window.removeEventListener("resize", recalculateItemsPerPage);
+  }, [isBookingsTab, isNftsTab, safePage, bookings.length, bookingsWithTokenIds.length]);
+
+  const pageStart = (safePage - 1) * Math.max(1, itemsPerPage);
+  const pageEnd = pageStart + Math.max(1, itemsPerPage);
+  const visibleBookings = React.useMemo(() => bookings.slice(pageStart, pageEnd), [bookings, pageEnd, pageStart]);
+  const visibleNfts = React.useMemo(
+    () => bookingsWithTokenIds.slice(pageStart, pageEnd),
+    [bookingsWithTokenIds, pageEnd, pageStart]
+  );
+
+  function pageHref(page: number) {
+    const target = Math.max(1, page);
+    if (activeTab === "bookings") {
+      return target <= 1 ? "/profile/bookings" : `/profile/bookings/${target}`;
+    }
+    if (activeTab === "nfts") {
+      return target <= 1 ? "/profile/nfts" : `/profile/nfts/${target}`;
+    }
+    return TAB_META[activeTab].path;
+  }
+
+  const pageLinks = React.useMemo(() => {
+    if (totalPages <= 1) return [1];
+    const pages = new Set<number>([1, totalPages, safePage - 1, safePage, safePage + 1]);
+    return Array.from(pages)
+      .filter((p) => p >= 1 && p <= totalPages)
+      .sort((a, b) => a - b);
+  }, [safePage, totalPages]);
 
   React.useEffect(() => {
     if (activeTab !== "nfts" || bookingsWithTokenIds.length === 0) {
@@ -291,7 +372,7 @@ export default function ProfileShell({
             </div>
           </header>
 
-          <main className="flex-1 px-6 py-6">
+          <main className="flex flex-1 flex-col overflow-hidden px-6 py-6">
             {activeTab === "me" && (
               <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                 <div className="rx-card p-5">
@@ -349,7 +430,7 @@ export default function ProfileShell({
             )}
 
             {activeTab === "bookings" && (
-              <div className="space-y-4">
+              <div className="flex h-full flex-col">
                 {!hasWallet && (
                   <div className="rx-card p-6">
                     <div className="text-lg font-semibold font-display">No wallet address set</div>
@@ -379,46 +460,83 @@ export default function ProfileShell({
                 )}
 
                 {hasWallet && !bookingsLoading && !bookingsError && bookings.length > 0 && (
-                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                    {bookings.map((booking, index) => (
-                      <article key={booking._id ?? booking.offchainRef ?? `booking-${index}`} className="rx-card p-5">
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <div className="text-sm rx-muted">Booking</div>
-                            <div className="text-lg font-semibold font-display">{booking.bookingId ?? "N/A"}</div>
-                          </div>
-                          <span className={`rx-pill ${statusClass(booking.status)}`}>{booking.status ?? "UNKNOWN"}</span>
-                        </div>
+                  <>
+                    <div ref={listViewportRef} className="min-h-0 flex-1 overflow-hidden">
+                      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                        {visibleBookings.map((booking, index) => (
+                          <article
+                            data-page-card
+                            key={booking._id ?? booking.offchainRef ?? `booking-${index}`}
+                            className="rx-card p-5"
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div>
+                                <div className="text-sm rx-muted">Booking</div>
+                                <div className="text-lg font-semibold font-display">{booking.bookingId ?? "N/A"}</div>
+                              </div>
+                              <span className={`rx-pill ${statusClass(booking.status)}`}>{booking.status ?? "UNKNOWN"}</span>
+                            </div>
 
-                        <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                          <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
-                            <div className="rx-muted text-xs">Service type</div>
-                            <div className="mt-1 font-semibold">{serviceTypeLabel(booking.serviceType)}</div>
-                          </div>
-                          <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
-                            <div className="rx-muted text-xs">Token ID</div>
-                            <div className="mt-1 font-semibold">{booking.tokenId ?? "Pending mint"}</div>
-                          </div>
-                          <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
-                            <div className="rx-muted text-xs">Start</div>
-                            <div className="mt-1 font-semibold">{formatEpoch(booking.start)}</div>
-                          </div>
-                          <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
-                            <div className="rx-muted text-xs">End</div>
-                            <div className="mt-1 font-semibold">{formatEpoch(booking.end)}</div>
-                          </div>
-                        </div>
+                            <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                              <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                                <div className="rx-muted text-xs">Service type</div>
+                                <div className="mt-1 font-semibold">{serviceTypeLabel(booking.serviceType)}</div>
+                              </div>
+                              <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                                <div className="rx-muted text-xs">Token ID</div>
+                                <div className="mt-1 font-semibold">{booking.tokenId ?? "Pending mint"}</div>
+                              </div>
+                              <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                                <div className="rx-muted text-xs">Start</div>
+                                <div className="mt-1 font-semibold">{formatEpoch(booking.start)}</div>
+                              </div>
+                              <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                                <div className="rx-muted text-xs">End</div>
+                                <div className="mt-1 font-semibold">{formatEpoch(booking.end)}</div>
+                              </div>
+                            </div>
 
-                        <div className="mt-4 text-xs rx-muted break-all">Recipient: {booking.recipient ?? "N/A"}</div>
-                      </article>
-                    ))}
-                  </div>
+                            <div className="mt-4 text-xs rx-muted break-all">Recipient: {booking.recipient ?? "N/A"}</div>
+                          </article>
+                        ))}
+                      </div>
+                    </div>
+                    {totalPages > 1 && (
+                      <div className="mt-4 flex items-center justify-center gap-2">
+                        <Link
+                          href={pageHref(safePage - 1)}
+                          className={`rx-btn rx-btn-ghost px-3 py-2 text-sm ${safePage <= 1 ? "pointer-events-none opacity-50" : ""}`}
+                          aria-disabled={safePage <= 1}
+                        >
+                          Prev
+                        </Link>
+                        {pageLinks.map((page) => (
+                          <Link
+                            key={`bookings-page-${page}`}
+                            href={pageHref(page)}
+                            className={`rx-btn px-3 py-2 text-sm ${page === safePage ? "rx-btn-primary" : "rx-btn-ghost"}`}
+                          >
+                            {page}
+                          </Link>
+                        ))}
+                        <Link
+                          href={pageHref(safePage + 1)}
+                          className={`rx-btn rx-btn-ghost px-3 py-2 text-sm ${
+                            safePage >= totalPages ? "pointer-events-none opacity-50" : ""
+                          }`}
+                          aria-disabled={safePage >= totalPages}
+                        >
+                          Next
+                        </Link>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             )}
 
             {activeTab === "nfts" && (
-              <div className="space-y-4">
+              <div className="flex h-full flex-col">
                 {!hasWallet && (
                   <div className="rx-card p-6">
                     <div className="text-lg font-semibold font-display">No wallet address set</div>
@@ -456,61 +574,94 @@ export default function ProfileShell({
                 )}
 
                 {hasWallet && !nftsLoading && !nftsError && bookingsWithTokenIds.length > 0 && (
-                  <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-                    {bookingsWithTokenIds.map((booking) => {
-                      const tokenId = String(booking.tokenId);
-                      const metadata = nftMetadata[tokenId];
-                      return (
-                        <article key={tokenId} className="rx-card overflow-hidden">
-                          <div
-                            className="p-5"
-                            style={{
-                              background:
-                                "linear-gradient(130deg, color-mix(in srgb, var(--gold) 20%, transparent), color-mix(in srgb, var(--gold2) 20%, transparent) 45%, transparent 100%)",
-                            }}
-                          >
-                            <div className="flex items-start justify-between gap-3">
-                              <div>
-                                <div className="text-xs uppercase tracking-[0.16em] rx-muted">RentX NFT</div>
-                                <div className="mt-1 text-xl font-semibold font-display">#{tokenId}</div>
+                  <>
+                    <div ref={listViewportRef} className="min-h-0 flex-1 overflow-hidden">
+                      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                        {visibleNfts.map((booking) => {
+                          const tokenId = String(booking.tokenId);
+                          const metadata = nftMetadata[tokenId];
+                          return (
+                            <article data-page-card key={tokenId} className="rx-card overflow-hidden">
+                              <div
+                                className="p-5"
+                                style={{
+                                  background:
+                                    "linear-gradient(130deg, color-mix(in srgb, var(--gold) 20%, transparent), color-mix(in srgb, var(--gold2) 20%, transparent) 45%, transparent 100%)",
+                                }}
+                              >
+                                <div className="flex items-start justify-between gap-3">
+                                  <div>
+                                    <div className="text-xs uppercase tracking-[0.16em] rx-muted">RentX NFT</div>
+                                    <div className="mt-1 text-xl font-semibold font-display">#{tokenId}</div>
+                                  </div>
+                                  <span className={`rx-pill ${statusClass(booking.status)}`}>{booking.status ?? "UNKNOWN"}</span>
+                                </div>
+
+                                <div className="mt-4 flex flex-wrap gap-2">
+                                  <span className="rx-pill">
+                                    <CalendarClock size={14} />
+                                    {formatEpoch(booking.start)} - {formatEpoch(booking.end)}
+                                  </span>
+                                  <span className="rx-pill">
+                                    <Clock3 size={14} />
+                                    Units: {booking.units ?? "N/A"}
+                                  </span>
+                                </div>
                               </div>
-                              <span className={`rx-pill ${statusClass(booking.status)}`}>{booking.status ?? "UNKNOWN"}</span>
-                            </div>
 
-                            <div className="mt-4 flex flex-wrap gap-2">
-                              <span className="rx-pill">
-                                <CalendarClock size={14} />
-                                {formatEpoch(booking.start)} - {formatEpoch(booking.end)}
-                              </span>
-                              <span className="rx-pill">
-                                <Clock3 size={14} />
-                                Units: {booking.units ?? "N/A"}
-                              </span>
-                            </div>
-                          </div>
+                              <div className="p-5">
+                                <div className="text-sm font-semibold">{metadata?.name ?? `RentX Booking #${tokenId}`}</div>
+                                <div className="rx-muted mt-1 text-sm">{metadata?.description ?? "Booking receipt NFT metadata."}</div>
 
-                          <div className="p-5">
-                            <div className="text-sm font-semibold">{metadata?.name ?? `RentX Booking #${tokenId}`}</div>
-                            <div className="rx-muted mt-1 text-sm">{metadata?.description ?? "Booking receipt NFT metadata."}</div>
+                                <div className="mt-4 flex flex-wrap gap-2">
+                                  {(metadata?.attributes ?? []).slice(0, 5).map((attr, index) => (
+                                    <span key={`${attr.trait_type ?? "attr"}-${index}`} className="rx-pill">
+                                      {attr.trait_type}: {String(attr.value ?? "N/A")}
+                                    </span>
+                                  ))}
+                                </div>
 
-                            <div className="mt-4 flex flex-wrap gap-2">
-                              {(metadata?.attributes ?? []).slice(0, 5).map((attr, index) => (
-                                <span key={`${attr.trait_type ?? "attr"}-${index}`} className="rx-pill">
-                                  {attr.trait_type}: {String(attr.value ?? "N/A")}
-                                </span>
-                              ))}
-                            </div>
-
-                            <div className="rx-muted mt-4 text-xs break-all">
-                              Provider: {shortAddr(booking.provider)}
-                              {" | "}
-                              Payment token: {shortAddr(booking.paymentToken)}
-                            </div>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
+                                <div className="rx-muted mt-4 text-xs break-all">
+                                  Provider: {shortAddr(booking.provider)}
+                                  {" | "}
+                                  Payment token: {shortAddr(booking.paymentToken)}
+                                </div>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    {totalPages > 1 && (
+                      <div className="mt-4 flex items-center justify-center gap-2">
+                        <Link
+                          href={pageHref(safePage - 1)}
+                          className={`rx-btn rx-btn-ghost px-3 py-2 text-sm ${safePage <= 1 ? "pointer-events-none opacity-50" : ""}`}
+                          aria-disabled={safePage <= 1}
+                        >
+                          Prev
+                        </Link>
+                        {pageLinks.map((page) => (
+                          <Link
+                            key={`nfts-page-${page}`}
+                            href={pageHref(page)}
+                            className={`rx-btn px-3 py-2 text-sm ${page === safePage ? "rx-btn-primary" : "rx-btn-ghost"}`}
+                          >
+                            {page}
+                          </Link>
+                        ))}
+                        <Link
+                          href={pageHref(safePage + 1)}
+                          className={`rx-btn rx-btn-ghost px-3 py-2 text-sm ${
+                            safePage >= totalPages ? "pointer-events-none opacity-50" : ""
+                          }`}
+                          aria-disabled={safePage >= totalPages}
+                        >
+                          Next
+                        </Link>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             )}
