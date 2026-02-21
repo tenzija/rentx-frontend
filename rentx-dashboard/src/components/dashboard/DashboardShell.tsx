@@ -17,6 +17,8 @@ import {
   ChevronDown,
   ChevronUp,
   X,
+  User,
+  LayoutDashboard,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import Image from "next/image";
@@ -49,7 +51,7 @@ function shortAddr(a: string) {
 
 export default function DashboardShell({ initialAuthed }: { initialAuthed: boolean }) {
   const router = useRouter();
-  const { authed, refresh } = useAuth();
+  const { authed, user, refresh } = useAuth();
   const effectiveAuthed = authed || initialAuthed;
 
   const [active, setActive] = React.useState<TabKey>("buy");
@@ -65,6 +67,8 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
 
   // Mobile sidebar dropdown
   const [mobileNavOpen, setMobileNavOpen] = React.useState(true);
+  const [userMenuOpen, setUserMenuOpen] = React.useState(false);
+  const userMenuRef = React.useRef<HTMLDivElement | null>(null);
 
   // Rent grouping
   const [rentOpen, setRentOpen] = React.useState(
@@ -74,6 +78,26 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
   React.useEffect(() => {
     if (active === "rent_daily" || active === "rent_monthly") setRentOpen(true);
   }, [active]);
+
+  React.useEffect(() => {
+    function onPointerDown(event: PointerEvent) {
+      if (!userMenuRef.current) return;
+      if (!userMenuRef.current.contains(event.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setUserMenuOpen(false);
+    }
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
   const activeLabel = LABELS[active];
 
@@ -146,6 +170,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
+    setUserMenuOpen(false);
     await refresh();
     router.push("/dashboard");
   }
@@ -164,6 +189,9 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
   }
 
   const isRentActive = active === "rent_daily" || active === "rent_monthly";
+  const role = String(user?.role ?? "").toUpperCase();
+  const showClientDashboard = role === "CLIENT";
+  const userEmail = user?.email ?? "Account";
 
   return (
     <div className="min-h-screen bg-[color:var(--bg)]">
@@ -454,13 +482,60 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                       </Link>
                     </>
                   ) : (
-                    <button
-                      className="rx-btn rx-btn-ghost px-3 py-2 sm:px-4"
-                      onClick={logout}
-                      type="button"
-                    >
-                      Logout <LogOut size={16} />
-                    </button>
+                    <div className="relative" ref={userMenuRef}>
+                      <button
+                        className="rx-btn rx-btn-ghost max-w-[240px] px-3 py-2 sm:px-4"
+                        onClick={() => setUserMenuOpen((v) => !v)}
+                        type="button"
+                        aria-haspopup="menu"
+                        aria-expanded={userMenuOpen}
+                      >
+                        <span className="truncate">{userEmail}</span>
+                        <ChevronDown
+                          size={16}
+                          className={`transition-transform duration-200 ${userMenuOpen ? "rotate-180" : ""}`}
+                        />
+                      </button>
+
+                      {userMenuOpen && (
+                        <div
+                          role="menu"
+                          className="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/92 p-1 shadow-[var(--shadow)] backdrop-blur-xl"
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition hover:bg-[color:var(--bg)]/55"
+                          >
+                            <User size={15} />
+                            <span>My profile</span>
+                          </button>
+
+                          {showClientDashboard && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => setUserMenuOpen(false)}
+                              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition hover:bg-[color:var(--bg)]/55"
+                            >
+                              <LayoutDashboard size={15} />
+                              <span>Client dashboard</span>
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={logout}
+                            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition hover:bg-[color:var(--bg)]/55"
+                          >
+                            <LogOut size={15} />
+                            <span>Logout</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
