@@ -8,5 +8,5 @@ export default async function Page() {
     redirect(`/auth/login?next=${encodeURIComponent("/client-dashboard/booked-services")}`);
   }
 
-  return <ClientDashboardShell activeTab="booked-services" initialAuthed={authed} />;
+  return <ClientDashboardShell activeTab="booked-services" currentPage={1} initialAuthed={authed} />;
 }
