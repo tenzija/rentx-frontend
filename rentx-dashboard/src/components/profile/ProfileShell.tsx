@@ -255,7 +255,7 @@ export default function ProfileShell({
               })}
             </div>
 
-            <div className="mt-auto px-2 pb-2">
+            <div className="lg:mt-auto mt-4 px-2 pb-2">
               <div className="rx-card p-4">
                 <div className="text-xs rx-muted">Wallet</div>
                 <div className="mt-1 text-sm font-semibold">{shortAddr(walletAddress)}</div>
@@ -285,7 +285,7 @@ export default function ProfileShell({
                   >
                     {mounted && theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
                   </button>
-                  <span className="rx-pill hidden sm:inline-flex">{user?.email}</span>
+                  <span className="rx-pill hidden sm:inline-flex py-3">{user?.email}</span>
                 </div>
               </div>
             </div>
