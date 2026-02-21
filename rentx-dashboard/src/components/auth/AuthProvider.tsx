@@ -2,7 +2,15 @@
 
 import * as React from "react";
 
-type User = { id: string; email: string; role: string; emailVerified: boolean } | null;
+export type AuthUser = {
+  id: string;
+  email: string;
+  role: string;
+  emailVerified: boolean;
+  wallet_address?: string | null;
+};
+
+type User = AuthUser | null;
 
 type AuthState = { authed: boolean; user: User; refresh: () => Promise<void> };
 
@@ -14,7 +22,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = React.useCallback(async () => {
     const r = await fetch("/api/auth/me", { cache: "no-store" });
-    const j = (await r.json().catch(() => ({}))) as { authed?: boolean; user?: any };
+    const j = (await r.json().catch(() => ({}))) as { authed?: boolean; user?: AuthUser | null };
     setAuthed(Boolean(j.authed));
     setUser(j.user ?? null);
   }, []);
