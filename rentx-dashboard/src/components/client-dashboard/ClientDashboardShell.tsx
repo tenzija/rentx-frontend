@@ -571,7 +571,7 @@ export default function ClientDashboardShell({
   const tabIcon = tabInfo.icon;
 
   return (
-    <div className="min-h-screen bg-[color:var(--bg)]">
+    <div className="h-screen overflow-hidden bg-[color:var(--bg)]">
       <div
         className="pointer-events-none fixed inset-0 -z-10"
         style={{
@@ -580,7 +580,7 @@ export default function ClientDashboardShell({
         }}
       />
 
-      <div className="flex min-h-screen w-full flex-col lg:flex-row">
+      <div className="flex h-screen w-full flex-col overflow-hidden lg:flex-row">
         <aside className="w-full shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/60 backdrop-blur-xl lg:h-screen lg:w-[300px] lg:border-b-0 lg:border-r">
           <div className="flex h-full flex-col px-3 py-4">
             <div className="px-2">
@@ -621,7 +621,7 @@ export default function ClientDashboardShell({
           </div>
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <header className="sticky top-0 z-40 border-b border-[color:var(--border)] bg-[color:var(--bg)]/70 backdrop-blur-xl">
             <div className="px-4 py-3 sm:px-6 sm:py-4">
               <div className="flex items-center justify-between gap-4">
@@ -648,9 +648,9 @@ export default function ClientDashboardShell({
             </div>
           </header>
 
-          <main className="flex-1 px-6 py-6">
+          <main className="flex flex-1 flex-col overflow-hidden px-6 py-6">
             {activeTab === "my-services" && (
-              <section className="space-y-4">
+              <section className="flex h-full min-h-0 flex-col gap-4">
                 {servicesLoading && <div className="rx-card p-5 text-sm">Loading your services...</div>}
                 {servicesError && !servicesLoading && <div className="rx-card p-5 text-sm text-rose-500">{servicesError}</div>}
                 {!servicesLoading && !servicesError && myServices.length === 0 && (
@@ -663,7 +663,7 @@ export default function ClientDashboardShell({
                 )}
                 {!servicesLoading && !servicesError && myServices.length > 0 && (
                   <>
-                    <div ref={listViewportRef} className="min-h-0">
+                    <div ref={listViewportRef} className="min-h-0 flex-1 overflow-hidden">
                       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                         {visibleMyServices.map((service, index) => (
                           <article data-page-card key={service._id ?? `service-${index}`} className="rx-card p-5">
@@ -871,7 +871,7 @@ export default function ClientDashboardShell({
             )}
 
             {activeTab === "booked-services" && (
-              <section className="space-y-4">
+              <section className="flex h-full min-h-0 flex-col gap-4">
                 {bookingsLoading && <div className="rx-card p-5 text-sm">Loading provider bookings...</div>}
                 {bookingsError && !bookingsLoading && <div className="rx-card p-5 text-sm text-rose-500">{bookingsError}</div>}
                 {!bookingsLoading && !bookingsError && bookings.length === 0 && (
@@ -882,7 +882,7 @@ export default function ClientDashboardShell({
                 )}
                 {!bookingsLoading && !bookingsError && bookings.length > 0 && (
                   <>
-                    <div ref={listViewportRef} className="min-h-0">
+                    <div ref={listViewportRef} className="min-h-0 flex-1 overflow-hidden">
                       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                         {visibleBookings.map((booking, index) => {
                           const offchainRef = String(booking.offchainRef ?? "");
