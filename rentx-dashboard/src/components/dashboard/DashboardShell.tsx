@@ -474,10 +474,10 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
 
                   {!effectiveAuthed ? (
                     <>
-                      <Link className="rx-btn rx-btn-ghost px-3 py-2 sm:px-4" href="/auth/login">
+                      <Link className="rx-btn rx-btn-ghost px-3 py-2.5 sm:px-4" href="/auth/login">
                         Login
                       </Link>
-                      <Link className="rx-btn rx-btn-primary px-3 py-2 sm:px-4" href="/auth/register">
+                      <Link className="rx-btn rx-btn-primary px-3 py-2.5 sm:px-4" href="/auth/register">
                         Register <ArrowRight size={16} />
                       </Link>
                     </>
