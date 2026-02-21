@@ -8,5 +8,5 @@ export default async function Page() {
     redirect(`/auth/login?next=${encodeURIComponent("/profile/nfts")}`);
   }
 
-  return <ProfileShell activeTab="nfts" initialAuthed={authed} />;
+  return <ProfileShell activeTab="nfts" currentPage={1} initialAuthed={authed} />;
 }
