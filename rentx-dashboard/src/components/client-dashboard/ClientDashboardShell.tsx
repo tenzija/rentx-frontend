@@ -1,0 +1,953 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
+import { ethers } from "ethers";
+import {
+  ArrowLeft,
+  BriefcaseBusiness,
+  CalendarDays,
+  CircleDollarSign,
+  ListChecks,
+  Moon,
+  PlusSquare,
+  RefreshCw,
+  Sun,
+} from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
+
+type ClientTab = "my-services" | "add-services" | "booked-services" | "withdraw-funds";
+
+type Service = {
+  _id?: string;
+  serviceType?: number;
+  title?: string;
+  description?: string;
+  providerAddress?: string;
+  pricing?: Array<{ paymentToken: string; amountPerUnit: string }>;
+};
+
+type Booking = {
+  _id?: string;
+  bookingId?: string;
+  offchainRef?: string;
+  serviceType?: number;
+  recipient?: string;
+  paymentToken?: string;
+  start?: number;
+  end?: number;
+  units?: number;
+  status?: string;
+  tokenId?: number | null;
+};
+
+type AddServiceForm = {
+  serviceType: number;
+  title: string;
+  description: string;
+  providerAddress: string;
+  published: boolean;
+  pricing: Array<{ paymentToken: string; amountPerUnit: string }>;
+};
+
+type TokenBalance = {
+  token: string;
+  label: string;
+  amount: bigint;
+};
+
+const MARKETPLACE_READ_ABI = [
+  "function pending(address payee,address token) view returns (uint256)",
+  "function withdraw(address token)",
+] as const;
+
+const TAB_META: Record<
+  ClientTab,
+  { title: string; subtitle: string; path: string; icon: React.ComponentType<{ size?: number }> }
+> = {
+  "my-services": {
+    title: "My services",
+    subtitle: "Published services under your provider wallet",
+    path: "/client-dashboard/my-services",
+    icon: BriefcaseBusiness,
+  },
+  "add-services": {
+    title: "Add services",
+    subtitle: "List a new service with provider pricing",
+    path: "/client-dashboard/add-services",
+    icon: PlusSquare,
+  },
+  "booked-services": {
+    title: "Booked services",
+    subtitle: "Provider-side bookings and lifecycle updates",
+    path: "/client-dashboard/booked-services",
+    icon: ListChecks,
+  },
+  "withdraw-funds": {
+    title: "Withdraw funds",
+    subtitle: "Withdraw accumulated marketplace pending balances",
+    path: "/client-dashboard/withdraw-funds",
+    icon: CircleDollarSign,
+  },
+};
+
+const STATUS_OPTIONS = ["PENDING", "CONFIRMED", "CANCELLED", "FULFILLED", "REFUNDED"] as const;
+
+function shortAddr(value?: string | null) {
+  if (!value || !value.startsWith("0x") || value.length < 10) return value ?? "N/A";
+  return `${value.slice(0, 6)}...${value.slice(-4)}`;
+}
+
+function formatEpoch(value?: number) {
+  if (!value || value <= 0) return "N/A";
+  return new Date(value * 1000).toLocaleDateString();
+}
+
+function serviceTypeLabel(type?: number) {
+  if (type === 0) return "Buy";
+  if (type === 1) return "Rent (Daily)";
+  if (type === 2) return "Rent (Monthly)";
+  if (type === 3) return "Flights";
+  if (type === 4) return "Activities";
+  return "Unknown";
+}
+
+function statusClass(status?: string) {
+  const s = String(status ?? "").toUpperCase();
+  if (s === "CONFIRMED" || s === "FULFILLED") return "text-emerald-500";
+  if (s === "PENDING") return "text-amber-500";
+  if (s === "CANCELLED" || s === "REFUNDED") return "text-rose-500";
+  return "text-[color:var(--text)]";
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof Error && error.message) return error.message;
+  return fallback;
+}
+
+function formatAmount(token: string, amount: bigint) {
+  if (amount === 0n) return "0";
+  if (token === ethers.ZeroAddress) return `${ethers.formatEther(amount)} ETH`;
+  return ethers.formatUnits(amount, 18);
+}
+
+export default function ClientDashboardShell({
+  activeTab,
+  initialAuthed,
+}: {
+  activeTab: ClientTab;
+  initialAuthed: boolean;
+}) {
+  const router = useRouter();
+  const { authed, user } = useAuth();
+  const effectiveAuthed = authed || initialAuthed;
+  const role = String(user?.role ?? "").toUpperCase();
+  const isClient = role === "CLIENT";
+  const walletAddress = user?.wallet_address ?? "";
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = React.useState(false);
+
+  const [services, setServices] = React.useState<Service[]>([]);
+  const [servicesLoading, setServicesLoading] = React.useState(false);
+  const [servicesError, setServicesError] = React.useState<string | null>(null);
+
+  const [bookings, setBookings] = React.useState<Booking[]>([]);
+  const [bookingsLoading, setBookingsLoading] = React.useState(false);
+  const [bookingsError, setBookingsError] = React.useState<string | null>(null);
+  const [statusDraft, setStatusDraft] = React.useState<Record<string, string>>({});
+  const [statusBusy, setStatusBusy] = React.useState<Record<string, boolean>>({});
+
+  const [withdrawLoading, setWithdrawLoading] = React.useState(false);
+  const [withdrawError, setWithdrawError] = React.useState<string | null>(null);
+  const [withdrawTxs, setWithdrawTxs] = React.useState<string[]>([]);
+  const [pendingByToken, setPendingByToken] = React.useState<TokenBalance[]>([]);
+
+  const [form, setForm] = React.useState<AddServiceForm>({
+    serviceType: 0,
+    title: "",
+    description: "",
+    providerAddress: walletAddress,
+    published: true,
+    pricing: [{ paymentToken: "", amountPerUnit: "" }],
+  });
+  const [submitLoading, setSubmitLoading] = React.useState(false);
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [submitSuccess, setSubmitSuccess] = React.useState<string | null>(null);
+
+  const marketplaceAddress = process.env.NEXT_PUBLIC_MARKETPLACE_ADDRESS ?? "";
+  const expectedChainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID ?? "0");
+
+  React.useEffect(() => setMounted(true), []);
+
+  React.useEffect(() => {
+    if (walletAddress) {
+      setForm((prev) => ({ ...prev, providerAddress: walletAddress }));
+    }
+  }, [walletAddress]);
+
+  const myServices = React.useMemo(() => {
+    const provider = walletAddress.toLowerCase();
+    return services.filter((service) => String(service.providerAddress ?? "").toLowerCase() === provider);
+  }, [services, walletAddress]);
+
+  const loadServices = React.useCallback(async () => {
+    if (!effectiveAuthed || !isClient) return;
+
+    setServicesLoading(true);
+    setServicesError(null);
+    try {
+      const res = await fetch("/api/services", { cache: "no-store" });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; items?: Service[] };
+      if (!res.ok) throw new Error(String(data.error ?? "Failed to load services"));
+      setServices(Array.isArray(data.items) ? data.items : []);
+    } catch (error: unknown) {
+      setServicesError(getErrorMessage(error, "Failed to load services"));
+      setServices([]);
+    } finally {
+      setServicesLoading(false);
+    }
+  }, [effectiveAuthed, isClient]);
+
+  const loadBookings = React.useCallback(async () => {
+    if (!effectiveAuthed || !isClient || !ethers.isAddress(walletAddress)) return;
+
+    setBookingsLoading(true);
+    setBookingsError(null);
+    try {
+      const res = await fetch(`/api/quotes/bookings/bought/provider/${walletAddress}`, { cache: "no-store" });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; bookings?: Booking[] };
+      if (!res.ok) throw new Error(String(data.error ?? "Failed to load provider bookings"));
+      const list = Array.isArray(data.bookings) ? data.bookings : [];
+      setBookings(list);
+      const defaults: Record<string, string> = {};
+      for (const booking of list) {
+        if (booking.offchainRef) defaults[booking.offchainRef] = String(booking.status ?? "PENDING").toUpperCase();
+      }
+      setStatusDraft(defaults);
+    } catch (error: unknown) {
+      setBookingsError(getErrorMessage(error, "Failed to load provider bookings"));
+      setBookings([]);
+    } finally {
+      setBookingsLoading(false);
+    }
+  }, [effectiveAuthed, isClient, walletAddress]);
+
+  React.useEffect(() => {
+    if (activeTab === "my-services") {
+      void loadServices();
+    }
+  }, [activeTab, loadServices]);
+
+  React.useEffect(() => {
+    if (activeTab === "booked-services" || activeTab === "withdraw-funds") {
+      void loadBookings();
+    }
+  }, [activeTab, loadBookings]);
+
+  async function updateBookingStatus(booking: Booking) {
+    const offchainRef = String(booking.offchainRef ?? "");
+    if (!offchainRef) return;
+
+    const nextStatus = String(statusDraft[offchainRef] ?? booking.status ?? "PENDING").toUpperCase();
+    if (!STATUS_OPTIONS.includes(nextStatus as (typeof STATUS_OPTIONS)[number])) {
+      setBookingsError("Invalid status selected.");
+      return;
+    }
+
+    setStatusBusy((prev) => ({ ...prev, [offchainRef]: true }));
+    setBookingsError(null);
+    try {
+      const body: { status: string; tokenId?: number } = { status: nextStatus };
+      if (typeof booking.tokenId === "number" && booking.tokenId > 0) {
+        body.tokenId = booking.tokenId;
+      }
+
+      const res = await fetch(`/api/quotes/offchain/${offchainRef}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(String(data.error ?? "Status update failed"));
+
+      setBookings((prev) =>
+        prev.map((row) => (row.offchainRef === offchainRef ? { ...row, status: nextStatus, tokenId: body.tokenId ?? row.tokenId } : row))
+      );
+    } catch (error: unknown) {
+      setBookingsError(getErrorMessage(error, "Status update failed"));
+    } finally {
+      setStatusBusy((prev) => ({ ...prev, [offchainRef]: false }));
+    }
+  }
+
+  function resetAddServiceForm() {
+    setForm({
+      serviceType: 0,
+      title: "",
+      description: "",
+      providerAddress: walletAddress,
+      published: true,
+      pricing: [{ paymentToken: "", amountPerUnit: "" }],
+    });
+  }
+
+  async function submitService() {
+    setSubmitError(null);
+    setSubmitSuccess(null);
+
+    if (!ethers.isAddress(form.providerAddress)) {
+      setSubmitError("Provider address must be a valid wallet address.");
+      return;
+    }
+    if (!form.title.trim() || form.title.trim().length < 3) {
+      setSubmitError("Title must be at least 3 characters.");
+      return;
+    }
+    if (!form.description.trim() || form.description.trim().length < 10) {
+      setSubmitError("Description must be at least 10 characters.");
+      return;
+    }
+
+    for (const row of form.pricing) {
+      if (!ethers.isAddress(row.paymentToken)) {
+        setSubmitError("Each payment token must be a valid address.");
+        return;
+      }
+      if (!/^\d+$/.test(row.amountPerUnit) || BigInt(row.amountPerUnit) <= 0n) {
+        setSubmitError("Each amount per unit must be a positive integer.");
+        return;
+      }
+    }
+
+    setSubmitLoading(true);
+    try {
+      const payload = {
+        serviceType: form.serviceType,
+        title: form.title.trim(),
+        description: form.description.trim(),
+        providerAddress: form.providerAddress,
+        pricing: form.pricing.map((row) => ({
+          paymentToken: row.paymentToken,
+          amountPerUnit: row.amountPerUnit,
+        })),
+        published: form.published,
+      };
+
+      const res = await fetch("/api/services", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; _id?: string };
+      if (!res.ok) throw new Error(String(data.error ?? "Failed to create service"));
+
+      setSubmitSuccess(`Service created${data._id ? ` (#${data._id})` : ""}.`);
+      resetAddServiceForm();
+      await loadServices();
+    } catch (error: unknown) {
+      setSubmitError(getErrorMessage(error, "Failed to create service"));
+    } finally {
+      setSubmitLoading(false);
+    }
+  }
+
+  const getConnectedSigner = React.useCallback(async () => {
+    if (!(window as Window & { ethereum?: unknown }).ethereum) {
+      throw new Error("No wallet found. Install an EIP-1193 wallet.");
+    }
+
+    const browser = new ethers.BrowserProvider((window as Window & { ethereum: unknown }).ethereum);
+    await browser.send("eth_requestAccounts", []);
+    const signer = await browser.getSigner();
+    const signerAddress = await signer.getAddress();
+
+    if (!walletAddress || !ethers.isAddress(walletAddress)) {
+      throw new Error("Profile wallet address is missing.");
+    }
+    if (signerAddress.toLowerCase() !== walletAddress.toLowerCase()) {
+      throw new Error(`Connected wallet ${shortAddr(signerAddress)} does not match profile wallet ${shortAddr(walletAddress)}.`);
+    }
+
+    const network = await browser.getNetwork();
+    if (expectedChainId !== 0n && network.chainId !== expectedChainId) {
+      throw new Error(`Wrong network. Expected chainId=${expectedChainId}, got=${network.chainId}.`);
+    }
+
+    return { browser, signer };
+  }, [expectedChainId, walletAddress]);
+
+  const refreshPendingBalances = React.useCallback(async () => {
+    if (!marketplaceAddress || !ethers.isAddress(marketplaceAddress)) {
+      setWithdrawError("Missing NEXT_PUBLIC_MARKETPLACE_ADDRESS.");
+      return;
+    }
+    if (!walletAddress || !ethers.isAddress(walletAddress)) {
+      setWithdrawError("Profile wallet address is missing or invalid.");
+      return;
+    }
+
+    setWithdrawLoading(true);
+    setWithdrawError(null);
+    try {
+      const { browser } = await getConnectedSigner();
+      const contract = new ethers.Contract(marketplaceAddress, MARKETPLACE_READ_ABI, browser);
+
+      const tokenSet = new Set<string>([ethers.ZeroAddress]);
+      for (const booking of bookings) {
+        const token = String(booking.paymentToken ?? "");
+        if (ethers.isAddress(token)) tokenSet.add(ethers.getAddress(token));
+      }
+
+      const tokens = Array.from(tokenSet);
+      const next: TokenBalance[] = [];
+      for (const token of tokens) {
+        const amount = (await contract.pending(walletAddress, token)) as bigint;
+        const label = token === ethers.ZeroAddress ? "Native (ETH)" : shortAddr(token);
+        next.push({ token, label, amount });
+      }
+
+      next.sort((a, b) => {
+        if (a.amount === b.amount) return a.token.localeCompare(b.token);
+        return a.amount > b.amount ? -1 : 1;
+      });
+      setPendingByToken(next);
+    } catch (error: unknown) {
+      setWithdrawError(getErrorMessage(error, "Failed to load pending balances"));
+      setPendingByToken([]);
+    } finally {
+      setWithdrawLoading(false);
+    }
+  }, [bookings, getConnectedSigner, marketplaceAddress, walletAddress]);
+
+  React.useEffect(() => {
+    if (activeTab === "withdraw-funds" && bookings.length > 0) {
+      void refreshPendingBalances();
+    }
+  }, [activeTab, bookings.length, refreshPendingBalances]);
+
+  const withdrawToken = React.useCallback(async (token: string) => {
+    if (!marketplaceAddress || !ethers.isAddress(marketplaceAddress)) {
+      setWithdrawError("Missing NEXT_PUBLIC_MARKETPLACE_ADDRESS.");
+      return;
+    }
+
+    setWithdrawLoading(true);
+    setWithdrawError(null);
+    try {
+      const { signer } = await getConnectedSigner();
+      const contract = new ethers.Contract(marketplaceAddress, MARKETPLACE_READ_ABI, signer);
+      const tx = await contract.withdraw(token);
+      setWithdrawTxs((prev) => [tx.hash, ...prev].slice(0, 6));
+      await tx.wait();
+      await refreshPendingBalances();
+    } catch (error: unknown) {
+      setWithdrawError(getErrorMessage(error, "Withdraw failed"));
+    } finally {
+      setWithdrawLoading(false);
+    }
+  }, [getConnectedSigner, marketplaceAddress, refreshPendingBalances]);
+
+  const withdrawAll = React.useCallback(async () => {
+    const withdrawable = pendingByToken.filter((row) => row.amount > 0n);
+    if (withdrawable.length === 0) {
+      setWithdrawError("No pending balance available to withdraw.");
+      return;
+    }
+
+    for (const row of withdrawable) {
+      await withdrawToken(row.token);
+    }
+  }, [pendingByToken, withdrawToken]);
+
+  if (!effectiveAuthed) {
+    return (
+      <div className="min-h-screen bg-[color:var(--bg)] grid place-items-center px-6">
+        <div className="rx-card p-6 max-w-md text-center">
+          <div className="text-lg font-semibold font-display">Session expired</div>
+          <div className="rx-muted mt-2 text-sm">Please sign in to access your client dashboard.</div>
+          <button className="rx-btn rx-btn-primary mt-5 w-full" onClick={() => router.push("/auth/login")} type="button">
+            Go to login
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isClient) {
+    return (
+      <div className="min-h-screen bg-[color:var(--bg)] grid place-items-center px-6">
+        <div className="rx-card p-6 max-w-md text-center">
+          <div className="text-lg font-semibold font-display">Client role required</div>
+          <div className="rx-muted mt-2 text-sm">
+            This dashboard is available only for users with role <span className="font-semibold">CLIENT</span>.
+          </div>
+          <button className="rx-btn rx-btn-ghost mt-5 w-full" onClick={() => router.push("/dashboard")} type="button">
+            Back to dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const tabInfo = TAB_META[activeTab];
+  const tabIcon = tabInfo.icon;
+
+  return (
+    <div className="min-h-screen bg-[color:var(--bg)]">
+      <div
+        className="pointer-events-none fixed inset-0 -z-10"
+        style={{
+          background:
+            "radial-gradient(900px circle at 15% 10%, rgba(242,201,76,0.18), transparent 55%), radial-gradient(900px circle at 85% 20%, rgba(200,155,44,0.12), transparent 60%)",
+        }}
+      />
+
+      <div className="flex min-h-screen w-full flex-col lg:flex-row">
+        <aside className="w-full shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/60 backdrop-blur-xl lg:h-screen lg:w-[300px] lg:border-b-0 lg:border-r">
+          <div className="flex h-full flex-col px-3 py-4">
+            <div className="px-2">
+              <Link className="rx-btn rx-btn-ghost w-full justify-start px-3 py-2.5" href="/dashboard">
+                <ArrowLeft size={16} />
+                Dashboard
+              </Link>
+            </div>
+
+            <div className="mt-4 space-y-2.5 px-2">
+              {Object.entries(TAB_META).map(([key, meta]) => {
+                const Icon = meta.icon;
+                const isActive = activeTab === key;
+                return (
+                  <Link
+                    key={key}
+                    href={meta.path}
+                    className={`block w-full rounded-2xl px-3 py-3 text-left text-sm transition ${
+                      isActive ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]" : "hover:bg-[color:var(--bg)]/40"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 font-semibold">
+                      <Icon size={16} />
+                      <span>{meta.title}</span>
+                    </div>
+                    <div className="rx-muted mt-1 text-xs">{meta.subtitle}</div>
+                  </Link>
+                );
+              })}
+            </div>
+
+            <div className="lg:mt-auto mt-4 px-2 pb-2">
+              <div className="rx-card p-4">
+                <div className="text-xs rx-muted">Provider wallet</div>
+                <div className="mt-1 text-sm font-semibold">{shortAddr(walletAddress)}</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-40 border-b border-[color:var(--border)] bg-[color:var(--bg)]/70 backdrop-blur-xl">
+            <div className="px-4 py-3 sm:px-6 sm:py-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-xl font-semibold font-display sm:text-2xl flex items-center gap-2">
+                    {React.createElement(tabIcon, { size: 20 })}
+                    <span>{tabInfo.title}</span>
+                  </div>
+                  <div className="rx-muted mt-0.5 text-sm">{tabInfo.subtitle}</div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    className="rx-btn rx-btn-ghost px-3 py-2.5 sm:px-4"
+                    onClick={() => setTheme(mounted && theme === "dark" ? "light" : "dark")}
+                    type="button"
+                    aria-label="Toggle theme"
+                  >
+                    {mounted && theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+                  </button>
+                  <span className="rx-pill hidden sm:inline-flex py-3">{user?.email}</span>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          <main className="flex-1 px-6 py-6">
+            {activeTab === "my-services" && (
+              <section className="space-y-4">
+                {servicesLoading && <div className="rx-card p-5 text-sm">Loading your services...</div>}
+                {servicesError && !servicesLoading && <div className="rx-card p-5 text-sm text-rose-500">{servicesError}</div>}
+                {!servicesLoading && !servicesError && myServices.length === 0 && (
+                  <div className="rx-card p-6">
+                    <div className="text-lg font-semibold font-display">No services found</div>
+                    <div className="rx-muted mt-2 text-sm">
+                      You have no published services for wallet <span className="font-semibold">{shortAddr(walletAddress)}</span>.
+                    </div>
+                  </div>
+                )}
+                {!servicesLoading && !servicesError && myServices.length > 0 && (
+                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                    {myServices.map((service, index) => (
+                      <article key={service._id ?? `service-${index}`} className="rx-card p-5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="text-sm rx-muted">Service</div>
+                            <div className="text-lg font-semibold font-display">{service.title ?? "Untitled"}</div>
+                          </div>
+                          <span className="rx-pill">{serviceTypeLabel(service.serviceType)}</span>
+                        </div>
+                        <div className="rx-muted mt-2 text-sm">{service.description ?? "No description"}</div>
+
+                        <div className="mt-4 grid grid-cols-1 gap-2">
+                          {(service.pricing ?? []).map((price, rowIndex) => (
+                            <div
+                              key={`${service._id ?? index}-price-${rowIndex}`}
+                              className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3 text-xs"
+                            >
+                              <div className="rx-muted">Token</div>
+                              <div className="mt-1 font-semibold break-all">{price.paymentToken}</div>
+                              <div className="rx-muted mt-2">Amount per unit</div>
+                              <div className="mt-1 font-semibold">{price.amountPerUnit}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {activeTab === "add-services" && (
+              <section className="max-w-3xl">
+                <div className="rx-card p-5">
+                  <div className="text-lg font-semibold font-display">Create service</div>
+                  <div className="rx-muted mt-2 text-sm">Create a client service entry via `POST /api/services`.</div>
+
+                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <label className="text-sm">
+                      <div className="rx-muted text-xs mb-1.5">Service type</div>
+                      <select
+                        className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
+                        value={form.serviceType}
+                        onChange={(event) => setForm((prev) => ({ ...prev, serviceType: Number(event.target.value) }))}
+                      >
+                        <option value={0}>Buy</option>
+                        <option value={1}>Rent (Daily)</option>
+                        <option value={2}>Rent (Monthly)</option>
+                        <option value={3}>Flights</option>
+                        <option value={4}>Activities</option>
+                      </select>
+                    </label>
+
+                    <label className="text-sm">
+                      <div className="rx-muted text-xs mb-1.5">Provider address</div>
+                      <input
+                        className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
+                        value={form.providerAddress}
+                        onChange={(event) => setForm((prev) => ({ ...prev, providerAddress: event.target.value.trim() }))}
+                        placeholder="0x..."
+                      />
+                    </label>
+                  </div>
+
+                  <div className="mt-4 space-y-4">
+                    <label className="text-sm block">
+                      <div className="rx-muted text-xs mb-1.5">Title</div>
+                      <input
+                        className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
+                        value={form.title}
+                        onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
+                        placeholder="Service title"
+                      />
+                    </label>
+
+                    <label className="text-sm block">
+                      <div className="rx-muted text-xs mb-1.5">Description</div>
+                      <textarea
+                        className="min-h-28 w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
+                        value={form.description}
+                        onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
+                        placeholder="Minimum 10 characters"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="mt-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="text-sm font-semibold">Pricing rows</div>
+                      <button
+                        type="button"
+                        className="rx-btn rx-btn-ghost px-3 py-2 text-xs"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            pricing: [...prev.pricing, { paymentToken: "", amountPerUnit: "" }],
+                          }))
+                        }
+                      >
+                        Add row
+                      </button>
+                    </div>
+
+                    {form.pricing.map((row, index) => (
+                      <div key={`pricing-row-${index}`} className="grid grid-cols-1 gap-3 rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3 sm:grid-cols-[1fr_180px_auto]">
+                        <input
+                          className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 text-sm outline-none focus:shadow-[var(--ring)]"
+                          placeholder="Payment token address (0x...)"
+                          value={row.paymentToken}
+                          onChange={(event) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              pricing: prev.pricing.map((entry, i) =>
+                                i === index ? { ...entry, paymentToken: event.target.value.trim() } : entry
+                              ),
+                            }))
+                          }
+                        />
+                        <input
+                          className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 text-sm outline-none focus:shadow-[var(--ring)]"
+                          placeholder="Amount per unit"
+                          value={row.amountPerUnit}
+                          onChange={(event) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              pricing: prev.pricing.map((entry, i) =>
+                                i === index
+                                  ? { ...entry, amountPerUnit: event.target.value.replace(/[^\d]/g, "") }
+                                  : entry
+                              ),
+                            }))
+                          }
+                        />
+                        <button
+                          type="button"
+                          className="rx-btn rx-btn-ghost px-3 py-2 text-xs"
+                          disabled={form.pricing.length <= 1}
+                          onClick={() =>
+                            setForm((prev) => ({
+                              ...prev,
+                              pricing: prev.pricing.filter((_, i) => i !== index),
+                            }))
+                          }
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <label className="mt-4 inline-flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={form.published}
+                      onChange={(event) => setForm((prev) => ({ ...prev, published: event.target.checked }))}
+                    />
+                    Publish immediately
+                  </label>
+
+                  {submitError && <div className="mt-4 text-sm text-rose-500">{submitError}</div>}
+                  {submitSuccess && <div className="mt-4 text-sm text-emerald-500">{submitSuccess}</div>}
+
+                  <div className="mt-5 flex items-center gap-2">
+                    <button type="button" className="rx-btn rx-btn-primary" disabled={submitLoading} onClick={submitService}>
+                      {submitLoading ? "Creating..." : "Create service"}
+                    </button>
+                    <button type="button" className="rx-btn rx-btn-ghost" onClick={resetAddServiceForm}>
+                      Reset
+                    </button>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {activeTab === "booked-services" && (
+              <section className="space-y-4">
+                {bookingsLoading && <div className="rx-card p-5 text-sm">Loading provider bookings...</div>}
+                {bookingsError && !bookingsLoading && <div className="rx-card p-5 text-sm text-rose-500">{bookingsError}</div>}
+                {!bookingsLoading && !bookingsError && bookings.length === 0 && (
+                  <div className="rx-card p-6">
+                    <div className="text-lg font-semibold font-display">No bookings yet</div>
+                    <div className="rx-muted mt-2 text-sm">Provider bookings will appear here after customer purchases.</div>
+                  </div>
+                )}
+                {!bookingsLoading && !bookingsError && bookings.length > 0 && (
+                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                    {bookings.map((booking, index) => {
+                      const offchainRef = String(booking.offchainRef ?? "");
+                      const currentDraft = statusDraft[offchainRef] ?? String(booking.status ?? "PENDING").toUpperCase();
+                      return (
+                        <article key={booking._id ?? offchainRef ?? `booking-${index}`} className="rx-card p-5">
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <div className="text-sm rx-muted">Booking</div>
+                              <div className="text-lg font-semibold font-display">{booking.bookingId ?? "N/A"}</div>
+                            </div>
+                            <span className={`rx-pill ${statusClass(booking.status)}`}>{booking.status ?? "UNKNOWN"}</span>
+                          </div>
+
+                          <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                            <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                              <div className="rx-muted text-xs">Service type</div>
+                              <div className="mt-1 font-semibold">{serviceTypeLabel(booking.serviceType)}</div>
+                            </div>
+                            <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                              <div className="rx-muted text-xs">Token ID</div>
+                              <div className="mt-1 font-semibold">{booking.tokenId ?? "Pending mint"}</div>
+                            </div>
+                            <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                              <div className="rx-muted text-xs">Period</div>
+                              <div className="mt-1 font-semibold">
+                                {formatEpoch(booking.start)} - {formatEpoch(booking.end)}
+                              </div>
+                            </div>
+                            <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                              <div className="rx-muted text-xs">Units</div>
+                              <div className="mt-1 font-semibold">{booking.units ?? "N/A"}</div>
+                            </div>
+                          </div>
+
+                          <div className="rx-muted mt-3 text-xs break-all">
+                            OffchainRef: {offchainRef || "N/A"} | Recipient: {shortAddr(booking.recipient)}
+                          </div>
+
+                          <div className="mt-4 flex flex-wrap items-center gap-2">
+                            <select
+                              className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 text-sm outline-none focus:shadow-[var(--ring)]"
+                              value={currentDraft}
+                              onChange={(event) =>
+                                setStatusDraft((prev) => ({
+                                  ...prev,
+                                  [offchainRef]: event.target.value.toUpperCase(),
+                                }))
+                              }
+                              disabled={!offchainRef}
+                            >
+                              {STATUS_OPTIONS.map((status) => (
+                                <option key={`status-${offchainRef}-${status}`} value={status}>
+                                  {status}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              className="rx-btn rx-btn-primary px-4 py-2 text-sm"
+                              onClick={() => void updateBookingStatus(booking)}
+                              disabled={!offchainRef || statusBusy[offchainRef]}
+                            >
+                              {statusBusy[offchainRef] ? "Updating..." : "Update status"}
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {activeTab === "withdraw-funds" && (
+              <section className="space-y-4 max-w-4xl">
+                <div className="rx-card p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-lg font-semibold font-display">Marketplace balances</div>
+                      <div className="rx-muted mt-1 text-sm">
+                        Reads `pending(provider, token)` and calls `withdraw(token)` from `ServiceMarketplace`.
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button type="button" className="rx-btn rx-btn-ghost px-3 py-2" onClick={() => void refreshPendingBalances()}>
+                        <RefreshCw size={15} />
+                        Refresh
+                      </button>
+                      <button type="button" className="rx-btn rx-btn-primary px-3 py-2" onClick={() => void withdrawAll()} disabled={withdrawLoading}>
+                        Withdraw all
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-1 gap-3">
+                    {pendingByToken.length === 0 && !withdrawLoading && (
+                      <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-4 text-sm">
+                        No tracked token balances yet. Click <span className="font-semibold">Refresh</span>.
+                      </div>
+                    )}
+                    {pendingByToken.map((row) => (
+                      <div
+                        key={`pending-${row.token}`}
+                        className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <div className="text-sm font-semibold">{row.label}</div>
+                            <div className="rx-muted mt-1 text-xs break-all">{row.token}</div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-sm font-semibold">{formatAmount(row.token, row.amount)}</div>
+                            <div className="rx-muted text-xs">raw: {row.amount.toString()}</div>
+                          </div>
+                        </div>
+                        <div className="mt-3">
+                          <button
+                            type="button"
+                            className="rx-btn rx-btn-ghost px-3 py-2 text-sm"
+                            disabled={withdrawLoading || row.amount === 0n}
+                            onClick={() => void withdrawToken(row.token)}
+                          >
+                            Withdraw token balance
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {withdrawError && <div className="mt-4 text-sm text-rose-500">{withdrawError}</div>}
+
+                  {withdrawTxs.length > 0 && (
+                    <div className="mt-4 rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-4">
+                      <div className="text-sm font-semibold">Recent withdrawals</div>
+                      <div className="mt-2 space-y-1">
+                        {withdrawTxs.map((tx) => (
+                          <div key={tx} className="rx-muted text-xs break-all">
+                            {tx}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {bookings.length > 0 && (
+                  <div className="rx-card p-5">
+                    <div className="text-sm font-semibold flex items-center gap-2">
+                      <CalendarDays size={16} />
+                      Provider booking token coverage
+                    </div>
+                    <div className="rx-muted mt-1 text-xs">
+                      Token list is built from your provider bookings so withdrawals can target balances generated by executed purchases.
+                    </div>
+                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {Array.from(
+                        new Set(
+                          bookings
+                            .map((booking) => String(booking.paymentToken ?? ""))
+                            .filter((token) => ethers.isAddress(token))
+                            .map((token) => ethers.getAddress(token))
+                        )
+                      ).map((token) => (
+                        <span key={`token-${token}`} className="rx-pill break-all">
+                          {token === ethers.ZeroAddress ? "Native (ETH)" : shortAddr(token)}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
