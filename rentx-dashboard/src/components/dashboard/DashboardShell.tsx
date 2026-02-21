@@ -464,7 +464,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                 {/* Right: Actions */}
                 <div className="flex shrink-0 items-center gap-2 lg:justify-end">
                   <button
-                    className="rx-btn rx-btn-ghost px-3 py-2 sm:px-4"
+                    className="rx-btn rx-btn-ghost px-3 py-2.5 sm:px-4"
                     onClick={toggleTheme}
                     type="button"
                     aria-label="Toggle theme"
@@ -490,7 +490,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                         aria-haspopup="menu"
                         aria-expanded={userMenuOpen}
                       >
-                        <span className="truncate">{userEmail}</span>
+                        <span className="truncate py-0.5">{userEmail}</span>
                         <ChevronDown
                           size={16}
                           className={`transition-transform duration-200 ${userMenuOpen ? "rotate-180" : ""}`}
