@@ -1,0 +1,522 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
+import {
+  ArrowLeft,
+  CalendarClock,
+  CheckCircle2,
+  Clock3,
+  Copy,
+  Moon,
+  Sun,
+  UserRound,
+  Wallet,
+} from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
+
+type ProfileTab = "me" | "bookings" | "nfts";
+
+type Booking = {
+  _id?: string;
+  bookingId?: string;
+  offchainRef?: string;
+  serviceType?: number;
+  payer?: string;
+  recipient?: string;
+  provider?: string;
+  start?: number;
+  end?: number;
+  units?: number;
+  paymentToken?: string;
+  price?: string;
+  status?: string;
+  tokenId?: number | null;
+  createdAt?: string;
+};
+
+type MetadataAttribute = { trait_type?: string; value?: unknown };
+type NftMetadata = {
+  name?: string;
+  description?: string;
+  attributes?: MetadataAttribute[];
+  properties?: Record<string, unknown>;
+};
+
+const TAB_META: Record<ProfileTab, { title: string; subtitle: string; path: string }> = {
+  me: {
+    title: "Profile",
+    subtitle: "General account and wallet data",
+    path: "/profile/me",
+  },
+  bookings: {
+    title: "Bookings",
+    subtitle: "Bookings linked to your wallet address",
+    path: "/profile/bookings",
+  },
+  nfts: {
+    title: "NFTs",
+    subtitle: "Purchased booking NFTs with live metadata",
+    path: "/profile/nfts",
+  },
+};
+
+function shortAddr(value?: string | null) {
+  if (!value || !value.startsWith("0x") || value.length < 10) return value ?? "N/A";
+  return `${value.slice(0, 6)}...${value.slice(-4)}`;
+}
+
+function formatEpoch(value?: number) {
+  if (!value || value <= 0) return "N/A";
+  return new Date(value * 1000).toLocaleDateString();
+}
+
+function statusClass(status?: string) {
+  const s = String(status ?? "").toUpperCase();
+  if (s === "CONFIRMED" || s === "FULFILLED") return "text-emerald-500";
+  if (s === "PENDING") return "text-amber-500";
+  if (s === "CANCELLED" || s === "REFUNDED") return "text-rose-500";
+  return "text-[color:var(--text)]";
+}
+
+function serviceTypeLabel(type?: number) {
+  if (type === 0) return "Buy";
+  if (type === 1) return "Rent (Daily)";
+  if (type === 2) return "Rent (Monthly)";
+  if (type === 3) return "Flights";
+  if (type === 4) return "Activities";
+  return "Unknown";
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof Error && error.message) return error.message;
+  return fallback;
+}
+
+export default function ProfileShell({
+  activeTab,
+  initialAuthed = false,
+}: {
+  activeTab: ProfileTab;
+  initialAuthed?: boolean;
+}) {
+  const router = useRouter();
+  const { authed, user } = useAuth();
+  const effectiveAuthed = authed || initialAuthed;
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = React.useState(false);
+
+  const [bookingsLoading, setBookingsLoading] = React.useState(false);
+  const [bookingsError, setBookingsError] = React.useState<string | null>(null);
+  const [bookings, setBookings] = React.useState<Booking[]>([]);
+
+  const [nftsLoading, setNftsLoading] = React.useState(false);
+  const [nftsError, setNftsError] = React.useState<string | null>(null);
+  const [nftMetadata, setNftMetadata] = React.useState<Record<string, NftMetadata>>({});
+
+  React.useEffect(() => setMounted(true), []);
+
+  const walletAddress = user?.wallet_address ?? null;
+  const hasWallet = Boolean(walletAddress);
+
+  React.useEffect(() => {
+    if (!effectiveAuthed || !hasWallet) {
+      setBookings([]);
+      setBookingsError(null);
+      setBookingsLoading(false);
+      return;
+    }
+
+    if (activeTab !== "bookings" && activeTab !== "nfts") return;
+
+    let cancelled = false;
+    async function loadBookings() {
+      setBookingsLoading(true);
+      setBookingsError(null);
+      try {
+        const res = await fetch(`/api/quotes/bookings/bought/${walletAddress}`, { cache: "no-store" });
+        const data = (await res.json().catch(() => ({}))) as { error?: string; bookings?: Booking[] };
+        if (!res.ok) {
+          throw new Error(String(data?.error ?? "Failed to fetch bookings"));
+        }
+        if (!cancelled) {
+          setBookings(Array.isArray(data?.bookings) ? data.bookings : []);
+        }
+      } catch (error: unknown) {
+        if (!cancelled) setBookingsError(getErrorMessage(error, "Failed to fetch bookings"));
+      } finally {
+        if (!cancelled) setBookingsLoading(false);
+      }
+    }
+
+    void loadBookings();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, effectiveAuthed, hasWallet, walletAddress]);
+
+  const bookingsWithTokenIds = React.useMemo(
+    () => bookings.filter((booking) => typeof booking.tokenId === "number" && booking.tokenId > 0),
+    [bookings]
+  );
+
+  React.useEffect(() => {
+    if (activeTab !== "nfts" || bookingsWithTokenIds.length === 0) {
+      setNftsError(null);
+      setNftsLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    async function loadMetadata() {
+      setNftsLoading(true);
+      setNftsError(null);
+      try {
+        const pairs = await Promise.all(
+          bookingsWithTokenIds.map(async (booking) => {
+            const tokenId = String(booking.tokenId);
+            const res = await fetch(`/api/metadata/${tokenId}`, { cache: "no-store" });
+            const json = (await res.json().catch(() => ({}))) as NftMetadata;
+            if (!res.ok) {
+              throw new Error(`Metadata unavailable for token #${tokenId}`);
+            }
+            return [tokenId, json] as const;
+          })
+        );
+        if (!cancelled) {
+          setNftMetadata(Object.fromEntries(pairs));
+        }
+      } catch (error: unknown) {
+        if (!cancelled) setNftsError(getErrorMessage(error, "Failed to fetch NFT metadata"));
+      } finally {
+        if (!cancelled) setNftsLoading(false);
+      }
+    }
+
+    void loadMetadata();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, bookingsWithTokenIds]);
+
+  const tabInfo = TAB_META[activeTab];
+
+  if (!effectiveAuthed) {
+    return (
+      <div className="min-h-screen bg-[color:var(--bg)] grid place-items-center px-6">
+        <div className="rx-card p-6 max-w-md text-center">
+          <div className="text-lg font-semibold font-display">Session expired</div>
+          <div className="rx-muted mt-2 text-sm">Please sign in again to access your profile.</div>
+          <button className="rx-btn rx-btn-primary mt-5 w-full" onClick={() => router.push("/auth/login")} type="button">
+            Go to login
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[color:var(--bg)]">
+      <div
+        className="pointer-events-none fixed inset-0 -z-10"
+        style={{
+          background:
+            "radial-gradient(900px circle at 15% 10%, rgba(242,201,76,0.18), transparent 55%), radial-gradient(900px circle at 85% 20%, rgba(200,155,44,0.12), transparent 60%)",
+        }}
+      />
+
+      <div className="flex min-h-screen w-full flex-col lg:flex-row">
+        <aside className="w-full shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/60 backdrop-blur-xl lg:h-screen lg:w-[300px] lg:border-b-0 lg:border-r">
+          <div className="flex h-full flex-col px-3 py-4">
+            <div className="px-2">
+              <Link className="rx-btn rx-btn-ghost w-full justify-start px-3 py-2.5" href="/dashboard">
+                <ArrowLeft size={16} />
+                Dashboard
+              </Link>
+            </div>
+
+            <div className="mt-4 space-y-2.5 px-2">
+              {Object.entries(TAB_META).map(([key, meta]) => {
+                const isActive = activeTab === key;
+                return (
+                  <Link
+                    key={key}
+                    href={meta.path}
+                    className={`block w-full rounded-2xl px-3 py-3 text-left text-sm transition ${
+                      isActive ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]" : "hover:bg-[color:var(--bg)]/40"
+                    }`}
+                  >
+                    <div className="font-semibold">{meta.title}</div>
+                    <div className="rx-muted mt-1 text-xs">{meta.subtitle}</div>
+                  </Link>
+                );
+              })}
+            </div>
+
+            <div className="mt-auto px-2 pb-2">
+              <div className="rx-card p-4">
+                <div className="text-xs rx-muted">Wallet</div>
+                <div className="mt-1 text-sm font-semibold">{shortAddr(walletAddress)}</div>
+                <div className="rx-muted mt-2 text-xs">
+                  {hasWallet ? "Used for booking lookup and NFT metadata." : "Connect wallet from account settings."}
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-40 border-b border-[color:var(--border)] bg-[color:var(--bg)]/70 backdrop-blur-xl">
+            <div className="px-4 py-3 sm:px-6 sm:py-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-xl font-semibold font-display sm:text-2xl">{tabInfo.title}</div>
+                  <div className="rx-muted mt-0.5 text-sm">{tabInfo.subtitle}</div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    className="rx-btn rx-btn-ghost px-3 py-2.5 sm:px-4"
+                    onClick={() => setTheme(mounted && theme === "dark" ? "light" : "dark")}
+                    type="button"
+                    aria-label="Toggle theme"
+                  >
+                    {mounted && theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+                  </button>
+                  <span className="rx-pill hidden sm:inline-flex">{user?.email}</span>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          <main className="flex-1 px-6 py-6">
+            {activeTab === "me" && (
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                <div className="rx-card p-5">
+                  <div className="flex items-center gap-2 text-lg font-semibold font-display">
+                    <UserRound size={18} />
+                    Profile data
+                  </div>
+                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                      <div className="rx-muted text-xs">Email</div>
+                      <div className="mt-1 text-sm font-semibold break-all">{user?.email ?? "N/A"}</div>
+                    </div>
+                    <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                      <div className="rx-muted text-xs">Role</div>
+                      <div className="mt-1 text-sm font-semibold">{user?.role ?? "N/A"}</div>
+                    </div>
+                    <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                      <div className="rx-muted text-xs">Email verification</div>
+                      <div className="mt-1 text-sm font-semibold flex items-center gap-2">
+                        <CheckCircle2 size={15} className={user?.emailVerified ? "text-emerald-500" : "text-rose-500"} />
+                        {user?.emailVerified ? "Verified" : "Unverified"}
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                      <div className="rx-muted text-xs">User id</div>
+                      <div className="mt-1 text-sm font-semibold break-all">{user?.id ?? "N/A"}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rx-card p-5">
+                  <div className="flex items-center gap-2 text-lg font-semibold font-display">
+                    <Wallet size={18} />
+                    Wallet
+                  </div>
+                  <div className="mt-4 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/55 p-4">
+                    <div className="rx-muted text-xs">Primary wallet_address</div>
+                    <div className="mt-1 text-base font-semibold break-all">{walletAddress ?? "Not connected"}</div>
+                    {walletAddress && (
+                      <button
+                        type="button"
+                        className="rx-btn rx-btn-ghost mt-3 px-3 py-2 text-xs"
+                        onClick={() => navigator.clipboard.writeText(walletAddress)}
+                      >
+                        <Copy size={14} />
+                        Copy address
+                      </button>
+                    )}
+                  </div>
+                  <div className="rx-muted mt-3 text-sm">
+                    Bookings and NFT metadata panels rely on this value to query your records.
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === "bookings" && (
+              <div className="space-y-4">
+                {!hasWallet && (
+                  <div className="rx-card p-6">
+                    <div className="text-lg font-semibold font-display">No wallet address set</div>
+                    <div className="rx-muted mt-2 text-sm">
+                      Add `wallet_address` in your account to see bookings purchased for your recipient address.
+                    </div>
+                  </div>
+                )}
+
+                {hasWallet && bookingsLoading && (
+                  <div className="rx-card p-6">
+                    <div className="text-sm">Loading bookings...</div>
+                  </div>
+                )}
+
+                {hasWallet && bookingsError && (
+                  <div className="rx-card p-6">
+                    <div className="text-sm text-rose-500">{bookingsError}</div>
+                  </div>
+                )}
+
+                {hasWallet && !bookingsLoading && !bookingsError && bookings.length === 0 && (
+                  <div className="rx-card p-6">
+                    <div className="text-lg font-semibold font-display">No bookings found</div>
+                    <div className="rx-muted mt-2 text-sm">Bookings will appear here after completed purchases.</div>
+                  </div>
+                )}
+
+                {hasWallet && !bookingsLoading && !bookingsError && bookings.length > 0 && (
+                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                    {bookings.map((booking, index) => (
+                      <article key={booking._id ?? booking.offchainRef ?? `booking-${index}`} className="rx-card p-5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="text-sm rx-muted">Booking</div>
+                            <div className="text-lg font-semibold font-display">{booking.bookingId ?? "N/A"}</div>
+                          </div>
+                          <span className={`rx-pill ${statusClass(booking.status)}`}>{booking.status ?? "UNKNOWN"}</span>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                          <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                            <div className="rx-muted text-xs">Service type</div>
+                            <div className="mt-1 font-semibold">{serviceTypeLabel(booking.serviceType)}</div>
+                          </div>
+                          <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                            <div className="rx-muted text-xs">Token ID</div>
+                            <div className="mt-1 font-semibold">{booking.tokenId ?? "Pending mint"}</div>
+                          </div>
+                          <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                            <div className="rx-muted text-xs">Start</div>
+                            <div className="mt-1 font-semibold">{formatEpoch(booking.start)}</div>
+                          </div>
+                          <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                            <div className="rx-muted text-xs">End</div>
+                            <div className="mt-1 font-semibold">{formatEpoch(booking.end)}</div>
+                          </div>
+                        </div>
+
+                        <div className="mt-4 text-xs rx-muted break-all">Recipient: {booking.recipient ?? "N/A"}</div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === "nfts" && (
+              <div className="space-y-4">
+                {!hasWallet && (
+                  <div className="rx-card p-6">
+                    <div className="text-lg font-semibold font-display">No wallet address set</div>
+                    <div className="rx-muted mt-2 text-sm">
+                      Add a wallet address to fetch bookings and linked NFT metadata.
+                    </div>
+                  </div>
+                )}
+
+                {hasWallet && bookingsLoading && (
+                  <div className="rx-card p-6">
+                    <div className="text-sm">Loading wallet bookings...</div>
+                  </div>
+                )}
+
+                {hasWallet && !bookingsLoading && bookingsWithTokenIds.length === 0 && (
+                  <div className="rx-card p-6">
+                    <div className="text-lg font-semibold font-display">No minted NFTs yet</div>
+                    <div className="rx-muted mt-2 text-sm">
+                      NFT cards appear once bookings contain a `tokenId`.
+                    </div>
+                  </div>
+                )}
+
+                {hasWallet && nftsLoading && bookingsWithTokenIds.length > 0 && (
+                  <div className="rx-card p-6">
+                    <div className="text-sm">Loading NFT metadata...</div>
+                  </div>
+                )}
+
+                {hasWallet && nftsError && (
+                  <div className="rx-card p-6">
+                    <div className="text-sm text-rose-500">{nftsError}</div>
+                  </div>
+                )}
+
+                {hasWallet && !nftsLoading && !nftsError && bookingsWithTokenIds.length > 0 && (
+                  <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    {bookingsWithTokenIds.map((booking) => {
+                      const tokenId = String(booking.tokenId);
+                      const metadata = nftMetadata[tokenId];
+                      return (
+                        <article key={tokenId} className="rx-card overflow-hidden">
+                          <div
+                            className="p-5"
+                            style={{
+                              background:
+                                "linear-gradient(130deg, color-mix(in srgb, var(--gold) 20%, transparent), color-mix(in srgb, var(--gold2) 20%, transparent) 45%, transparent 100%)",
+                            }}
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div>
+                                <div className="text-xs uppercase tracking-[0.16em] rx-muted">RentX NFT</div>
+                                <div className="mt-1 text-xl font-semibold font-display">#{tokenId}</div>
+                              </div>
+                              <span className={`rx-pill ${statusClass(booking.status)}`}>{booking.status ?? "UNKNOWN"}</span>
+                            </div>
+
+                            <div className="mt-4 flex flex-wrap gap-2">
+                              <span className="rx-pill">
+                                <CalendarClock size={14} />
+                                {formatEpoch(booking.start)} - {formatEpoch(booking.end)}
+                              </span>
+                              <span className="rx-pill">
+                                <Clock3 size={14} />
+                                Units: {booking.units ?? "N/A"}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="p-5">
+                            <div className="text-sm font-semibold">{metadata?.name ?? `RentX Booking #${tokenId}`}</div>
+                            <div className="rx-muted mt-1 text-sm">{metadata?.description ?? "Booking receipt NFT metadata."}</div>
+
+                            <div className="mt-4 flex flex-wrap gap-2">
+                              {(metadata?.attributes ?? []).slice(0, 5).map((attr, index) => (
+                                <span key={`${attr.trait_type ?? "attr"}-${index}`} className="rx-pill">
+                                  {attr.trait_type}: {String(attr.value ?? "N/A")}
+                                </span>
+                              ))}
+                            </div>
+
+                            <div className="rx-muted mt-4 text-xs break-all">
+                              Provider: {shortAddr(booking.provider)}
+                              {" | "}
+                              Payment token: {shortAddr(booking.paymentToken)}
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
