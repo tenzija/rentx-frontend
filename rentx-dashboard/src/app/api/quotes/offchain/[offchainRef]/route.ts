@@ -10,8 +10,31 @@ export const runtime = "nodejs";
 
 export async function PATCH(req: Request, { params }: Params) {
   const { offchainRef } = await params;
-  let accessToken = (await cookies()).get(ACCESS_COOKIE)?.value;
+  const cookieStore = await cookies();
+  let accessToken = cookieStore.get(ACCESS_COOKIE)?.value ?? cookieStore.get("access_token")?.value;
   let refreshRes: Response | null = null;
+  const rawCookie = req.headers.get("cookie") ?? "";
+  const requestBody = await req.text();
+
+  async function patchWithToken(token?: string) {
+    const headers: HeadersInit = { "content-type": "application/json" };
+    if (token) {
+      headers.authorization = `Bearer ${token}`;
+      headers["x-access-token"] = token;
+    }
+
+    if (rawCookie) {
+      headers.cookie = token
+        ? `${rawCookie}; access_token=${encodeURIComponent(token)}`
+        : rawCookie;
+    }
+
+    return callBackend(req, `/api/quotes/offchain/${encodeURIComponent(offchainRef)}`, {
+      method: "PATCH",
+      headers,
+      body: requestBody,
+    });
+  }
 
   if (!accessToken) {
     refreshRes = await callBackend(req, "/api/auth/refresh", { method: "POST" });
@@ -23,16 +46,17 @@ export async function PATCH(req: Request, { params }: Params) {
     }
   }
 
-  const headers: HeadersInit = { "content-type": "application/json" };
-  if (accessToken) {
-    headers.authorization = `Bearer ${accessToken}`;
+  let backendRes = await patchWithToken(accessToken);
+  if ((backendRes.status === 401 || backendRes.status === 403) && !refreshRes) {
+    refreshRes = await callBackend(req, "/api/auth/refresh", { method: "POST" });
+    if (refreshRes.ok) {
+      const refreshData = (await refreshRes.json().catch(() => ({}))) as { accessToken?: string };
+      if (typeof refreshData.accessToken === "string" && refreshData.accessToken.length > 10) {
+        accessToken = refreshData.accessToken;
+        backendRes = await patchWithToken(accessToken);
+      }
+    }
   }
-
-  const backendRes = await callBackend(req, `/api/quotes/offchain/${encodeURIComponent(offchainRef)}`, {
-    method: "PATCH",
-    headers,
-    body: await req.text(),
-  });
 
   const data = await backendRes.json().catch(() => ({}));
   const res = NextResponse.json(data, { status: backendRes.status });
