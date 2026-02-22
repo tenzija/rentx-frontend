@@ -16,7 +16,7 @@ export async function callBackend(req: Request, backendPathWithQuery: string, in
 
   const headers = new Headers(init.headers ?? {});
   const cookie = req.headers.get("cookie");
-  if (cookie) headers.set("cookie", cookie);
+  if (cookie && !headers.has("cookie")) headers.set("cookie", cookie);
 
   // optional: forward user-agent
   const ua = req.headers.get("user-agent");
