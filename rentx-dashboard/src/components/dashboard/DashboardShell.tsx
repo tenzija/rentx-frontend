@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { ethers } from "ethers";
 import {
   ArrowRight,
   LogOut,
@@ -43,6 +44,16 @@ type BackendService = {
   pricing?: Array<{ paymentToken: string; amountPerUnit: string }>;
 };
 
+type TokenMeta = {
+  label: string;
+  decimals: number;
+};
+
+const ERC20_META_ABI = [
+  "function name() view returns (string)",
+  "function decimals() view returns (uint8)",
+] as const;
+
 function serviceTypeForTab(tab: TabKey): number {
   switch (tab) {
     case "buy": return 0;
@@ -56,6 +67,24 @@ function serviceTypeForTab(tab: TabKey): number {
 function shortAddr(a: string) {
   if (!a?.startsWith("0x") || a.length < 10) return a ?? "";
   return `${a.slice(0, 6)}…${a.slice(-4)}`;
+}
+
+function normalizeTokenAddress(value?: string | null) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  if (/^0x0+$/i.test(raw)) return ethers.ZeroAddress;
+  if (ethers.isAddress(raw)) return ethers.getAddress(raw);
+  return raw;
+}
+
+function formatAmountPerUnit(rawAmount?: string, decimals = 18) {
+  const raw = String(rawAmount ?? "").trim();
+  if (!/^\d+$/.test(raw)) return raw || "—";
+  try {
+    return ethers.formatUnits(BigInt(raw), decimals);
+  } catch {
+    return raw;
+  }
 }
 
 export default function DashboardShell({ initialAuthed }: { initialAuthed: boolean }) {
@@ -111,6 +140,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
   const activeLabel = LABELS[active];
 
   const [remoteItems, setRemoteItems] = React.useState<CatalogItem[] | null>(null);
+  const tokenMetaCacheRef = React.useRef<Record<string, TokenMeta>>({});
 
   React.useEffect(() => {
     let cancelled = false;
@@ -122,6 +152,59 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
         const j = await r.json().catch(() => ({}));
 
         const itemsFromBackend = Array.isArray(j.items) ? j.items : [];
+        const nextTokenMeta: Record<string, TokenMeta> = { ...tokenMetaCacheRef.current };
+        const tokensToResolve = new Set<string>();
+
+        for (const service of itemsFromBackend) {
+          const firstPricing = Array.isArray(service.pricing) && service.pricing.length > 0 ? service.pricing[0] : null;
+          const token = normalizeTokenAddress(firstPricing?.paymentToken);
+          if (!token || nextTokenMeta[token]) continue;
+
+          if (token === ethers.ZeroAddress) {
+            nextTokenMeta[token] = { label: "Native", decimals: 18 };
+            continue;
+          }
+
+          if (ethers.isAddress(token)) {
+            tokensToResolve.add(token);
+          }
+        }
+
+        if (tokensToResolve.size > 0) {
+          const ethereum = (window as Window & { ethereum?: unknown }).ethereum;
+          const rpcUrl = process.env.NEXT_PUBLIC_RPC_URL ?? "";
+          const provider =
+            ethereum
+              ? new ethers.BrowserProvider(ethereum)
+              : rpcUrl
+              ? new ethers.JsonRpcProvider(rpcUrl)
+              : null;
+
+          if (provider) {
+            await Promise.all(
+              Array.from(tokensToResolve).map(async (token) => {
+                try {
+                  const contract = new ethers.Contract(token, ERC20_META_ABI, provider);
+                  const [nameRaw, decimalsRaw] = await Promise.all([contract.name(), contract.decimals()]);
+                  const name = String(nameRaw ?? "").trim();
+                  const decimals = Number(decimalsRaw);
+                  nextTokenMeta[token] = {
+                    label: name || shortAddr(token),
+                    decimals: Number.isFinite(decimals) ? decimals : 18,
+                  };
+                } catch {
+                  nextTokenMeta[token] = { label: shortAddr(token), decimals: 18 };
+                }
+              })
+            );
+          } else {
+            for (const token of tokensToResolve) {
+              nextTokenMeta[token] = { label: shortAddr(token), decimals: 18 };
+            }
+          }
+        }
+
+        tokenMetaCacheRef.current = nextTokenMeta;
 
         const mapped: CatalogItem[] = itemsFromBackend.map((s: BackendService) => {
           const imgFallback =
@@ -132,6 +215,11 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
             : "/images/activity.jpg";
 
           const firstPricing = Array.isArray(s.pricing) && s.pricing.length > 0 ? s.pricing[0] : null;
+          const token = normalizeTokenAddress(firstPricing?.paymentToken);
+          const tokenMeta = nextTokenMeta[token];
+          const tokenLabel =
+            tokenMeta?.label ?? (token === ethers.ZeroAddress ? "Native" : ethers.isAddress(token) ? shortAddr(token) : "—");
+          const formattedAmount = formatAmountPerUnit(firstPricing?.amountPerUnit, tokenMeta?.decimals ?? 18);
 
           return {
             id: String(s._id),
@@ -140,8 +228,8 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
             location: `Provider ${shortAddr(String(s.providerAddress ?? ""))}`,
             subtitle: String(s.description ?? "").slice(0, 30) + (String(s.description ?? "").length > 30 ? "…" : ""),
             image: Array.isArray(s.images) && s.images[0] ? String(s.images[0]) : imgFallback,
-            priceEur: firstPricing ? `${firstPricing.amountPerUnit} / unit` : "—",
-            priceBtc: firstPricing ? `${shortAddr(String(firstPricing.paymentToken))}` : "—",
+            priceEur: firstPricing ? `${formattedAmount} / unit` : "—",
+            priceBtc: firstPricing ? tokenLabel : "—",
           };
         });
 
