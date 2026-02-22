@@ -183,6 +183,7 @@ export default function ClientDashboardShell({
   const [submitSuccess, setSubmitSuccess] = React.useState<string | null>(null);
   const listViewportRef = React.useRef<HTMLDivElement | null>(null);
   const [itemsPerPage, setItemsPerPage] = React.useState(4);
+  const [bookingsGridCols, setBookingsGridCols] = React.useState(1);
 
   const marketplaceAddress = process.env.NEXT_PUBLIC_MARKETPLACE_ADDRESS ?? "";
   const expectedChainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID ?? "0");
@@ -246,13 +247,16 @@ export default function ClientDashboardShell({
       const width = window.innerWidth;
       if (width >= 1280) {
         setItemsPerPage(4); // 2 columns x 2 rows on xl
+        setBookingsGridCols(2);
         return;
       }
       if (width >= 768) {
         setItemsPerPage(3);
+        setBookingsGridCols(1);
         return;
       }
       setItemsPerPage(2);
+      setBookingsGridCols(1);
     }
 
     recalculateItemsPerPage();
@@ -908,6 +912,10 @@ export default function ClientDashboardShell({
                         {visibleBookings.map((booking, index) => {
                           const offchainRef = String(booking.offchainRef ?? "");
                           const currentDraft = statusDraft[offchainRef] ?? String(booking.status ?? "PENDING").toUpperCase();
+                          const lastRowStart =
+                            Math.floor((Math.max(visibleBookings.length, 1) - 1) / Math.max(bookingsGridCols, 1)) *
+                            Math.max(bookingsGridCols, 1);
+                          const statusMenuOpensUp = index >= lastRowStart;
                           return (
                             <article data-page-card key={booking._id ?? offchainRef ?? `booking-${index}`} className="rx-card p-5">
                               <div className="flex items-start justify-between gap-3">
@@ -967,7 +975,9 @@ export default function ClientDashboardShell({
                                   {openStatusMenuKey === offchainRef && (
                                     <div
                                       role="menu"
-                                      className="absolute left-0 z-50 mt-2 w-52 overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/92 p-1 shadow-[var(--shadow)] backdrop-blur-xl"
+                                      className={`absolute left-0 z-50 w-52 overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/92 p-1 shadow-[var(--shadow)] backdrop-blur-xl ${
+                                        statusMenuOpensUp ? "bottom-full mb-2" : "top-full mt-2"
+                                      }`}
                                     >
                                       {STATUS_OPTIONS.map((status) => (
                                         <button
