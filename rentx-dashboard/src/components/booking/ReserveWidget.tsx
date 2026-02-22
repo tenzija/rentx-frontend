@@ -414,6 +414,8 @@ export default function ReserveWidget({ service }: { service: Service }) {
         if (end <= start) throw new Error("End date must be after start date");
       }
 
+      const safeUnits = Math.max(1, Math.floor(Number(units) || 1));
+
       setLoading(true);
 
       const provider = new ethers.BrowserProvider((window as any).ethereum);
@@ -432,15 +434,13 @@ export default function ReserveWidget({ service }: { service: Service }) {
           payer,
           recipient: payer,
           paymentToken,
-          items: [
-            {
+          items: Array.from({ length: safeUnits }, () => ({
               serviceId: service._id,
-              units,
+              units: 1,
               start,
               end,
               transferable: true,
-            },
-          ],
+            })),
         }),
       });
 
