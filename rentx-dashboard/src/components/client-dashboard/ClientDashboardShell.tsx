@@ -9,6 +9,7 @@ import {
   ArrowLeft,
   BriefcaseBusiness,
   CalendarDays,
+  ChevronDown,
   CircleDollarSign,
   ListChecks,
   Moon,
@@ -334,6 +335,9 @@ export default function ClientDashboardShell({
     setStatusBusy((prev) => ({ ...prev, [offchainRef]: true }));
     setBookingsError(null);
     try {
+      // Ensure access cookie is refreshed before hitting protected PATCH endpoint.
+      await fetch("/api/auth/me", { cache: "no-store", credentials: "same-origin" });
+
       const body: { status: string; tokenId?: number } = { status: nextStatus };
       if (typeof booking.tokenId === "number" && booking.tokenId > 0) {
         body.tokenId = booking.tokenId;
@@ -342,6 +346,7 @@ export default function ClientDashboardShell({
       const res = await fetch(`/api/quotes/offchain/${offchainRef}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify(body),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -922,23 +927,29 @@ export default function ClientDashboardShell({
                               </div>
 
                               <div className="mt-4 flex flex-wrap items-center gap-2">
-                                <select
-                                  className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 text-sm outline-none focus:shadow-[var(--ring)]"
-                                  value={currentDraft}
-                                  onChange={(event) =>
-                                    setStatusDraft((prev) => ({
-                                      ...prev,
-                                      [offchainRef]: event.target.value.toUpperCase(),
-                                    }))
-                                  }
-                                  disabled={!offchainRef}
-                                >
-                                  {STATUS_OPTIONS.map((status) => (
-                                    <option key={`status-${offchainRef}-${status}`} value={status}>
-                                      {status}
-                                    </option>
-                                  ))}
-                                </select>
+                                <div className="relative">
+                                  <select
+                                    className="min-w-[170px] appearance-none rounded-full border border-[color:var(--border)] bg-[color:var(--surface)]/65 px-3 py-2 pr-9 text-left text-sm font-semibold font-body leading-none tracking-tight outline-none transition focus:shadow-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60"
+                                    value={currentDraft}
+                                    onChange={(event) =>
+                                      setStatusDraft((prev) => ({
+                                        ...prev,
+                                        [offchainRef]: event.target.value.toUpperCase(),
+                                      }))
+                                    }
+                                    disabled={!offchainRef}
+                                  >
+                                    {STATUS_OPTIONS.map((status) => (
+                                      <option key={`status-${offchainRef}-${status}`} value={status}>
+                                        {status}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <ChevronDown
+                                    size={15}
+                                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 opacity-70"
+                                  />
+                                </div>
                                 <button
                                   type="button"
                                   className="rx-btn rx-btn-primary px-4 py-2 text-sm"
