@@ -163,6 +163,7 @@ export default function ClientDashboardShell({
   const [bookingsError, setBookingsError] = React.useState<string | null>(null);
   const [statusDraft, setStatusDraft] = React.useState<Record<string, string>>({});
   const [statusBusy, setStatusBusy] = React.useState<Record<string, boolean>>({});
+  const [openStatusMenuKey, setOpenStatusMenuKey] = React.useState<string | null>(null);
 
   const [withdrawLoading, setWithdrawLoading] = React.useState(false);
   const [withdrawError, setWithdrawError] = React.useState<string | null>(null);
@@ -187,6 +188,25 @@ export default function ClientDashboardShell({
   const expectedChainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID ?? "0");
 
   React.useEffect(() => setMounted(true), []);
+
+  React.useEffect(() => {
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("[data-status-menu-root='true']")) return;
+      setOpenStatusMenuKey(null);
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpenStatusMenuKey(null);
+    }
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
   React.useEffect(() => {
     if (walletAddress) {
@@ -927,28 +947,49 @@ export default function ClientDashboardShell({
                               </div>
 
                               <div className="mt-4 flex flex-wrap items-center gap-2">
-                                <div className="relative">
-                                  <select
-                                    className="min-w-[170px] appearance-none rounded-full border border-[color:var(--border)] bg-[color:var(--surface)]/65 px-3 py-2 pr-9 text-left text-sm font-semibold font-body leading-none tracking-tight outline-none transition focus:shadow-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60"
-                                    value={currentDraft}
-                                    onChange={(event) =>
-                                      setStatusDraft((prev) => ({
-                                        ...prev,
-                                        [offchainRef]: event.target.value.toUpperCase(),
-                                      }))
+                                <div className="relative" data-status-menu-root="true">
+                                  <button
+                                    type="button"
+                                    className="rx-btn rx-btn-ghost max-w-[240px] px-3 py-2 sm:px-4 disabled:cursor-not-allowed disabled:opacity-60"
+                                    onClick={() =>
+                                      setOpenStatusMenuKey((prev) => (prev === offchainRef ? null : offchainRef))
                                     }
                                     disabled={!offchainRef}
+                                    aria-haspopup="menu"
+                                    aria-expanded={openStatusMenuKey === offchainRef}
                                   >
-                                    {STATUS_OPTIONS.map((status) => (
-                                      <option key={`status-${offchainRef}-${status}`} value={status}>
-                                        {status}
-                                      </option>
-                                    ))}
-                                  </select>
-                                  <ChevronDown
-                                    size={15}
-                                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 opacity-70"
-                                  />
+                                    <span className="truncate py-0.5">{currentDraft}</span>
+                                    <ChevronDown
+                                      size={16}
+                                      className={`transition-transform duration-200 ${
+                                        openStatusMenuKey === offchainRef ? "rotate-180" : ""
+                                      }`}
+                                    />
+                                  </button>
+
+                                  {openStatusMenuKey === offchainRef && (
+                                    <div
+                                      role="menu"
+                                      className="absolute left-0 z-50 mt-2 w-52 overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/92 p-1 shadow-[var(--shadow)] backdrop-blur-xl"
+                                    >
+                                      {STATUS_OPTIONS.map((status) => (
+                                        <button
+                                          key={`status-${offchainRef}-${status}`}
+                                          type="button"
+                                          role="menuitem"
+                                          onClick={() => {
+                                            setStatusDraft((prev) => ({ ...prev, [offchainRef]: status }));
+                                            setOpenStatusMenuKey(null);
+                                          }}
+                                          className={`flex w-full items-center rounded-xl px-3 py-2 text-left text-sm transition hover:bg-[color:var(--bg)]/55 ${
+                                            currentDraft === status ? "font-semibold" : ""
+                                          }`}
+                                        >
+                                          {status}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  )}
                                 </div>
                                 <button
                                   type="button"
