@@ -355,9 +355,6 @@ export default function ClientDashboardShell({
     setStatusBusy((prev) => ({ ...prev, [offchainRef]: true }));
     setBookingsError(null);
     try {
-      // Ensure access cookie is refreshed before hitting protected PATCH endpoint.
-      await fetch("/api/auth/me", { cache: "no-store", credentials: "same-origin" });
-
       const body: { status: string; tokenId?: number } = { status: nextStatus };
       if (typeof booking.tokenId === "number" && booking.tokenId > 0) {
         body.tokenId = booking.tokenId;
