@@ -60,9 +60,19 @@ type TokenBalance = {
   amount: bigint;
 };
 
+type TokenMeta = {
+  label: string;
+  decimals: number;
+};
+
 const MARKETPLACE_READ_ABI = [
   "function pending(address payee,address token) view returns (uint256)",
   "function withdraw(address token)",
+] as const;
+
+const ERC20_META_ABI = [
+  "function name() view returns (string)",
+  "function decimals() view returns (uint8)",
 ] as const;
 
 const TAB_META: Record<
@@ -135,6 +145,25 @@ function formatAmount(token: string, amount: bigint) {
   return ethers.formatUnits(amount, 18);
 }
 
+function normalizeTokenAddress(value?: string | null) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  if (/^0x0+$/i.test(raw)) return ethers.ZeroAddress;
+  if (ethers.isAddress(raw)) return ethers.getAddress(raw);
+  return raw;
+}
+
+function formatAmountPerUnit(amountPerUnit?: string, decimals = 18, isNative = false) {
+  const raw = String(amountPerUnit ?? "").trim();
+  if (!/^\d+$/.test(raw)) return raw || "N/A";
+  try {
+    const formatted = ethers.formatUnits(BigInt(raw), decimals);
+    return isNative ? `${formatted} ETH` : formatted;
+  } catch {
+    return raw;
+  }
+}
+
 export default function ClientDashboardShell({
   activeTab,
   initialAuthed,
@@ -171,6 +200,7 @@ export default function ClientDashboardShell({
   const [withdrawError, setWithdrawError] = React.useState<string | null>(null);
   const [withdrawTxs, setWithdrawTxs] = React.useState<string[]>([]);
   const [pendingByToken, setPendingByToken] = React.useState<TokenBalance[]>([]);
+  const [tokenMetaByAddress, setTokenMetaByAddress] = React.useState<Record<string, TokenMeta>>({});
 
   const [form, setForm] = React.useState<AddServiceForm>({
     serviceType: 0,
@@ -346,6 +376,67 @@ export default function ClientDashboardShell({
       void loadServices();
     }
   }, [activeTab, loadServices]);
+
+  React.useEffect(() => {
+    if (activeTab !== "my-services" || myServices.length === 0) return;
+
+    let cancelled = false;
+
+    async function hydrateTokenMeta() {
+      const tokenSet = new Set<string>();
+      for (const service of myServices) {
+        for (const price of service.pricing ?? []) {
+          const token = normalizeTokenAddress(price.paymentToken);
+          if (!token) continue;
+          tokenSet.add(token);
+        }
+      }
+
+      const nextMeta: Record<string, TokenMeta> = {};
+      for (const token of tokenSet) {
+        if (token === ethers.ZeroAddress) {
+          nextMeta[token] = { label: "Native (ETH)", decimals: 18 };
+        }
+      }
+
+      const ethereum = (window as Window & { ethereum?: unknown }).ethereum;
+      if (!ethereum) {
+        if (!cancelled) {
+          setTokenMetaByAddress((prev) => ({ ...prev, ...nextMeta }));
+        }
+        return;
+      }
+
+      const provider = new ethers.BrowserProvider(ethereum);
+      await Promise.all(
+        Array.from(tokenSet).map(async (token) => {
+          if (token === ethers.ZeroAddress || !ethers.isAddress(token)) return;
+
+          try {
+            const contract = new ethers.Contract(token, ERC20_META_ABI, provider);
+            const [nameRaw, decimalsRaw] = await Promise.all([contract.name(), contract.decimals()]);
+            const name = String(nameRaw ?? "").trim();
+            const decimals = Number(decimalsRaw);
+            nextMeta[token] = {
+              label: name || shortAddr(token),
+              decimals: Number.isFinite(decimals) ? decimals : 18,
+            };
+          } catch {
+            nextMeta[token] = { label: shortAddr(token), decimals: 18 };
+          }
+        })
+      );
+
+      if (!cancelled) {
+        setTokenMetaByAddress((prev) => ({ ...prev, ...nextMeta }));
+      }
+    }
+
+    void hydrateTokenMeta();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, myServices]);
 
   React.useEffect(() => {
     if (activeTab === "booked-services" || activeTab === "withdraw-funds") {
@@ -710,15 +801,35 @@ export default function ClientDashboardShell({
 
                             <div className="mt-4 grid grid-cols-1 gap-2">
                               {(service.pricing ?? []).map((price, rowIndex) => (
-                                <div
-                                  key={`${service._id ?? index}-price-${rowIndex}`}
-                                  className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3 text-xs"
-                                >
-                                  <div className="rx-muted">Token</div>
-                                  <div className="mt-1 font-semibold break-all">{price.paymentToken}</div>
-                                  <div className="rx-muted mt-2">Amount per unit</div>
-                                  <div className="mt-1 font-semibold">{price.amountPerUnit}</div>
-                                </div>
+                                (() => {
+                                  const normalizedToken = normalizeTokenAddress(price.paymentToken);
+                                  const tokenMeta = tokenMetaByAddress[normalizedToken];
+                                  const isNative = normalizedToken === ethers.ZeroAddress;
+                                  const tokenLabel =
+                                    tokenMeta?.label ??
+                                    (isNative
+                                      ? "Native (ETH)"
+                                      : ethers.isAddress(normalizedToken)
+                                      ? shortAddr(normalizedToken)
+                                      : normalizedToken || "N/A");
+                                  const formattedAmount = formatAmountPerUnit(
+                                    price.amountPerUnit,
+                                    tokenMeta?.decimals ?? (isNative ? 18 : 18),
+                                    isNative
+                                  );
+
+                                  return (
+                                    <div
+                                      key={`${service._id ?? index}-price-${rowIndex}`}
+                                      className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3 text-xs"
+                                    >
+                                      <div className="rx-muted">Token</div>
+                                      <div className="mt-1 font-semibold break-all">{tokenLabel}</div>
+                                      <div className="rx-muted mt-2">Amount per unit</div>
+                                      <div className="mt-1 font-semibold">{formattedAmount}</div>
+                                    </div>
+                                  );
+                                })()
                               ))}
                             </div>
                           </article>
