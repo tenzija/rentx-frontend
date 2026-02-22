@@ -70,6 +70,10 @@ function topicToAddress(topic: string): string {
   return ethers.getAddress("0x" + topic.slice(-40));
 }
 
+function sleep(ms: number) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
 export default function ReserveWidget({ service }: { service: Service }) {
   const marketplaceAddress = process.env.NEXT_PUBLIC_MARKETPLACE_ADDRESS ?? "";
   const expectedChainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID ?? "0");
@@ -527,28 +531,64 @@ export default function ReserveWidget({ service }: { service: Service }) {
       if (minted.length > 0) {
         setMintedTokenIds(minted);
 
-        const syncResults = await Promise.allSettled(
-          itemStructs.map(async (item: any, idx: any) => {
-            const tokenId = minted[idx];
-            if (!tokenId) return;
+        const syncFailures: string[] = [];
 
-            const syncRes = await fetch(`/api/quotes/offchain/${item.offchainRef}`, {
-              method: "PATCH",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({
-                tokenId: Number(tokenId),
-                status: "CONFIRMED",
-              }),
-            });
+        // Sync sequentially to avoid backend nonce collisions when PATCH triggers tx writes.
+        for (let idx = 0; idx < itemStructs.length; idx += 1) {
+          const item = itemStructs[idx];
+          const tokenId = minted[idx];
+          if (!tokenId) continue;
 
-            if (!syncRes.ok) {
+          const maxAttempts = 3;
+          let synced = false;
+          let failedForItem = false;
+
+          for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+            try {
+              const syncRes = await fetch(`/api/quotes/offchain/${item.offchainRef}`, {
+                method: "PATCH",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({
+                  tokenId: Number(tokenId),
+                  status: "CONFIRMED",
+                }),
+              });
+
+              if (syncRes.ok) {
+                synced = true;
+                break;
+              }
+
               const syncErr = await syncRes.json().catch(() => ({} as any));
-              throw new Error(syncErr?.error ?? "Failed to sync booking status/tokenId");
-            }
-          })
-        );
+              const message = String(syncErr?.error ?? "Failed to sync booking status/tokenId");
+              const retryable =
+                syncRes.status >= 500 &&
+                /(replacement|underpriced|nonce|fee too low)/i.test(message);
 
-        const syncFailures = syncResults.filter((r) => r.status === "rejected") as PromiseRejectedResult[];
+              if (!retryable || attempt === maxAttempts) {
+                throw new Error(message);
+              }
+
+              await sleep(450 * attempt);
+            } catch (error: any) {
+              const message = String(error?.message ?? "Failed to sync booking status/tokenId");
+              const retryable = /(replacement|underpriced|nonce|fee too low|network|timeout)/i.test(message);
+
+              if (!retryable || attempt === maxAttempts) {
+                syncFailures.push(message);
+                failedForItem = true;
+                break;
+              }
+
+              await sleep(450 * attempt);
+            }
+          }
+
+          if (!synced && !failedForItem) {
+            syncFailures.push("Failed to sync booking status/tokenId");
+          }
+        }
+
         if (syncFailures.length > 0) {
           setErr(
             `Reservation minted, but ${syncFailures.length} booking record(s) failed to sync tokenId/status.`
