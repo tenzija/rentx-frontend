@@ -7,6 +7,7 @@ import { useTheme } from "next-themes";
 import {
   ArrowLeft,
   CalendarClock,
+  Check,
   CheckCircle2,
   Clock3,
   Copy,
@@ -118,6 +119,7 @@ export default function ProfileShell({
   const [nftsLoading, setNftsLoading] = React.useState(false);
   const [nftsError, setNftsError] = React.useState<string | null>(null);
   const [nftMetadata, setNftMetadata] = React.useState<Record<string, NftMetadata>>({});
+  const [copySuccess, setCopySuccess] = React.useState(false);
   const listViewportRef = React.useRef<HTMLDivElement | null>(null);
   const [itemsPerPage, setItemsPerPage] = React.useState(1);
 
@@ -284,6 +286,17 @@ export default function ProfileShell({
 
   const tabInfo = TAB_META[activeTab];
 
+  async function copyWalletAddress() {
+    if (!walletAddress) return;
+    try {
+      await navigator.clipboard.writeText(walletAddress);
+      setCopySuccess(true);
+      window.setTimeout(() => setCopySuccess(false), 1400);
+    } catch {
+      setCopySuccess(false);
+    }
+  }
+
   if (!effectiveAuthed) {
     return (
       <div className="min-h-screen bg-[color:var(--bg)] grid place-items-center px-6">
@@ -414,11 +427,13 @@ export default function ProfileShell({
                     {walletAddress && (
                       <button
                         type="button"
-                        className="rx-btn rx-btn-ghost mt-3 px-3 py-2 text-xs"
-                        onClick={() => navigator.clipboard.writeText(walletAddress)}
+                        className={`rx-btn mt-3 px-3 py-2 text-xs transition-all duration-250 ${
+                          copySuccess ? "rx-btn-primary animate-pulse" : "rx-btn-ghost"
+                        }`}
+                        onClick={() => void copyWalletAddress()}
                       >
-                        <Copy size={14} />
-                        Copy address
+                        {copySuccess ? <Check size={14} /> : <Copy size={14} />}
+                        {copySuccess ? "Copied" : "Copy address"}
                       </button>
                     )}
                   </div>
