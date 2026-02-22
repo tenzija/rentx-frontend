@@ -7,6 +7,7 @@ import { useTheme } from "next-themes";
 import { ethers } from "ethers";
 import {
   ArrowLeft,
+  Check,
   BriefcaseBusiness,
   CalendarDays,
   ChevronDown,
@@ -164,6 +165,7 @@ export default function ClientDashboardShell({
   const [statusDraft, setStatusDraft] = React.useState<Record<string, string>>({});
   const [statusBusy, setStatusBusy] = React.useState<Record<string, boolean>>({});
   const [openStatusMenuKey, setOpenStatusMenuKey] = React.useState<string | null>(null);
+  const [openServiceTypeMenu, setOpenServiceTypeMenu] = React.useState(false);
 
   const [withdrawLoading, setWithdrawLoading] = React.useState(false);
   const [withdrawError, setWithdrawError] = React.useState<string | null>(null);
@@ -194,11 +196,16 @@ export default function ClientDashboardShell({
     function onPointerDown(event: PointerEvent) {
       const target = event.target as HTMLElement | null;
       if (target?.closest("[data-status-menu-root='true']")) return;
+      if (target?.closest("[data-service-type-menu-root='true']")) return;
       setOpenStatusMenuKey(null);
+      setOpenServiceTypeMenu(false);
     }
 
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpenStatusMenuKey(null);
+      if (event.key === "Escape") {
+        setOpenStatusMenuKey(null);
+        setOpenServiceTypeMenu(false);
+      }
     }
 
     document.addEventListener("pointerdown", onPointerDown);
@@ -753,26 +760,59 @@ export default function ClientDashboardShell({
             )}
 
             {activeTab === "add-services" && (
-              <section className="max-w-3xl">
+              <section className="w-full">
                 <div className="rx-card p-5">
                   <div className="text-lg font-semibold font-display">Create service</div>
                   <div className="rx-muted mt-2 text-sm">Create a client service entry via `POST /api/services`.</div>
 
                   <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <label className="text-sm">
+                    <div className="text-sm" data-service-type-menu-root="true">
                       <div className="rx-muted text-xs mb-1.5">Service type</div>
-                      <select
-                        className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
-                        value={form.serviceType}
-                        onChange={(event) => setForm((prev) => ({ ...prev, serviceType: Number(event.target.value) }))}
-                      >
-                        <option value={0}>Buy</option>
-                        <option value={1}>Rent (Daily)</option>
-                        <option value={2}>Rent (Monthly)</option>
-                        <option value={3}>Flights</option>
-                        <option value={4}>Activities</option>
-                      </select>
-                    </label>
+                      <div className="relative">
+                        <button
+                          type="button"
+                          className="rx-btn rx-btn-ghost w-full justify-between rounded-xl px-3 py-2.5 text-sm"
+                          onClick={() => setOpenServiceTypeMenu((prev) => !prev)}
+                          aria-haspopup="menu"
+                          aria-expanded={openServiceTypeMenu}
+                        >
+                          <span className="truncate">{serviceTypeLabel(form.serviceType)}</span>
+                          <ChevronDown
+                            size={16}
+                            className={`transition-transform duration-200 ${openServiceTypeMenu ? "rotate-180" : ""}`}
+                          />
+                        </button>
+                        {openServiceTypeMenu && (
+                          <div
+                            role="menu"
+                            className="absolute left-0 z-50 mt-2 w-full overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/92 p-1 shadow-[var(--shadow)] backdrop-blur-xl"
+                          >
+                            {[
+                              { value: 0, label: "Buy" },
+                              { value: 1, label: "Rent (Daily)" },
+                              { value: 2, label: "Rent (Monthly)" },
+                              { value: 3, label: "Flights" },
+                              { value: 4, label: "Activities" },
+                            ].map((option) => (
+                              <button
+                                key={`service-type-${option.value}`}
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setForm((prev) => ({ ...prev, serviceType: option.value }));
+                                  setOpenServiceTypeMenu(false);
+                                }}
+                                className={`flex w-full items-center rounded-xl px-3 py-2 text-left text-sm transition hover:bg-[color:var(--bg)]/55 ${
+                                  form.serviceType === option.value ? "font-semibold" : ""
+                                }`}
+                              >
+                                {option.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
 
                     <label className="text-sm">
                       <div className="rx-muted text-xs mb-1.5">Provider address</div>
@@ -871,14 +911,29 @@ export default function ClientDashboardShell({
                     ))}
                   </div>
 
-                  <label className="mt-4 inline-flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={form.published}
-                      onChange={(event) => setForm((prev) => ({ ...prev, published: event.target.checked }))}
-                    />
-                    Publish immediately
-                  </label>
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={form.published}
+                    onClick={() => setForm((prev) => ({ ...prev, published: !prev.published }))}
+                    className="mt-4 inline-flex items-center gap-2 text-sm"
+                  >
+                    <span
+                      className={`grid h-5 w-5 place-items-center rounded-md border transition ${
+                        form.published
+                          ? "border-transparent text-[#0a0a0b]"
+                          : "border-[color:var(--border)] bg-[color:var(--bg)]/60 text-transparent"
+                      }`}
+                      style={
+                        form.published
+                          ? { background: "linear-gradient(135deg, var(--gold), var(--gold2))" }
+                          : undefined
+                      }
+                    >
+                      <Check size={14} strokeWidth={3} />
+                    </span>
+                    <span>Publish immediately</span>
+                  </button>
 
                   {submitError && <div className="mt-4 text-sm text-rose-500">{submitError}</div>}
                   {submitSuccess && <div className="mt-4 text-sm text-emerald-500">{submitSuccess}</div>}
