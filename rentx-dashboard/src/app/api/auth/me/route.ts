@@ -40,9 +40,8 @@ export async function GET(req: Request) {
       });
     }
   } else {
-    // backend refresh failed => clear session
-    res.cookies.set(SESSION_COOKIE, "", { path: "/", maxAge: 0, secure: cookieSecureFlag() });
-    res.cookies.set(ACCESS_COOKIE, "", { path: "/", maxAge: 0, secure: cookieSecureFlag() });
+    // Do not eagerly clear local auth cookies on a single refresh failure.
+    // This avoids forced logouts from transient backend/RPC/network issues.
   }
 
   return res;
