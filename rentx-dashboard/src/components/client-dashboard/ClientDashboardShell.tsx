@@ -988,7 +988,7 @@ export default function ClientDashboardShell({
             )}
 
             {activeTab === "withdraw-funds" && (
-              <section className="space-y-4 max-w-4xl">
+              <section className="w-full space-y-4">
                 <div className="rx-card p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
