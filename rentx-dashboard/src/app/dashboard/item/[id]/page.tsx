@@ -20,6 +20,11 @@ function findItem(id: string) {
   return null;
 }
 
+function shortAddr(value?: string | null) {
+  if (!value || !value.startsWith("0x") || value.length < 10) return value ?? "N/A";
+  return `${value.slice(0, 6)}...${value.slice(-4)}`;
+}
+
 async function fetchService(id: string) {
   const base = process.env.BACKEND_API_URL ?? "http://localhost:4000";
   const r = await fetch(`${base}/api/services/${id}`, { cache: "no-store" });
@@ -127,9 +132,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
                 {/* Price box: demo if demo, otherwise show token pricing hint */}
                 <div className="rx-card border-white/10 bg-black/25 backdrop-blur-xl p-4 sm:p-5">
-                  <div className="text-xs text-white/70">From</div>
+                  <div className="text-xs text-white/70">{svc ? "Service provider" : "From"}</div>
                   <div className="mt-1 text-sm text-white/75">
-                    {demo?.priceEur ?? "Token-priced"}
+                    {svc ? shortAddr(String(svc.providerAddress ?? "")) : demo?.priceEur}
                   </div>
                   <div className="mt-1 text-lg font-semibold text-[color:var(--gold)]">
                     {demo?.priceBtc ?? "On-chain checkout"}
