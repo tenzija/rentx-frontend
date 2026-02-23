@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE } from "@/lib/auth";
-import { callBackend } from "@/lib/backend-server";
+import {
+  SESSION_COOKIE,
+  USER_PROFILE_COOKIE,
+  sanitizeAuthUserProfile,
+  serializeAuthUserProfileCookie,
+} from "@/lib/auth";
+import { callBackend, cookieSecureFlag } from "@/lib/backend-server";
 
 export const runtime = "nodejs";
 
@@ -25,16 +30,26 @@ export async function POST(req: Request) {
     );
   }
 
-  const res = NextResponse.json({ ok: true, user: data?.user ?? null });
+  const user = sanitizeAuthUserProfile(data?.user);
+  const res = NextResponse.json({ ok: true, user });
 
-  const isProd = process.env.NODE_ENV === "production";
   res.cookies.set(SESSION_COOKIE, "1", {
     httpOnly: true,
     sameSite: "lax",
-    secure: isProd,     // ✅ critical
+    secure: cookieSecureFlag(),
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });
+
+  if (user) {
+    res.cookies.set(USER_PROFILE_COOKIE, serializeAuthUserProfileCookie(user), {
+      httpOnly: false,
+      sameSite: "lax",
+      secure: cookieSecureFlag(),
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+  }
 
   return res;
 }
