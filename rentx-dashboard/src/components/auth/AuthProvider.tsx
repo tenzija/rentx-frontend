@@ -2,7 +2,9 @@
 
 import * as React from "react";
 import {
+  USER_PROFILE_COOKIE,
   type AuthUserProfile,
+  deserializeAuthUserProfileCookie,
   sanitizeAuthUserProfile,
 } from "@/lib/auth";
 
@@ -16,8 +18,23 @@ const USER_CACHE_KEY = "rentx_user_cache";
 
 const AuthCtx = React.createContext<AuthState | null>(null);
 
+function readCookie(name: string) {
+  if (typeof document === "undefined") return null;
+  const key = `${name}=`;
+  for (const part of document.cookie.split(";")) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(key)) {
+      return trimmed.slice(key.length);
+    }
+  }
+  return null;
+}
+
 function readCachedUser(): User {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || typeof document === "undefined") return null;
+
+  const cookieUser = deserializeAuthUserProfileCookie(readCookie(USER_PROFILE_COOKIE));
+  if (cookieUser) return cookieUser;
 
   try {
     const cached = window.localStorage.getItem(USER_CACHE_KEY);
@@ -66,6 +83,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Keep previously known profile if session is still authenticated
       // but /api/auth/me response lacks user payload.
       if (nextAuthed) return prev;
+
+      // Avoid flipping UI to "Account" on transient auth refresh failures.
+      // Prefer cached cookie/localStorage profile if available.
+      const fallbackUser = readCachedUser();
+      if (fallbackUser) return fallbackUser;
 
       writeCachedUser(null);
       return null;
