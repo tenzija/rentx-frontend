@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE, ACCESS_COOKIE } from "@/lib/auth";
+import {
+  SESSION_COOKIE,
+  ACCESS_COOKIE,
+  USER_PROFILE_COOKIE,
+  sanitizeAuthUserProfile,
+  serializeAuthUserProfileCookie,
+} from "@/lib/auth";
 import { callBackend, forwardSetCookies, cookieSecureFlag } from "@/lib/backend-server";
 
 export const runtime = "nodejs";
@@ -12,9 +18,11 @@ export async function GET(req: Request) {
 
   const data = await backendRes.json().catch(() => ({} as any));
 
+  const user = sanitizeAuthUserProfile(data?.user);
+
   const res = NextResponse.json(
     backendRes.ok
-      ? { authed: true, user: data.user ?? null }
+      ? { authed: true, user }
       : { authed: false, user: null },
     { status: 200 }
   );
@@ -37,6 +45,16 @@ export async function GET(req: Request) {
         secure: cookieSecureFlag(),
         path: "/",
         maxAge: 60 * 15,
+      });
+    }
+
+    if (user) {
+      res.cookies.set(USER_PROFILE_COOKIE, serializeAuthUserProfileCookie(user), {
+        httpOnly: false,
+        sameSite: "lax",
+        secure: cookieSecureFlag(),
+        path: "/",
+        maxAge: 60 * 60 * 24 * 7,
       });
     }
   } else {
