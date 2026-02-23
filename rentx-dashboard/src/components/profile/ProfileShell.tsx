@@ -482,7 +482,7 @@ export default function ProfileShell({
                           <article
                             data-page-card
                             key={booking._id ?? booking.offchainRef ?? `booking-${index}`}
-                            className="rx-card p-5"
+                            className="rx-card min-h-[290px] p-5"
                           >
                             <div className="flex items-start justify-between gap-3">
                               <div>
