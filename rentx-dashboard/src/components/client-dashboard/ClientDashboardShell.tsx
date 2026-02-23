@@ -881,8 +881,8 @@ export default function ClientDashboardShell({
             )}
 
             {activeTab === "add-services" && (
-              <section className="w-full">
-                <div className="rx-card p-5">
+              <section className="flex h-full min-h-0 w-full">
+                <div className="rx-card flex h-full min-h-0 w-full flex-col overflow-y-auto p-5">
                   <div className="text-lg font-semibold font-display">Create service</div>
                   <div className="rx-muted mt-2 text-sm">Create a client service entry via `POST /api/services`.</div>
 
