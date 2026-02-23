@@ -312,7 +312,7 @@ export default function ProfileShell({
   }
 
   return (
-    <div className="min-h-screen bg-[color:var(--bg)]">
+    <div className="h-screen overflow-hidden bg-[color:var(--bg)]">
       <div
         className="pointer-events-none fixed inset-0 -z-10"
         style={{
@@ -321,7 +321,7 @@ export default function ProfileShell({
         }}
       />
 
-      <div className="flex min-h-screen w-full flex-col lg:flex-row">
+      <div className="flex h-screen w-full flex-col overflow-hidden lg:flex-row">
         <aside className="w-full shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/60 backdrop-blur-xl lg:h-screen lg:w-[300px] lg:border-b-0 lg:border-r">
           <div className="flex h-full flex-col px-3 py-4">
             <div className="px-2">
@@ -596,9 +596,9 @@ export default function ProfileShell({
                           const tokenId = String(booking.tokenId);
                           const metadata = nftMetadata[tokenId];
                           return (
-                            <article data-page-card key={tokenId} className="rx-card overflow-hidden">
+                            <article data-page-card key={tokenId} className="rx-card overflow-hidden text-sm">
                               <div
-                                className="p-5"
+                                className="p-4"
                                 style={{
                                   background:
                                     "linear-gradient(130deg, color-mix(in srgb, var(--gold) 20%, transparent), color-mix(in srgb, var(--gold2) 20%, transparent) 45%, transparent 100%)",
@@ -607,12 +607,12 @@ export default function ProfileShell({
                                 <div className="flex items-start justify-between gap-3">
                                   <div>
                                     <div className="text-xs uppercase tracking-[0.16em] rx-muted">RentX NFT</div>
-                                    <div className="mt-1 text-xl font-semibold font-display">#{tokenId}</div>
+                                    <div className="mt-1 text-lg font-semibold font-display">#{tokenId}</div>
                                   </div>
                                   <span className={`rx-pill ${statusClass(booking.status)}`}>{booking.status ?? "UNKNOWN"}</span>
                                 </div>
 
-                                <div className="mt-4 flex flex-wrap gap-2">
+                                <div className="mt-3 flex flex-wrap gap-2">
                                   <span className="rx-pill">
                                     <CalendarClock size={14} />
                                     {formatEpoch(booking.start)} - {formatEpoch(booking.end)}
@@ -624,12 +624,12 @@ export default function ProfileShell({
                                 </div>
                               </div>
 
-                              <div className="p-5">
+                              <div className="p-4">
                                 <div className="text-sm font-semibold">{metadata?.name ?? `RentX Booking #${tokenId}`}</div>
                                 <div className="rx-muted mt-1 text-sm">{metadata?.description ?? "Booking receipt NFT metadata."}</div>
 
-                                <div className="mt-4 flex flex-wrap gap-2">
-                                  {(metadata?.attributes ?? []).slice(0, 5).map((attr, index) => (
+                                <div className="mt-3 flex flex-wrap gap-2">
+                                  {(metadata?.attributes ?? []).slice(0, 4).map((attr, index) => (
                                     <span key={`${attr.trait_type ?? "attr"}-${index}`} className="rx-pill">
                                       {attr.trait_type}: {String(attr.value ?? "N/A")}
                                     </span>
