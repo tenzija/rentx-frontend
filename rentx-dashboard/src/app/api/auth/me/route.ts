@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import {
   SESSION_COOKIE,
   ACCESS_COOKIE,
   USER_PROFILE_COOKIE,
+  deserializeAuthUserProfileCookie,
   sanitizeAuthUserProfile,
   serializeAuthUserProfileCookie,
 } from "@/lib/auth";
@@ -18,7 +20,9 @@ export async function GET(req: Request) {
 
   const data = await backendRes.json().catch(() => ({} as any));
 
-  const user = sanitizeAuthUserProfile(data?.user);
+  const cookieStore = await cookies();
+  const cachedUser = deserializeAuthUserProfileCookie(cookieStore.get(USER_PROFILE_COOKIE)?.value ?? null);
+  const user = sanitizeAuthUserProfile(data?.user) ?? cachedUser;
 
   const res = NextResponse.json(
     backendRes.ok
