@@ -894,7 +894,7 @@ export default function ClientDashboardShell({
                           <div className="relative">
                             <button
                               type="button"
-                              className="rx-btn rx-btn-ghost w-full justify-between rounded-xl px-3 py-2.5 text-sm"
+                              className="rx-btn rx-btn-ghost h-[42px] w-full justify-between rounded-xl px-3 py-2.5 text-sm"
                               onClick={() => setOpenServiceTypeMenu((prev) => !prev)}
                               aria-haspopup="menu"
                               aria-expanded={openServiceTypeMenu}
