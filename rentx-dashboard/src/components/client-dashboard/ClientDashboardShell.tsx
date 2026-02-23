@@ -799,7 +799,7 @@ export default function ClientDashboardShell({
                     <div ref={listViewportRef} className="min-h-0 flex-1 overflow-hidden">
                       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                         {visibleMyServices.map((service, index) => (
-                          <article data-page-card key={service._id ?? `service-${index}`} className="rx-card p-5">
+                          <article data-page-card key={service._id ?? `service-${index}`} className="rx-card min-h-[290px] p-5">
                             <div className="flex items-start justify-between gap-3">
                               <div>
                                 <div className="text-sm rx-muted">Service</div>
