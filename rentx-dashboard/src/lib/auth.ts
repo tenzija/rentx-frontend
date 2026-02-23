@@ -33,15 +33,26 @@ export function sanitizeAuthUserProfile(value: unknown): AuthUserProfile | null 
 }
 
 export function serializeAuthUserProfileCookie(user: AuthUserProfile): string {
-  return encodeURIComponent(JSON.stringify(user));
+  // Let the framework handle cookie encoding.
+  return JSON.stringify(user);
 }
 
 export function deserializeAuthUserProfileCookie(value?: string | null): AuthUserProfile | null {
   if (!value) return null;
+  const candidates = [value];
   try {
-    const parsed = JSON.parse(decodeURIComponent(value));
-    return sanitizeAuthUserProfile(parsed);
-  } catch {
-    return null;
+    candidates.push(decodeURIComponent(value));
+  } catch {}
+  try {
+    candidates.push(decodeURIComponent(decodeURIComponent(value)));
+  } catch {}
+
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(candidate);
+      const user = sanitizeAuthUserProfile(parsed);
+      if (user) return user;
+    } catch {}
   }
+  return null;
 }
