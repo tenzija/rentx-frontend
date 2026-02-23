@@ -153,6 +153,15 @@ function normalizeTokenAddress(value?: string | null) {
   return raw;
 }
 
+function getInjectedEip1193Provider(): ethers.Eip1193Provider | null {
+  const ethereum = (window as Window & { ethereum?: unknown }).ethereum;
+  if (!ethereum || typeof ethereum !== "object") return null;
+  if (!("request" in ethereum) || typeof (ethereum as { request?: unknown }).request !== "function") {
+    return null;
+  }
+  return ethereum as ethers.Eip1193Provider;
+}
+
 function formatAmountPerUnit(amountPerUnit?: string, decimals = 18, isNative = false) {
   const raw = String(amountPerUnit ?? "").trim();
   if (!/^\d+$/.test(raw)) return raw || "N/A";
@@ -399,7 +408,7 @@ export default function ClientDashboardShell({
         }
       }
 
-      const ethereum = (window as Window & { ethereum?: unknown }).ethereum;
+      const ethereum = getInjectedEip1193Provider();
       if (!ethereum) {
         if (!cancelled) {
           setTokenMetaByAddress((prev) => ({ ...prev, ...nextMeta }));
@@ -553,11 +562,12 @@ export default function ClientDashboardShell({
   }
 
   const getConnectedSigner = React.useCallback(async () => {
-    if (!(window as Window & { ethereum?: unknown }).ethereum) {
+    const ethereum = getInjectedEip1193Provider();
+    if (!ethereum) {
       throw new Error("No wallet found. Install an EIP-1193 wallet.");
     }
 
-    const browser = new ethers.BrowserProvider((window as Window & { ethereum: unknown }).ethereum);
+    const browser = new ethers.BrowserProvider(ethereum);
     await browser.send("eth_requestAccounts", []);
     const signer = await browser.getSigner();
     const signerAddress = await signer.getAddress();
