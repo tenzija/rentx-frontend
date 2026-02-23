@@ -237,7 +237,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
             location: `Provider ${shortAddr(String(s.providerAddress ?? ""))}`,
             subtitle: String(s.description ?? "").slice(0, 30) + (String(s.description ?? "").length > 30 ? "…" : ""),
             image: Array.isArray(s.images) && s.images[0] ? String(s.images[0]) : imgFallback,
-            priceEur: firstPricing ? `${formattedAmount} tokens` : "—",
+            priceEur: firstPricing ? `${formattedAmount} units` : "—",
             priceBtc: firstPricing ? tokenLabel : "—",
           };
         });
