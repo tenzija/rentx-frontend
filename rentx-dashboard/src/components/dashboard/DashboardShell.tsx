@@ -77,6 +77,15 @@ function normalizeTokenAddress(value?: string | null) {
   return raw;
 }
 
+function getInjectedEip1193Provider(): ethers.Eip1193Provider | null {
+  const ethereum = (window as Window & { ethereum?: unknown }).ethereum;
+  if (!ethereum || typeof ethereum !== "object") return null;
+  if (!("request" in ethereum) || typeof (ethereum as { request?: unknown }).request !== "function") {
+    return null;
+  }
+  return ethereum as ethers.Eip1193Provider;
+}
+
 function formatAmountPerUnit(rawAmount?: string, decimals = 18) {
   const raw = String(rawAmount ?? "").trim();
   if (!/^\d+$/.test(raw)) return raw || "—";
@@ -171,7 +180,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
         }
 
         if (tokensToResolve.size > 0) {
-          const ethereum = (window as Window & { ethereum?: unknown }).ethereum;
+          const ethereum = getInjectedEip1193Provider();
           const rpcUrl = process.env.NEXT_PUBLIC_RPC_URL ?? "";
           const provider =
             ethereum
