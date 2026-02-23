@@ -886,186 +886,192 @@ export default function ClientDashboardShell({
                   <div className="text-lg font-semibold font-display">Create service</div>
                   <div className="rx-muted mt-2 text-sm">Create a client service entry via `POST /api/services`.</div>
 
-                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="text-sm" data-service-type-menu-root="true">
-                      <div className="rx-muted text-xs mb-1.5">Service type</div>
-                      <div className="relative">
-                        <button
-                          type="button"
-                          className="rx-btn rx-btn-ghost w-full justify-between rounded-xl px-3 py-2.5 text-sm"
-                          onClick={() => setOpenServiceTypeMenu((prev) => !prev)}
-                          aria-haspopup="menu"
-                          aria-expanded={openServiceTypeMenu}
-                        >
-                          <span className="truncate">{serviceTypeLabel(form.serviceType)}</span>
-                          <ChevronDown
-                            size={16}
-                            className={`transition-transform duration-200 ${openServiceTypeMenu ? "rotate-180" : ""}`}
-                          />
-                        </button>
-                        {openServiceTypeMenu && (
-                          <div
-                            role="menu"
-                            className="absolute left-0 z-50 mt-2 w-full overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/92 p-1 shadow-[var(--shadow)] backdrop-blur-xl"
-                          >
-                            {[
-                              { value: 0, label: "Buy" },
-                              { value: 1, label: "Rent (Daily)" },
-                              { value: 2, label: "Rent (Monthly)" },
-                              { value: 3, label: "Flights" },
-                              { value: 4, label: "Activities" },
-                            ].map((option) => (
-                              <button
-                                key={`service-type-${option.value}`}
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setForm((prev) => ({ ...prev, serviceType: option.value }));
-                                  setOpenServiceTypeMenu(false);
-                                }}
-                                className={`flex w-full items-center rounded-xl px-3 py-2 text-left text-sm transition hover:bg-[color:var(--bg)]/55 ${
-                                  form.serviceType === option.value ? "font-semibold" : ""
-                                }`}
+                  <div className="mt-4 grid min-h-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="text-sm" data-service-type-menu-root="true">
+                          <div className="rx-muted text-xs mb-1.5">Service type</div>
+                          <div className="relative">
+                            <button
+                              type="button"
+                              className="rx-btn rx-btn-ghost w-full justify-between rounded-xl px-3 py-2.5 text-sm"
+                              onClick={() => setOpenServiceTypeMenu((prev) => !prev)}
+                              aria-haspopup="menu"
+                              aria-expanded={openServiceTypeMenu}
+                            >
+                              <span className="truncate">{serviceTypeLabel(form.serviceType)}</span>
+                              <ChevronDown
+                                size={16}
+                                className={`transition-transform duration-200 ${openServiceTypeMenu ? "rotate-180" : ""}`}
+                              />
+                            </button>
+                            {openServiceTypeMenu && (
+                              <div
+                                role="menu"
+                                className="absolute left-0 z-50 mt-2 w-full overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/92 p-1 shadow-[var(--shadow)] backdrop-blur-xl"
                               >
-                                {option.label}
-                              </button>
-                            ))}
+                                {[
+                                  { value: 0, label: "Buy" },
+                                  { value: 1, label: "Rent (Daily)" },
+                                  { value: 2, label: "Rent (Monthly)" },
+                                  { value: 3, label: "Flights" },
+                                  { value: 4, label: "Activities" },
+                                ].map((option) => (
+                                  <button
+                                    key={`service-type-${option.value}`}
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                      setForm((prev) => ({ ...prev, serviceType: option.value }));
+                                      setOpenServiceTypeMenu(false);
+                                    }}
+                                    className={`flex w-full items-center rounded-xl px-3 py-2 text-left text-sm transition hover:bg-[color:var(--bg)]/55 ${
+                                      form.serviceType === option.value ? "font-semibold" : ""
+                                    }`}
+                                  >
+                                    {option.label}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
                           </div>
-                        )}
+                        </div>
+
+                        <label className="text-sm">
+                          <div className="rx-muted text-xs mb-1.5">Provider address</div>
+                          <input
+                            className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
+                            value={form.providerAddress}
+                            onChange={(event) => setForm((prev) => ({ ...prev, providerAddress: event.target.value.trim() }))}
+                            placeholder="0x..."
+                          />
+                        </label>
                       </div>
+
+                      <label className="text-sm block">
+                        <div className="rx-muted text-xs mb-1.5">Title</div>
+                        <input
+                          className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
+                          value={form.title}
+                          onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
+                          placeholder="Service title"
+                        />
+                      </label>
+
+                      <label className="text-sm block">
+                        <div className="rx-muted text-xs mb-1.5">Description</div>
+                        <textarea
+                          className="min-h-36 w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
+                          value={form.description}
+                          onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
+                          placeholder="Minimum 10 characters"
+                        />
+                      </label>
                     </div>
 
-                    <label className="text-sm">
-                      <div className="rx-muted text-xs mb-1.5">Provider address</div>
-                      <input
-                        className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
-                        value={form.providerAddress}
-                        onChange={(event) => setForm((prev) => ({ ...prev, providerAddress: event.target.value.trim() }))}
-                        placeholder="0x..."
-                      />
-                    </label>
-                  </div>
-
-                  <div className="mt-4 space-y-4">
-                    <label className="text-sm block">
-                      <div className="rx-muted text-xs mb-1.5">Title</div>
-                      <input
-                        className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
-                        value={form.title}
-                        onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
-                        placeholder="Service title"
-                      />
-                    </label>
-
-                    <label className="text-sm block">
-                      <div className="rx-muted text-xs mb-1.5">Description</div>
-                      <textarea
-                        className="min-h-28 w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
-                        value={form.description}
-                        onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
-                        placeholder="Minimum 10 characters"
-                      />
-                    </label>
-                  </div>
-
-                  <div className="mt-5 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="text-sm font-semibold">Pricing rows</div>
-                      <button
-                        type="button"
-                        className="rx-btn rx-btn-ghost px-3 py-2 text-xs"
-                        onClick={() =>
-                          setForm((prev) => ({
-                            ...prev,
-                            pricing: [...prev.pricing, { paymentToken: "", amountPerUnit: "" }],
-                          }))
-                        }
-                      >
-                        Add row
-                      </button>
-                    </div>
-
-                    {form.pricing.map((row, index) => (
-                      <div key={`pricing-row-${index}`} className="grid grid-cols-1 gap-3 rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3 sm:grid-cols-[1fr_180px_auto]">
-                        <input
-                          className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 text-sm outline-none focus:shadow-[var(--ring)]"
-                          placeholder="Payment token address (0x...)"
-                          value={row.paymentToken}
-                          onChange={(event) =>
-                            setForm((prev) => ({
-                              ...prev,
-                              pricing: prev.pricing.map((entry, i) =>
-                                i === index ? { ...entry, paymentToken: event.target.value.trim() } : entry
-                              ),
-                            }))
-                          }
-                        />
-                        <input
-                          className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 text-sm outline-none focus:shadow-[var(--ring)]"
-                          placeholder="Amount per unit"
-                          value={row.amountPerUnit}
-                          onChange={(event) =>
-                            setForm((prev) => ({
-                              ...prev,
-                              pricing: prev.pricing.map((entry, i) =>
-                                i === index
-                                  ? { ...entry, amountPerUnit: event.target.value.replace(/[^\d]/g, "") }
-                                  : entry
-                              ),
-                            }))
-                          }
-                        />
+                    <div className="flex min-h-0 flex-col rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/35 p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="text-sm font-semibold">Pricing rows</div>
                         <button
                           type="button"
                           className="rx-btn rx-btn-ghost px-3 py-2 text-xs"
-                          disabled={form.pricing.length <= 1}
                           onClick={() =>
                             setForm((prev) => ({
                               ...prev,
-                              pricing: prev.pricing.filter((_, i) => i !== index),
+                              pricing: [...prev.pricing, { paymentToken: "", amountPerUnit: "" }],
                             }))
                           }
                         >
-                          Remove
+                          Add row
                         </button>
                       </div>
-                    ))}
-                  </div>
 
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={form.published}
-                    onClick={() => setForm((prev) => ({ ...prev, published: !prev.published }))}
-                    className="mt-4 inline-flex items-center gap-2 text-sm"
-                  >
-                    <span
-                      className={`grid h-5 w-5 place-items-center rounded-md border transition ${
-                        form.published
-                          ? "border-transparent text-[#0a0a0b]"
-                          : "border-[color:var(--border)] bg-[color:var(--bg)]/60 text-transparent"
-                      }`}
-                      style={
-                        form.published
-                          ? { background: "linear-gradient(135deg, var(--gold), var(--gold2))" }
-                          : undefined
-                      }
-                    >
-                      <Check size={14} strokeWidth={3} />
-                    </span>
-                    <span>Publish immediately</span>
-                  </button>
+                      <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+                        {form.pricing.map((row, index) => (
+                          <div key={`pricing-row-${index}`} className="grid grid-cols-1 gap-3 rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                            <input
+                              className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 text-sm outline-none focus:shadow-[var(--ring)]"
+                              placeholder="Payment token address (0x...)"
+                              value={row.paymentToken}
+                              onChange={(event) =>
+                                setForm((prev) => ({
+                                  ...prev,
+                                  pricing: prev.pricing.map((entry, i) =>
+                                    i === index ? { ...entry, paymentToken: event.target.value.trim() } : entry
+                                  ),
+                                }))
+                              }
+                            />
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
+                              <input
+                                className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 text-sm outline-none focus:shadow-[var(--ring)]"
+                                placeholder="Amount per unit"
+                                value={row.amountPerUnit}
+                                onChange={(event) =>
+                                  setForm((prev) => ({
+                                    ...prev,
+                                    pricing: prev.pricing.map((entry, i) =>
+                                      i === index
+                                        ? { ...entry, amountPerUnit: event.target.value.replace(/[^\d]/g, "") }
+                                        : entry
+                                    ),
+                                  }))
+                                }
+                              />
+                              <button
+                                type="button"
+                                className="rx-btn rx-btn-ghost px-3 py-2 text-xs"
+                                disabled={form.pricing.length <= 1}
+                                onClick={() =>
+                                  setForm((prev) => ({
+                                    ...prev,
+                                    pricing: prev.pricing.filter((_, i) => i !== index),
+                                  }))
+                                }
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
 
-                  {submitError && <div className="mt-4 text-sm text-rose-500">{submitError}</div>}
-                  {submitSuccess && <div className="mt-4 text-sm text-emerald-500">{submitSuccess}</div>}
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={form.published}
+                        onClick={() => setForm((prev) => ({ ...prev, published: !prev.published }))}
+                        className="mt-4 inline-flex items-center gap-2 text-sm"
+                      >
+                        <span
+                          className={`grid h-5 w-5 place-items-center rounded-md border transition ${
+                            form.published
+                              ? "border-transparent text-[#0a0a0b]"
+                              : "border-[color:var(--border)] bg-[color:var(--bg)]/60 text-transparent"
+                          }`}
+                          style={
+                            form.published
+                              ? { background: "linear-gradient(135deg, var(--gold), var(--gold2))" }
+                              : undefined
+                          }
+                        >
+                          <Check size={14} strokeWidth={3} />
+                        </span>
+                        <span>Publish immediately</span>
+                      </button>
 
-                  <div className="mt-5 flex items-center gap-2">
-                    <button type="button" className="rx-btn rx-btn-primary" disabled={submitLoading} onClick={submitService}>
-                      {submitLoading ? "Creating..." : "Create service"}
-                    </button>
-                    <button type="button" className="rx-btn rx-btn-ghost" onClick={resetAddServiceForm}>
-                      Reset
-                    </button>
+                      {submitError && <div className="mt-3 text-sm text-rose-500">{submitError}</div>}
+                      {submitSuccess && <div className="mt-3 text-sm text-emerald-500">{submitSuccess}</div>}
+
+                      <div className="mt-4 flex items-center gap-2">
+                        <button type="button" className="rx-btn rx-btn-primary" disabled={submitLoading} onClick={submitService}>
+                          {submitLoading ? "Creating..." : "Create service"}
+                        </button>
+                        <button type="button" className="rx-btn rx-btn-ghost" onClick={resetAddServiceForm}>
+                          Reset
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </section>
