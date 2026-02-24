@@ -18,7 +18,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "RentX — Crypto Real Estate",
+  title: "RealChainX — Crypto Real Estate",
   description:
     "Rent or buy real estate using crypto assets. Fast settlement. Modern UX. Global reach.",
 };
