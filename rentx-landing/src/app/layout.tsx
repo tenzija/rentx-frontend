@@ -20,20 +20,24 @@ const inter = Inter({
 const siteTitle = "RealChainX - Crypto Real Estate";
 const siteDescription =
   "Rent or buy real estate using crypto assets. Fast settlement. Modern UX. Global reach.";
+const siteUrl = "https://rentx-frontend-7dao.vercel.app";
+const socialImage = "https://rentx-frontend-7dao.vercel.app/images/RCX_big.png";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: siteTitle,
   description: siteDescription,
   openGraph: {
     title: siteTitle,
     description: siteDescription,
-    images: ["/images/RCX_big.png"],
+    url: siteUrl,
+    images: [socialImage],
   },
   twitter: {
     card: "summary_large_image",
     title: siteTitle,
     description: siteDescription,
-    images: ["/images/RCX_big.png"],
+    images: [socialImage],
   },
 };
 
