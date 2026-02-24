@@ -327,7 +327,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                   <LayoutGrid size={18} />
                 </div>
                 <div>
-                  <div className="text-sm font-semibold font-display">RentX</div>
+                  <div className="text-sm font-semibold font-display">RealChainX</div>
                   <div className="rx-muted text-xs">Dashboard</div>
                 </div>
               </div>
