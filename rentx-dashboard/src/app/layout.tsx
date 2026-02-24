@@ -18,8 +18,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "RentX Dashboard",
-  description: "RentX — Crypto Real Estate Dashboard",
+  title: "RealChainX Dashboard",
+  description: "RealChainX — Crypto Real Estate Dashboard",
 };
 
 export default function RootLayout({
