@@ -47,10 +47,10 @@ export default function LoginForm({ nextUrl }: { nextUrl: string }) {
             </div>
 
             <h1 className="mt-4 text-3xl font-semibold tracking-tight font-display">
-              Sign in to RentX
+              Sign in to RealChainX
             </h1>
             <p className="rx-muted mt-2 text-sm">
-              Use your RentX account credentials.
+              Use your RealChainX account credentials.
             </p>
 
             <form onSubmit={onSubmit} className="mt-6 space-y-4">
