@@ -168,7 +168,7 @@ function Header() {
             <Building2 size={20} />
           </div>
           <div className="leading-tight">
-            <div className="text-sm font-semibold font-display">RentX</div>
+            <div className="text-sm font-semibold font-display">RealChainX</div>
             <div className="rx-muted text-[11px]">Crypto Real Estate</div>
           </div>
         </Link>
@@ -251,7 +251,7 @@ function Hero() {
             </h1>
 
             <p className="rx-muted max-w-2xl text-base sm:text-lg">
-              RentX helps users discover listings, reserve with crypto, and
+              RealChainX helps users discover listings, reserve with crypto, and
               settle with streamlined flows designed for modern compliance and
               premium UX.
             </p>
@@ -743,7 +743,7 @@ function Testimonials() {
     <section className="rx-container py-20 sm:py-28">
       <SectionHeading
         eyebrow="Social proof"
-        title="Make it easy to trust RentX"
+        title="Make it easy to trust RealChainX"
         desc="Swap these placeholders for real testimonials and partner logos when you’re ready."
       />
 
@@ -770,7 +770,7 @@ function Testimonials() {
 function FAQ() {
   const faqs = [
     {
-      q: "Is RentX live?",
+      q: "Is RealChainX live?",
       a: "This landing is a production-ready template. Connect your backend, partners, and compliance details as you launch.",
     },
     {
@@ -824,7 +824,7 @@ function CTA() {
               <span>Early access</span>
             </div>
             <h3 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl font-display">
-              Launch RentX with a premium first impression
+              Launch RealChainX with a premium first impression
             </h3>
             <p className="rx-muted mt-3 max-w-xl text-base">
               Add your real copy, regulatory notes, partner onboarding, and a product demo video when ready.
@@ -888,9 +888,9 @@ function Footer() {
       <div className="rx-container py-10">
         <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
           <div>
-            <div className="text-sm font-semibold font-display">RentX</div>
+            <div className="text-sm font-semibold font-display">RealChainX</div>
             <div className="rx-muted mt-1 text-xs">
-              © {new Date().getFullYear()} RentX. All rights reserved.
+              © {new Date().getFullYear()} RealChainX. All rights reserved.
             </div>
           </div>
 
