@@ -46,7 +46,7 @@ export default function RegisterForm({ nextPath = "/dashboard" }: { nextPath?: s
         <div className="mx-auto max-w-md">
           <div className="rx-card p-8">
             <div className="rx-pill w-fit">
-              <UserPlus size={16} /> Join RentX
+              <UserPlus size={16} /> Join RealChainX
             </div>
 
             <h1 className="mt-4 text-3xl font-semibold tracking-tight font-display">
