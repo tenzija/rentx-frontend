@@ -17,9 +17,27 @@ const inter = Inter({
   display: "swap",
 });
 
+const siteTitle = "RealChainX Dashboard";
+const siteDescription = "RealChainX - Crypto Real Estate Dashboard";
+const siteUrl = "https://rentx-frontend-7dao.vercel.app";
+const socialImage = "https://rentx-frontend-7dao.vercel.app/images/RCX_big.png";
+
 export const metadata: Metadata = {
-  title: "RealChainX Dashboard",
-  description: "RealChainX — Crypto Real Estate Dashboard",
+  metadataBase: new URL(siteUrl),
+  title: siteTitle,
+  description: siteDescription,
+  openGraph: {
+    title: siteTitle,
+    description: siteDescription,
+    url: siteUrl,
+    images: [socialImage],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: siteTitle,
+    description: siteDescription,
+    images: [socialImage],
+  },
 };
 
 export default function RootLayout({
