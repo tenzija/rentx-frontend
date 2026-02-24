@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
+import { ethers } from "ethers";
 import {
   ArrowLeft,
   CalendarClock,
@@ -45,6 +46,8 @@ type NftMetadata = {
   attributes?: MetadataAttribute[];
   properties?: Record<string, unknown>;
 };
+
+const ERC20_SYMBOL_ABI = ["function symbol() view returns (string)"] as const;
 
 const TAB_META: Record<ProfileTab, { title: string; subtitle: string; path: string }> = {
   me: {
@@ -96,6 +99,28 @@ function getErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
+function normalizeTokenAddress(value?: string | null) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  if (/^0x0+$/i.test(raw)) return ethers.ZeroAddress;
+  if (ethers.isAddress(raw)) return ethers.getAddress(raw);
+  return raw;
+}
+
+function getInjectedEip1193Provider(): ethers.Eip1193Provider | null {
+  const ethereum = (window as Window & { ethereum?: unknown }).ethereum;
+  if (!ethereum || typeof ethereum !== "object") return null;
+  if (!("request" in ethereum) || typeof (ethereum as { request?: unknown }).request !== "function") return null;
+  return ethereum as ethers.Eip1193Provider;
+}
+
+function nativeSymbolForChain(chainId?: bigint) {
+  if (chainId === 137n || chainId === 80001n || chainId === 80002n) return "POL";
+  if (chainId === 56n || chainId === 97n) return "BNB";
+  if (chainId === 43114n || chainId === 43113n) return "AVAX";
+  return "ETH";
+}
+
 export default function ProfileShell({
   activeTab,
   currentPage = 1,
@@ -119,6 +144,8 @@ export default function ProfileShell({
   const [nftsLoading, setNftsLoading] = React.useState(false);
   const [nftsError, setNftsError] = React.useState<string | null>(null);
   const [nftMetadata, setNftMetadata] = React.useState<Record<string, NftMetadata>>({});
+  const [tokenSymbolByAddress, setTokenSymbolByAddress] = React.useState<Record<string, string>>({});
+  const [nativeTokenSymbol, setNativeTokenSymbol] = React.useState("ETH");
   const [copySuccess, setCopySuccess] = React.useState(false);
   const listViewportRef = React.useRef<HTMLDivElement | null>(null);
   const [itemsPerPage, setItemsPerPage] = React.useState(1);
@@ -279,6 +306,86 @@ export default function ProfileShell({
     }
 
     void loadMetadata();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, bookingsWithTokenIds]);
+
+  React.useEffect(() => {
+    if (activeTab !== "nfts" || bookingsWithTokenIds.length === 0) {
+      setTokenSymbolByAddress({});
+      setNativeTokenSymbol("ETH");
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadTokenSymbols() {
+      const tokens = new Set<string>();
+      for (const booking of bookingsWithTokenIds) {
+        const token = normalizeTokenAddress(booking.paymentToken);
+        if (token) tokens.add(token);
+      }
+
+      if (tokens.size === 0) {
+        if (!cancelled) setTokenSymbolByAddress({});
+        return;
+      }
+
+      const ethereum = getInjectedEip1193Provider();
+      const rpcUrl = process.env.NEXT_PUBLIC_RPC_URL ?? "";
+      const provider = ethereum
+        ? new ethers.BrowserProvider(ethereum)
+        : rpcUrl
+        ? new ethers.JsonRpcProvider(rpcUrl)
+        : null;
+
+      let chainId: bigint | undefined;
+      if (provider) {
+        try {
+          const network = await provider.getNetwork();
+          chainId = network.chainId;
+        } catch {}
+      }
+
+      const nextNativeSymbol = nativeSymbolForChain(chainId);
+      const nextSymbols: Record<string, string> = {};
+
+      await Promise.all(
+        Array.from(tokens).map(async (token) => {
+          if (token === ethers.ZeroAddress) {
+            nextSymbols[token] = nextNativeSymbol;
+            return;
+          }
+
+          if (!ethers.isAddress(token)) {
+            nextSymbols[token] = shortAddr(token);
+            return;
+          }
+
+          if (!provider) {
+            nextSymbols[token] = shortAddr(token);
+            return;
+          }
+
+          try {
+            const contract = new ethers.Contract(token, ERC20_SYMBOL_ABI, provider);
+            const symbolRaw = await contract.symbol();
+            const symbol = String(symbolRaw ?? "").trim();
+            nextSymbols[token] = symbol || shortAddr(token);
+          } catch {
+            nextSymbols[token] = shortAddr(token);
+          }
+        })
+      );
+
+      if (!cancelled) {
+        setNativeTokenSymbol(nextNativeSymbol);
+        setTokenSymbolByAddress(nextSymbols);
+      }
+    }
+
+    void loadTokenSymbols();
     return () => {
       cancelled = true;
     };
@@ -595,6 +702,10 @@ export default function ProfileShell({
                         {visibleNfts.map((booking) => {
                           const tokenId = String(booking.tokenId);
                           const metadata = nftMetadata[tokenId];
+                          const normalizedPaymentToken = normalizeTokenAddress(booking.paymentToken);
+                          const paymentTokenLabel =
+                            tokenSymbolByAddress[normalizedPaymentToken] ??
+                            (normalizedPaymentToken === ethers.ZeroAddress ? nativeTokenSymbol : shortAddr(booking.paymentToken));
                           return (
                             <article data-page-card key={tokenId} className="rx-card overflow-hidden text-sm">
                               <div
@@ -639,7 +750,7 @@ export default function ProfileShell({
                                 <div className="rx-muted mt-4 text-xs break-all">
                                   Provider: {shortAddr(booking.provider)}
                                   {" | "}
-                                  Payment token: {shortAddr(booking.paymentToken)}
+                                  Payment token: {paymentTokenLabel}
                                 </div>
                               </div>
                             </article>
