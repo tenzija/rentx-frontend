@@ -63,6 +63,7 @@ type TokenBalance = {
 type TokenMeta = {
   label: string;
   decimals: number;
+  exists: boolean;
 };
 
 const MARKETPLACE_READ_ABI = [
@@ -71,9 +72,12 @@ const MARKETPLACE_READ_ABI = [
 ] as const;
 
 const ERC20_META_ABI = [
+  "function symbol() view returns (string)",
   "function name() view returns (string)",
   "function decimals() view returns (uint8)",
 ] as const;
+
+const MISSING_ON_CHAIN_TOKEN_LABEL = "Doesn't exist on connected chain";
 
 const TAB_META: Record<
   ClientTab,
@@ -139,10 +143,10 @@ function getErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
-function formatAmount(token: string, amount: bigint) {
+function formatAmount(token: string, amount: bigint, decimals = 18, isNative = false) {
   if (amount === 0n) return "0";
-  if (token === ethers.ZeroAddress) return `${ethers.formatEther(amount)} ETH`;
-  return ethers.formatUnits(amount, 18);
+  if (isNative || token === ethers.ZeroAddress) return ethers.formatEther(amount);
+  return ethers.formatUnits(amount, decimals);
 }
 
 function normalizeTokenAddress(value?: string | null) {
@@ -160,6 +164,11 @@ function getInjectedEip1193Provider(): ethers.Eip1193Provider | null {
     return null;
   }
   return ethereum as ethers.Eip1193Provider;
+}
+
+function nativeTokenLabelForChain(chainId?: bigint) {
+  if (chainId === 137n || chainId === 80001n || chainId === 80002n) return "POL / Polygon";
+  return "ETH / Ethereum";
 }
 
 function formatAmountPerUnit(amountPerUnit?: string, decimals = 18, isNative = false) {
@@ -210,6 +219,7 @@ export default function ClientDashboardShell({
   const [withdrawTxs, setWithdrawTxs] = React.useState<string[]>([]);
   const [pendingByToken, setPendingByToken] = React.useState<TokenBalance[]>([]);
   const [tokenMetaByAddress, setTokenMetaByAddress] = React.useState<Record<string, TokenMeta>>({});
+  const [nativeTokenLabel, setNativeTokenLabel] = React.useState("ETH / Ethereum");
 
   const [form, setForm] = React.useState<AddServiceForm>({
     serviceType: 0,
@@ -228,6 +238,66 @@ export default function ClientDashboardShell({
 
   const marketplaceAddress = process.env.NEXT_PUBLIC_MARKETPLACE_ADDRESS ?? "";
   const expectedChainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID ?? "0");
+  const withdrawCoverageTokens = React.useMemo(
+    () =>
+      Array.from(
+        new Set(
+          bookings
+            .map((booking) => normalizeTokenAddress(booking.paymentToken))
+            .filter((token) => ethers.isAddress(token))
+            .map((token) => ethers.getAddress(token))
+        )
+      ),
+    [bookings]
+  );
+
+  const resolveTokenMetaMap = React.useCallback(
+    async (tokens: Iterable<string>, provider: ethers.Provider, chainId?: bigint): Promise<Record<string, TokenMeta>> => {
+      const nextMeta: Record<string, TokenMeta> = {};
+      const nativeLabel = nativeTokenLabelForChain(chainId);
+
+      await Promise.all(
+        Array.from(new Set(Array.from(tokens).map((token) => normalizeTokenAddress(token)))).map(async (token) => {
+          if (!token) return;
+
+          if (token === ethers.ZeroAddress) {
+            nextMeta[token] = { label: nativeLabel, decimals: 18, exists: true };
+            return;
+          }
+
+          if (!ethers.isAddress(token)) {
+            nextMeta[token] = { label: MISSING_ON_CHAIN_TOKEN_LABEL, decimals: 18, exists: false };
+            return;
+          }
+
+          try {
+            const contract = new ethers.Contract(token, ERC20_META_ABI, provider);
+            const [symbolRaw, nameRaw, decimalsRaw] = await Promise.all([
+              contract.symbol(),
+              contract.name(),
+              contract.decimals(),
+            ]);
+
+            const symbol = String(symbolRaw ?? "").trim();
+            const name = String(nameRaw ?? "").trim();
+            const decimals = Number(decimalsRaw);
+            const tokenLabel = symbol && name ? `${symbol} / ${name}` : symbol || name || shortAddr(token);
+
+            nextMeta[token] = {
+              label: tokenLabel,
+              decimals: Number.isFinite(decimals) ? decimals : 18,
+              exists: true,
+            };
+          } catch {
+            nextMeta[token] = { label: MISSING_ON_CHAIN_TOKEN_LABEL, decimals: 18, exists: false };
+          }
+        })
+      );
+
+      return nextMeta;
+    },
+    []
+  );
 
   React.useEffect(() => setMounted(true), []);
 
@@ -401,42 +471,18 @@ export default function ClientDashboardShell({
         }
       }
 
-      const nextMeta: Record<string, TokenMeta> = {};
-      for (const token of tokenSet) {
-        if (token === ethers.ZeroAddress) {
-          nextMeta[token] = { label: "Native (ETH)", decimals: 18 };
-        }
-      }
-
       const ethereum = getInjectedEip1193Provider();
       if (!ethereum) {
-        if (!cancelled) {
-          setTokenMetaByAddress((prev) => ({ ...prev, ...nextMeta }));
-        }
         return;
       }
 
       const provider = new ethers.BrowserProvider(ethereum);
-      await Promise.all(
-        Array.from(tokenSet).map(async (token) => {
-          if (token === ethers.ZeroAddress || !ethers.isAddress(token)) return;
-
-          try {
-            const contract = new ethers.Contract(token, ERC20_META_ABI, provider);
-            const [nameRaw, decimalsRaw] = await Promise.all([contract.name(), contract.decimals()]);
-            const name = String(nameRaw ?? "").trim();
-            const decimals = Number(decimalsRaw);
-            nextMeta[token] = {
-              label: name || shortAddr(token),
-              decimals: Number.isFinite(decimals) ? decimals : 18,
-            };
-          } catch {
-            nextMeta[token] = { label: shortAddr(token), decimals: 18 };
-          }
-        })
-      );
+      const network = await provider.getNetwork();
+      const chainNativeLabel = nativeTokenLabelForChain(network.chainId);
+      const nextMeta = await resolveTokenMetaMap(tokenSet, provider, network.chainId);
 
       if (!cancelled) {
+        setNativeTokenLabel(chainNativeLabel);
         setTokenMetaByAddress((prev) => ({ ...prev, ...nextMeta }));
       }
     }
@@ -445,7 +491,33 @@ export default function ClientDashboardShell({
     return () => {
       cancelled = true;
     };
-  }, [activeTab, myServices]);
+  }, [activeTab, myServices, resolveTokenMetaMap]);
+
+  React.useEffect(() => {
+    if (activeTab !== "withdraw-funds" || withdrawCoverageTokens.length === 0) return;
+
+    let cancelled = false;
+
+    async function hydrateWithdrawTokenMeta() {
+      const ethereum = getInjectedEip1193Provider();
+      if (!ethereum) return;
+
+      const provider = new ethers.BrowserProvider(ethereum);
+      const network = await provider.getNetwork();
+      const chainNativeLabel = nativeTokenLabelForChain(network.chainId);
+      const nextMeta = await resolveTokenMetaMap(withdrawCoverageTokens, provider, network.chainId);
+
+      if (!cancelled) {
+        setNativeTokenLabel(chainNativeLabel);
+        setTokenMetaByAddress((prev) => ({ ...prev, ...nextMeta }));
+      }
+    }
+
+    void hydrateWithdrawTokenMeta();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, resolveTokenMetaMap, withdrawCoverageTokens]);
 
   React.useEffect(() => {
     if (activeTab === "booked-services" || activeTab === "withdraw-funds") {
@@ -584,7 +656,8 @@ export default function ClientDashboardShell({
       throw new Error(`Wrong network. Expected chainId=${expectedChainId}, got=${network.chainId}.`);
     }
 
-    return { browser, signer };
+    setNativeTokenLabel(nativeTokenLabelForChain(network.chainId));
+    return { browser, signer, network };
   }, [expectedChainId, walletAddress]);
 
   const refreshPendingBalances = React.useCallback(async () => {
@@ -600,7 +673,7 @@ export default function ClientDashboardShell({
     setWithdrawLoading(true);
     setWithdrawError(null);
     try {
-      const { browser } = await getConnectedSigner();
+      const { browser, network } = await getConnectedSigner();
       const contract = new ethers.Contract(marketplaceAddress, MARKETPLACE_READ_ABI, browser);
 
       const tokenSet = new Set<string>([ethers.ZeroAddress]);
@@ -610,10 +683,13 @@ export default function ClientDashboardShell({
       }
 
       const tokens = Array.from(tokenSet);
+      const metaByToken = await resolveTokenMetaMap(tokens, browser, network.chainId);
+      setTokenMetaByAddress((prev) => ({ ...prev, ...metaByToken }));
+
       const next: TokenBalance[] = [];
       for (const token of tokens) {
         const amount = (await contract.pending(walletAddress, token)) as bigint;
-        const label = token === ethers.ZeroAddress ? "Native (ETH)" : shortAddr(token);
+        const label = metaByToken[token]?.label ?? shortAddr(token);
         next.push({ token, label, amount });
       }
 
@@ -628,7 +704,7 @@ export default function ClientDashboardShell({
     } finally {
       setWithdrawLoading(false);
     }
-  }, [bookings, getConnectedSigner, marketplaceAddress, walletAddress]);
+  }, [bookings, getConnectedSigner, marketplaceAddress, resolveTokenMetaMap, walletAddress]);
 
   React.useEffect(() => {
     if (activeTab === "withdraw-funds" && bookings.length > 0) {
@@ -642,12 +718,24 @@ export default function ClientDashboardShell({
       return;
     }
 
+    const normalizedToken = normalizeTokenAddress(token);
+    if (!ethers.isAddress(normalizedToken)) {
+      setWithdrawError("Invalid token address.");
+      return;
+    }
+
+    const tokenMeta = tokenMetaByAddress[normalizedToken];
+    if (normalizedToken !== ethers.ZeroAddress && tokenMeta?.exists === false) {
+      setWithdrawError("Cannot withdraw token that doesn't exist on connected chain.");
+      return;
+    }
+
     setWithdrawLoading(true);
     setWithdrawError(null);
     try {
       const { signer } = await getConnectedSigner();
       const contract = new ethers.Contract(marketplaceAddress, MARKETPLACE_READ_ABI, signer);
-      const tx = await contract.withdraw(token);
+      const tx = await contract.withdraw(normalizedToken);
       setWithdrawTxs((prev) => [tx.hash, ...prev].slice(0, 6));
       await tx.wait();
       await refreshPendingBalances();
@@ -656,10 +744,12 @@ export default function ClientDashboardShell({
     } finally {
       setWithdrawLoading(false);
     }
-  }, [getConnectedSigner, marketplaceAddress, refreshPendingBalances]);
+  }, [getConnectedSigner, marketplaceAddress, refreshPendingBalances, tokenMetaByAddress]);
 
   const withdrawAll = React.useCallback(async () => {
-    const withdrawable = pendingByToken.filter((row) => row.amount > 0n);
+    const withdrawable = pendingByToken.filter(
+      (row) => row.amount > 0n && (row.token === ethers.ZeroAddress || tokenMetaByAddress[row.token]?.exists !== false)
+    );
     if (withdrawable.length === 0) {
       setWithdrawError("No pending balance available to withdraw.");
       return;
@@ -668,7 +758,7 @@ export default function ClientDashboardShell({
     for (const row of withdrawable) {
       await withdrawToken(row.token);
     }
-  }, [pendingByToken, withdrawToken]);
+  }, [pendingByToken, tokenMetaByAddress, withdrawToken]);
 
   if (!effectiveAuthed) {
     return (
@@ -702,6 +792,7 @@ export default function ClientDashboardShell({
 
   const tabInfo = TAB_META[activeTab];
   const tabIcon = tabInfo.icon;
+  const nativeTokenSymbol = nativeTokenLabel.startsWith("POL /") ? "POL" : "ETH";
 
   return (
     <div className="h-screen overflow-hidden bg-[color:var(--bg)]">
@@ -818,7 +909,7 @@ export default function ClientDashboardShell({
                                   const tokenLabel =
                                     tokenMeta?.label ??
                                     (isNative
-                                      ? "Native (ETH)"
+                                      ? nativeTokenLabel
                                       : ethers.isAddress(normalizedToken)
                                       ? shortAddr(normalizedToken)
                                       : normalizedToken || "N/A");
@@ -827,7 +918,6 @@ export default function ClientDashboardShell({
                                     tokenMeta?.decimals ?? (isNative ? 18 : 18),
                                     isNative
                                   );
-
                                   return (
                                     <div
                                       key={`${service._id ?? index}-price-${rowIndex}`}
@@ -1266,15 +1356,26 @@ export default function ClientDashboardShell({
                             <div className="rx-muted mt-1 text-xs break-all">{row.token}</div>
                           </div>
                           <div className="text-right">
-                            <div className="text-sm font-semibold">{formatAmount(row.token, row.amount)}</div>
+                            <div className="text-sm font-semibold">
+                              {formatAmount(
+                                row.token,
+                                row.amount,
+                                tokenMetaByAddress[row.token]?.decimals ?? 18,
+                                row.token === ethers.ZeroAddress
+                              )}{" "}
+                              {row.token === ethers.ZeroAddress ? nativeTokenSymbol : ""}
+                            </div>
                             <div className="rx-muted text-xs">raw: {row.amount.toString()}</div>
                           </div>
                         </div>
+                        {tokenMetaByAddress[row.token]?.exists === false && (
+                          <div className="mt-2 text-xs text-rose-500">{MISSING_ON_CHAIN_TOKEN_LABEL}</div>
+                        )}
                         <div className="mt-3">
                           <button
                             type="button"
                             className="rx-btn rx-btn-ghost px-3 py-2 text-sm"
-                            disabled={withdrawLoading || row.amount === 0n}
+                            disabled={withdrawLoading || row.amount === 0n || tokenMetaByAddress[row.token]?.exists === false}
                             onClick={() => void withdrawToken(row.token)}
                           >
                             Withdraw token balance
@@ -1311,15 +1412,11 @@ export default function ClientDashboardShell({
                     </div>
                     <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                       {Array.from(
-                        new Set(
-                          bookings
-                            .map((booking) => String(booking.paymentToken ?? ""))
-                            .filter((token) => ethers.isAddress(token))
-                            .map((token) => ethers.getAddress(token))
-                        )
+                        new Set(withdrawCoverageTokens)
                       ).map((token) => (
                         <span key={`token-${token}`} className="rx-pill break-all">
-                          {token === ethers.ZeroAddress ? "Native (ETH)" : shortAddr(token)}
+                          {tokenMetaByAddress[token]?.label ??
+                            (token === ethers.ZeroAddress ? nativeTokenLabel : shortAddr(token))}
                         </span>
                       ))}
                     </div>
