@@ -606,7 +606,7 @@ export default function ProfileShell({
                               >
                                 <div className="flex items-start justify-between gap-3">
                                   <div>
-                                    <div className="text-xs uppercase tracking-[0.16em] rx-muted">RentX NFT</div>
+                                    <div className="text-xs uppercase tracking-[0.16em] rx-muted">RealChainX NFT</div>
                                     <div className="mt-1 text-lg font-semibold font-display">#{tokenId}</div>
                                   </div>
                                   <span className={`rx-pill ${statusClass(booking.status)}`}>{booking.status ?? "UNKNOWN"}</span>
@@ -625,7 +625,7 @@ export default function ProfileShell({
                               </div>
 
                               <div className="p-4">
-                                <div className="text-sm font-semibold">{metadata?.name ?? `RentX Booking #${tokenId}`}</div>
+                                <div className="text-sm font-semibold">{metadata?.name ?? `RealChainX Booking #${tokenId}`}</div>
                                 <div className="rx-muted mt-1 text-sm">{metadata?.description ?? "Booking receipt NFT metadata."}</div>
 
                                 <div className="mt-3 flex flex-wrap gap-2">
