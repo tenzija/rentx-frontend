@@ -17,10 +17,24 @@ const inter = Inter({
   display: "swap",
 });
 
+const siteTitle = "RealChainX - Crypto Real Estate";
+const siteDescription =
+  "Rent or buy real estate using crypto assets. Fast settlement. Modern UX. Global reach.";
+
 export const metadata: Metadata = {
-  title: "RealChainX — Crypto Real Estate",
-  description:
-    "Rent or buy real estate using crypto assets. Fast settlement. Modern UX. Global reach.",
+  title: siteTitle,
+  description: siteDescription,
+  openGraph: {
+    title: siteTitle,
+    description: siteDescription,
+    images: ["/images/RCX_big.png"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: siteTitle,
+    description: siteDescription,
+    images: ["/images/RCX_big.png"],
+  },
 };
 
 export default function RootLayout({
