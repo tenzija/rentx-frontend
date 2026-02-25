@@ -195,7 +195,7 @@ function Header() {
           <ThemeToggle />
           <a
             className="rx-btn rx-btn-primary inline-flex px-4 py-2 sm:px-5 sm:py-3 whitespace-nowrap"
-            href="https://rentx-frontend-theta.vercel.app/dashboard"
+            href="https://portal.realchainx.net/dashboard"
           >
             <span className="hidden sm:inline">Launch App</span>
             <span className="sm:hidden">Launch</span>
