@@ -439,14 +439,24 @@ export default function ProfileShell({
                 <div className="text-sm font-semibold font-display">Profile navigation</div>
                 <div className="rx-muted text-xs">Menu</div>
               </div>
-              <button
-                type="button"
-                className="rx-btn rx-btn-ghost px-3 py-2 lg:hidden"
-                onClick={() => setMobileNavOpen((v) => !v)}
-                aria-label={mobileNavOpen ? "Collapse menu" : "Expand menu"}
-              >
-                {mobileNavOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-              </button>
+              <div className="flex items-center gap-2 lg:hidden">
+                <Link
+                  className="rx-btn rx-btn-ghost px-3 py-2"
+                  href="/dashboard"
+                  aria-label="Go to dashboard"
+                >
+                  <ArrowLeft size={16} />
+                  <span className="hidden sm:inline">Dashboard</span>
+                </Link>
+                <button
+                  type="button"
+                  className="rx-btn rx-btn-ghost px-3 py-2"
+                  onClick={() => setMobileNavOpen((v) => !v)}
+                  aria-label={mobileNavOpen ? "Collapse menu" : "Expand menu"}
+                >
+                  {mobileNavOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                </button>
+              </div>
             </div>
 
             <div
@@ -457,7 +467,7 @@ export default function ProfileShell({
               ].join(" ")}
             >
               <div className="mt-4 px-2">
-                <Link className="rx-btn rx-btn-ghost w-full justify-start px-3 py-2.5" href="/dashboard">
+                <Link className="hidden w-full justify-start px-3 py-2.5 lg:inline-flex rx-btn rx-btn-ghost" href="/dashboard">
                   <ArrowLeft size={16} />
                   Dashboard
                 </Link>
