@@ -149,23 +149,25 @@ export default function ProfileShell({
   const [tokenSymbolByAddress, setTokenSymbolByAddress] = React.useState<Record<string, string>>({});
   const [nativeTokenSymbol, setNativeTokenSymbol] = React.useState("ETH");
   const [copySuccess, setCopySuccess] = React.useState(false);
-  const [mobileNavOpen, setMobileNavOpen] = React.useState<boolean>(() => {
-    if (typeof window === "undefined") return true;
-    const saved = window.localStorage.getItem("profile-mobile-nav-open");
-    return saved === null ? true : saved === "1";
-  });
+  const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
+  const [mobileNavPrefLoaded, setMobileNavPrefLoaded] = React.useState(false);
   const listViewportRef = React.useRef<HTMLDivElement | null>(null);
   const [itemsPerPage, setItemsPerPage] = React.useState(1);
-  const prevLayoutRef = React.useRef<{ tab: ProfileTab; itemsPerPage: number }>({
-    tab: activeTab,
-    itemsPerPage: 1,
-  });
+  const prevItemsPerPageRef = React.useRef(1);
+  const pendingSidebarLayoutRemapRef = React.useRef(false);
 
   React.useEffect(() => setMounted(true), []);
   React.useEffect(() => {
     if (typeof window === "undefined") return;
+    const saved = window.localStorage.getItem("profile-mobile-nav-open");
+    setMobileNavOpen(saved === null ? true : saved === "1");
+    setMobileNavPrefLoaded(true);
+  }, []);
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!mobileNavPrefLoaded) return;
     window.localStorage.setItem("profile-mobile-nav-open", mobileNavOpen ? "1" : "0");
-  }, [mobileNavOpen]);
+  }, [mobileNavOpen, mobileNavPrefLoaded]);
 
   const walletAddress = user?.wallet_address ?? null;
   const hasWallet = Boolean(walletAddress);
@@ -262,17 +264,19 @@ export default function ProfileShell({
   }, [isBookingsTab, isNftsTab, safePage, bookings.length, bookingsWithTokenIds.length, mobileNavOpen]);
 
   React.useEffect(() => {
-    const prev = prevLayoutRef.current;
-    if (prev.tab !== activeTab) {
-      prevLayoutRef.current = { tab: activeTab, itemsPerPage };
+    const prevItemsPerPage = Math.max(1, prevItemsPerPageRef.current);
+    const nextItemsPerPage = Math.max(1, itemsPerPage);
+    const sidebarTogglePending = pendingSidebarLayoutRemapRef.current;
+
+    if (prevItemsPerPage === nextItemsPerPage) {
+      if (sidebarTogglePending) pendingSidebarLayoutRemapRef.current = false;
       return;
     }
 
-    const prevItemsPerPage = Math.max(1, prev.itemsPerPage);
-    const nextItemsPerPage = Math.max(1, itemsPerPage);
-    if (prevItemsPerPage === nextItemsPerPage) return;
+    prevItemsPerPageRef.current = nextItemsPerPage;
 
-    prevLayoutRef.current = { tab: activeTab, itemsPerPage: nextItemsPerPage };
+    if (!sidebarTogglePending) return;
+    pendingSidebarLayoutRemapRef.current = false;
 
     if (!bookingsFetched) return;
     if (!isBookingsTab && !isNftsTab) return;
@@ -283,7 +287,7 @@ export default function ProfileShell({
 
     const base = activeTab === "bookings" ? "/profile/bookings" : "/profile/nfts";
     router.replace(remappedPage <= 1 ? base : `${base}/${remappedPage}`);
-  }, [activeTab, bookingsFetched, isBookingsTab, isNftsTab, itemsPerPage, normalizedPage, router]);
+  }, [activeTab, bookingsFetched, isBookingsTab, isNftsTab, itemsPerPage, mobileNavOpen, normalizedPage, router]);
 
   const pageStart = (safePage - 1) * Math.max(1, itemsPerPage);
   const pageEnd = pageStart + Math.max(1, itemsPerPage);
@@ -488,7 +492,10 @@ export default function ProfileShell({
                 <button
                   type="button"
                   className="rx-btn rx-btn-ghost px-3 py-2"
-                  onClick={() => setMobileNavOpen((v) => !v)}
+                  onClick={() => {
+                    pendingSidebarLayoutRemapRef.current = true;
+                    setMobileNavOpen((v) => !v);
+                  }}
                   aria-label={mobileNavOpen ? "Collapse menu" : "Expand menu"}
                 >
                   {mobileNavOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
