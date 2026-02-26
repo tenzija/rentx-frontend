@@ -312,7 +312,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
       {/* App shell */}
       <div className="flex min-h-screen w-full flex-col lg:flex-row">
         {/* Sidebar */}
-        <aside className="w-full shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/60 backdrop-blur-xl lg:h-screen lg:w-[300px] lg:border-b-0 lg:border-r">
+        <aside className="w-full shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/60 backdrop-blur-xl lg:h-screen lg:w-[260px] xl:w-[300px] lg:border-b-0 lg:border-r">
           <div className="flex h-full flex-col px-3 py-4">
             {/* Brand + mobile dropdown toggle */}
             <div className="flex items-center justify-between gap-3">
@@ -506,10 +506,10 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                   - Mobile: stacked (title/actions, then search)
                   - Large: everything inline in one row
               */}
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+              <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between xl:gap-4">
                 {/* Left: Title */}
                 <div className="min-w-0">
-                  <div className="truncate text-xl font-semibold font-display sm:text-2xl lg:text-xl">
+                  <div className="truncate text-xl font-semibold font-display sm:text-2xl xl:text-xl">
                     {activeLabel}
                   </div>
                   {/* Show subtitle from sm+, keep it on lg as well */}
@@ -522,8 +522,8 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                     - Mobile: full width row
                     - Large: inline, fixed-ish width
                 */}
-                <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto lg:flex-1 lg:justify-center">
-                  <div className="flex w-full items-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 sm:py-2 lg:w-[420px]">
+                <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center xl:w-auto xl:flex-1 xl:justify-center">
+                  <div className="flex w-full items-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 sm:py-2 xl:w-full xl:max-w-[360px] 2xl:max-w-[420px]">
                     <Search size={16} className="rx-muted" />
                     <input
                       value={query}
@@ -544,7 +544,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                   </div>
 
                   {/* Results count (stable width + truncation on lg) */}
-                  <div className="hidden text-xs sm:block lg:w-[260px] lg:flex-none">
+                  <div className="hidden text-xs xl:block xl:w-[220px] xl:flex-none 2xl:w-[260px]">
                     <span className="rx-muted inline-flex items-center gap-1">
                       <span className="font-semibold text-[color:var(--text)]">{filteredItems.length}</span>
 
@@ -567,7 +567,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                 </div>
 
                 {/* Right: Actions */}
-                <div className="flex shrink-0 items-center gap-2 lg:justify-end">
+                <div className="flex w-full items-center gap-2 sm:w-auto xl:justify-end">
                   <button
                     className="rx-btn rx-btn-ghost px-3 py-2.5 sm:px-4"
                     onClick={toggleTheme}
@@ -589,7 +589,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                   ) : (
                     <div className="relative" ref={userMenuRef}>
                       <button
-                        className="rx-btn rx-btn-ghost max-w-[240px] px-3 py-2 sm:px-4"
+                        className="rx-btn rx-btn-ghost max-w-[180px] px-3 py-2 sm:max-w-[220px] sm:px-4 xl:max-w-[240px]"
                         onClick={() => setUserMenuOpen((v) => !v)}
                         type="button"
                         aria-haspopup="menu"
