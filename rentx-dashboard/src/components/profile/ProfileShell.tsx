@@ -156,6 +156,10 @@ export default function ProfileShell({
   });
   const listViewportRef = React.useRef<HTMLDivElement | null>(null);
   const [itemsPerPage, setItemsPerPage] = React.useState(1);
+  const prevLayoutRef = React.useRef<{ tab: ProfileTab; itemsPerPage: number }>({
+    tab: activeTab,
+    itemsPerPage: 1,
+  });
 
   React.useEffect(() => setMounted(true), []);
   React.useEffect(() => {
@@ -256,6 +260,30 @@ export default function ProfileShell({
     window.addEventListener("resize", recalculateItemsPerPage);
     return () => window.removeEventListener("resize", recalculateItemsPerPage);
   }, [isBookingsTab, isNftsTab, safePage, bookings.length, bookingsWithTokenIds.length, mobileNavOpen]);
+
+  React.useEffect(() => {
+    const prev = prevLayoutRef.current;
+    if (prev.tab !== activeTab) {
+      prevLayoutRef.current = { tab: activeTab, itemsPerPage };
+      return;
+    }
+
+    const prevItemsPerPage = Math.max(1, prev.itemsPerPage);
+    const nextItemsPerPage = Math.max(1, itemsPerPage);
+    if (prevItemsPerPage === nextItemsPerPage) return;
+
+    prevLayoutRef.current = { tab: activeTab, itemsPerPage: nextItemsPerPage };
+
+    if (!bookingsFetched) return;
+    if (!isBookingsTab && !isNftsTab) return;
+
+    const firstVisibleIndex = (normalizedPage - 1) * prevItemsPerPage;
+    const remappedPage = Math.floor(firstVisibleIndex / nextItemsPerPage) + 1;
+    if (remappedPage === normalizedPage) return;
+
+    const base = activeTab === "bookings" ? "/profile/bookings" : "/profile/nfts";
+    router.replace(remappedPage <= 1 ? base : `${base}/${remappedPage}`);
+  }, [activeTab, bookingsFetched, isBookingsTab, isNftsTab, itemsPerPage, normalizedPage, router]);
 
   const pageStart = (safePage - 1) * Math.max(1, itemsPerPage);
   const pageEnd = pageStart + Math.max(1, itemsPerPage);
