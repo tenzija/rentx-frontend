@@ -306,7 +306,7 @@ export default function ClientDashboardShell({
   );
 
   React.useEffect(() => setMounted(true), []);
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (typeof window === "undefined") return;
     const saved = window.localStorage.getItem("client-dashboard-mobile-nav-open");
     setMobileNavOpen(saved === null ? true : saved === "1");

@@ -161,7 +161,7 @@ export default function ProfileShell({
   const pendingSidebarLayoutRemapRef = React.useRef(false);
 
   React.useEffect(() => setMounted(true), []);
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (typeof window === "undefined") return;
     const saved = window.localStorage.getItem("profile-mobile-nav-open");
     setMobileNavOpen(saved === null ? true : saved === "1");
