@@ -8,6 +8,8 @@ import { ethers } from "ethers";
 import {
   ArrowLeft,
   CalendarClock,
+  ChevronDown,
+  ChevronUp,
   Check,
   CheckCircle2,
   Clock3,
@@ -147,6 +149,7 @@ export default function ProfileShell({
   const [tokenSymbolByAddress, setTokenSymbolByAddress] = React.useState<Record<string, string>>({});
   const [nativeTokenSymbol, setNativeTokenSymbol] = React.useState("ETH");
   const [copySuccess, setCopySuccess] = React.useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = React.useState(true);
   const listViewportRef = React.useRef<HTMLDivElement | null>(null);
   const [itemsPerPage, setItemsPerPage] = React.useState(1);
 
@@ -431,37 +434,60 @@ export default function ProfileShell({
       <div className="flex h-screen w-full flex-col overflow-hidden lg:flex-row">
         <aside className="w-full shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/60 backdrop-blur-xl lg:h-screen lg:w-[300px] lg:border-b-0 lg:border-r">
           <div className="flex h-full flex-col px-3 py-4">
-            <div className="px-2">
-              <Link className="rx-btn rx-btn-ghost w-full justify-start px-3 py-2.5" href="/dashboard">
-                <ArrowLeft size={16} />
-                Dashboard
-              </Link>
+            <div className="flex items-center justify-between gap-3 px-2">
+              <div>
+                <div className="text-sm font-semibold font-display">Profile navigation</div>
+                <div className="rx-muted text-xs">Menu</div>
+              </div>
+              <button
+                type="button"
+                className="rx-btn rx-btn-ghost px-3 py-2 lg:hidden"
+                onClick={() => setMobileNavOpen((v) => !v)}
+                aria-label={mobileNavOpen ? "Collapse menu" : "Expand menu"}
+              >
+                {mobileNavOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+              </button>
             </div>
 
-            <div className="mt-4 space-y-2.5 px-2">
-              {Object.entries(TAB_META).map(([key, meta]) => {
-                const isActive = activeTab === key;
-                return (
-                  <Link
-                    key={key}
-                    href={meta.path}
-                    className={`block w-full rounded-2xl px-3 py-3 text-left text-sm transition ${
-                      isActive ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]" : "hover:bg-[color:var(--bg)]/40"
-                    }`}
-                  >
-                    <div className="font-semibold">{meta.title}</div>
-                    <div className="rx-muted mt-1 text-xs">{meta.subtitle}</div>
-                  </Link>
-                );
-              })}
-            </div>
+            <div
+              className={[
+                "overflow-hidden transition-[max-height,opacity] duration-300 ease-out lg:flex lg:h-full lg:flex-col",
+                mobileNavOpen ? "max-h-[560px] opacity-100" : "max-h-0 opacity-0 lg:max-h-none lg:opacity-100",
+                "lg:max-h-none lg:opacity-100",
+              ].join(" ")}
+            >
+              <div className="mt-4 px-2">
+                <Link className="rx-btn rx-btn-ghost w-full justify-start px-3 py-2.5" href="/dashboard">
+                  <ArrowLeft size={16} />
+                  Dashboard
+                </Link>
+              </div>
 
-            <div className="lg:mt-auto mt-4 px-2 pb-2">
-              <div className="rx-card p-4">
-                <div className="text-xs rx-muted">Wallet</div>
-                <div className="mt-1 text-sm font-semibold">{shortAddr(walletAddress)}</div>
-                <div className="rx-muted mt-2 text-xs">
-                  {hasWallet ? "Used for booking lookup and NFT metadata." : "Connect wallet from account settings."}
+              <div className="mt-4 space-y-2.5 px-2">
+                {Object.entries(TAB_META).map(([key, meta]) => {
+                  const isActive = activeTab === key;
+                  return (
+                    <Link
+                      key={key}
+                      href={meta.path}
+                      className={`block w-full rounded-2xl px-3 py-3 text-left text-sm transition ${
+                        isActive ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]" : "hover:bg-[color:var(--bg)]/40"
+                      }`}
+                    >
+                      <div className="font-semibold">{meta.title}</div>
+                      <div className="rx-muted mt-1 text-xs">{meta.subtitle}</div>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <div className="mt-4 px-2 pb-2 lg:mt-auto">
+                <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-4">
+                  <div className="text-xs rx-muted">Wallet</div>
+                  <div className="mt-1 text-sm font-semibold">{shortAddr(walletAddress)}</div>
+                  <div className="rx-muted mt-2 text-xs">
+                    {hasWallet ? "Used for booking lookup and NFT metadata." : "Connect wallet from account settings."}
+                  </div>
                 </div>
               </div>
             </div>
