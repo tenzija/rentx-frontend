@@ -422,7 +422,7 @@ export default function ProfileShell({
   }
 
   return (
-    <div className="h-screen overflow-hidden bg-[color:var(--bg)]">
+    <div className="min-h-screen overflow-y-auto bg-[color:var(--bg)] lg:h-screen lg:overflow-hidden">
       <div
         className="pointer-events-none fixed inset-0 -z-10"
         style={{
@@ -431,7 +431,7 @@ export default function ProfileShell({
         }}
       />
 
-      <div className="flex h-screen w-full flex-col overflow-hidden lg:flex-row">
+      <div className="flex min-h-screen w-full flex-col overflow-visible lg:h-screen lg:overflow-hidden lg:flex-row">
         <aside className="w-full shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/60 backdrop-blur-xl lg:h-screen lg:w-[300px] lg:border-b-0 lg:border-r">
           <div className="flex h-full flex-col px-3 py-4">
             <div className="flex items-center justify-between gap-3 px-2">
@@ -528,7 +528,7 @@ export default function ProfileShell({
             </div>
           </header>
 
-          <main className="flex flex-1 flex-col overflow-hidden px-6 py-6">
+          <main className="flex flex-1 flex-col overflow-visible px-6 py-6 lg:overflow-hidden">
             {activeTab === "me" && (
               <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                 <div className="rx-card p-5">
