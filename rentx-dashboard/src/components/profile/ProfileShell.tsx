@@ -154,6 +154,7 @@ export default function ProfileShell({
   const [copySuccess, setCopySuccess] = React.useState(false);
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const [mobileNavPrefLoaded, setMobileNavPrefLoaded] = React.useState(false);
+  const [mobileNavTransitionsEnabled, setMobileNavTransitionsEnabled] = React.useState(false);
   const listViewportRef = React.useRef<HTMLDivElement | null>(null);
   const [itemsPerPage, setItemsPerPage] = React.useState(1);
   const prevItemsPerPageRef = React.useRef(1);
@@ -171,6 +172,11 @@ export default function ProfileShell({
     if (!mobileNavPrefLoaded) return;
     window.localStorage.setItem("profile-mobile-nav-open", mobileNavOpen ? "1" : "0");
   }, [mobileNavOpen, mobileNavPrefLoaded]);
+  React.useEffect(() => {
+    if (!mobileNavPrefLoaded) return;
+    const raf = window.requestAnimationFrame(() => setMobileNavTransitionsEnabled(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, [mobileNavPrefLoaded]);
 
   const walletAddress = user?.wallet_address ?? null;
   const hasWallet = Boolean(walletAddress);
@@ -535,7 +541,8 @@ export default function ProfileShell({
 
             <div
               className={[
-                "overflow-hidden transition-[max-height,opacity] duration-300 ease-out lg:flex lg:h-full lg:flex-col",
+                "overflow-hidden lg:flex lg:h-full lg:flex-col",
+                mobileNavTransitionsEnabled ? "transition-[max-height,opacity] duration-300 ease-out" : "transition-none",
                 mobileNavOpen ? "max-h-[560px] opacity-100" : "max-h-0 opacity-0 lg:max-h-none lg:opacity-100",
                 "lg:max-h-none lg:opacity-100",
               ].join(" ")}

@@ -202,6 +202,7 @@ export default function ClientDashboardShell({
   const [mounted, setMounted] = React.useState(false);
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const [mobileNavPrefLoaded, setMobileNavPrefLoaded] = React.useState(false);
+  const [mobileNavTransitionsEnabled, setMobileNavTransitionsEnabled] = React.useState(false);
 
   const [services, setServices] = React.useState<Service[]>([]);
   const [servicesLoading, setServicesLoading] = React.useState(false);
@@ -316,6 +317,11 @@ export default function ClientDashboardShell({
     if (!mobileNavPrefLoaded) return;
     window.localStorage.setItem("client-dashboard-mobile-nav-open", mobileNavOpen ? "1" : "0");
   }, [mobileNavOpen, mobileNavPrefLoaded]);
+  React.useEffect(() => {
+    if (!mobileNavPrefLoaded) return;
+    const raf = window.requestAnimationFrame(() => setMobileNavTransitionsEnabled(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, [mobileNavPrefLoaded]);
 
   React.useEffect(() => {
     function onPointerDown(event: PointerEvent) {
@@ -885,7 +891,8 @@ export default function ClientDashboardShell({
 
             <div
               className={[
-                "overflow-hidden transition-[max-height,opacity] duration-300 ease-out lg:flex lg:h-full lg:flex-col",
+                "overflow-hidden lg:flex lg:h-full lg:flex-col",
+                mobileNavTransitionsEnabled ? "transition-[max-height,opacity] duration-300 ease-out" : "transition-none",
                 mobileNavOpen ? "max-h-[560px] opacity-100" : "max-h-0 opacity-0 lg:max-h-none lg:opacity-100",
                 "lg:max-h-none lg:opacity-100",
               ].join(" ")}
