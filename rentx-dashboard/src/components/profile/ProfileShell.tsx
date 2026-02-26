@@ -248,7 +248,7 @@ export default function ProfileShell({
 
       const rowHeight = sampleCardHeight + gap;
       const rows = Math.max(1, Math.floor((viewportHeight + gap) / rowHeight));
-      const minimumItems = isBookingsTab && width < 1280 && !mobileNavOpen ? 2 : 1;
+      const minimumItems = (isBookingsTab || isNftsTab) && width < 1280 && !mobileNavOpen ? 2 : 1;
       setItemsPerPage(Math.max(minimumItems, rows * columns));
     }
 
