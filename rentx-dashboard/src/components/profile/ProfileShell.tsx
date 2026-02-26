@@ -49,6 +49,9 @@ type NftMetadata = {
   properties?: Record<string, unknown>;
 };
 
+const profileBookingsCache = new Map<string, Booking[]>();
+const profileNftMetadataCache = new Map<string, Record<string, NftMetadata>>();
+
 const ERC20_SYMBOL_ABI = ["function symbol() view returns (string)"] as const;
 
 const TAB_META: Record<ProfileTab, { title: string; subtitle: string; path: string }> = {
@@ -183,6 +186,16 @@ export default function ProfileShell({
 
     if (activeTab !== "bookings" && activeTab !== "nfts") return;
 
+    const walletKey = String(walletAddress).toLowerCase();
+    const cachedBookings = profileBookingsCache.get(walletKey);
+    if (cachedBookings) {
+      setBookings(cachedBookings);
+      setBookingsError(null);
+      setBookingsLoading(false);
+      setBookingsFetched(true);
+      return;
+    }
+
     let cancelled = false;
     async function loadBookings() {
       if (!cancelled) setBookingsFetched(false);
@@ -195,7 +208,9 @@ export default function ProfileShell({
           throw new Error(String(data?.error ?? "Failed to fetch bookings"));
         }
         if (!cancelled) {
-          setBookings(Array.isArray(data?.bookings) ? data.bookings : []);
+          const nextBookings = Array.isArray(data?.bookings) ? data.bookings : [];
+          profileBookingsCache.set(walletKey, nextBookings);
+          setBookings(nextBookings);
         }
       } catch (error: unknown) {
         if (!cancelled) setBookingsError(getErrorMessage(error, "Failed to fetch bookings"));
@@ -317,7 +332,20 @@ export default function ProfileShell({
   }, [safePage, totalPages]);
 
   React.useEffect(() => {
-    if (activeTab !== "nfts" || bookingsWithTokenIds.length === 0) {
+    if (activeTab !== "nfts" || bookingsWithTokenIds.length === 0 || !walletAddress) {
+      setNftsError(null);
+      setNftsLoading(false);
+      return;
+    }
+
+    const walletKey = walletAddress.toLowerCase();
+    const cachedMetadata = profileNftMetadataCache.get(walletKey) ?? {};
+    const missingTokenIds = bookingsWithTokenIds
+      .map((booking) => String(booking.tokenId))
+      .filter((tokenId) => !(tokenId in cachedMetadata));
+
+    if (missingTokenIds.length === 0) {
+      setNftMetadata(cachedMetadata);
       setNftsError(null);
       setNftsLoading(false);
       return;
@@ -327,10 +355,10 @@ export default function ProfileShell({
     async function loadMetadata() {
       setNftsLoading(true);
       setNftsError(null);
+      setNftMetadata(cachedMetadata);
       try {
         const pairs = await Promise.all(
-          bookingsWithTokenIds.map(async (booking) => {
-            const tokenId = String(booking.tokenId);
+          missingTokenIds.map(async (tokenId) => {
             const res = await fetch(`/api/metadata/${tokenId}`, { cache: "no-store" });
             const json = (await res.json().catch(() => ({}))) as NftMetadata;
             if (!res.ok) {
@@ -340,7 +368,9 @@ export default function ProfileShell({
           })
         );
         if (!cancelled) {
-          setNftMetadata(Object.fromEntries(pairs));
+          const merged = { ...cachedMetadata, ...Object.fromEntries(pairs) };
+          profileNftMetadataCache.set(walletKey, merged);
+          setNftMetadata(merged);
         }
       } catch (error: unknown) {
         if (!cancelled) setNftsError(getErrorMessage(error, "Failed to fetch NFT metadata"));
@@ -353,7 +383,7 @@ export default function ProfileShell({
     return () => {
       cancelled = true;
     };
-  }, [activeTab, bookingsWithTokenIds]);
+  }, [activeTab, bookingsWithTokenIds, walletAddress]);
 
   React.useEffect(() => {
     if (activeTab !== "nfts" || bookingsWithTokenIds.length === 0) {
