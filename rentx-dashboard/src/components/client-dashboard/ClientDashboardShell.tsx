@@ -236,7 +236,9 @@ export default function ClientDashboardShell({
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = React.useState<string | null>(null);
   const listViewportRef = React.useRef<HTMLDivElement | null>(null);
-  const [itemsPerPage, setItemsPerPage] = React.useState(4);
+  const [itemsPerPage, setItemsPerPage] = React.useState(1);
+  const prevItemsPerPageRef = React.useRef(1);
+  const pendingSidebarLayoutRemapRef = React.useRef(false);
   const [bookingsGridCols, setBookingsGridCols] = React.useState(1);
 
   const marketplaceAddress = process.env.NEXT_PUBLIC_MARKETPLACE_ADDRESS ?? "";
@@ -374,25 +376,61 @@ export default function ClientDashboardShell({
     if (!isMyServicesTab && !isBookedServicesTab) return;
 
     function recalculateItemsPerPage() {
+      const viewport = listViewportRef.current;
+      if (!viewport) return;
+      const sampleCard = viewport.querySelector<HTMLElement>("[data-page-card]");
+      const viewportHeight = viewport.clientHeight;
+      const sampleCardHeight = sampleCard?.getBoundingClientRect().height ?? (isMyServicesTab ? 330 : 265);
+      const gap = isMyServicesTab ? 20 : 16;
       const width = window.innerWidth;
-      if (width >= 1280) {
-        setItemsPerPage(4); // 2 columns x 2 rows on xl
-        setBookingsGridCols(2);
-        return;
+      const columns = isMyServicesTab ? (width >= 1280 ? 3 : width >= 768 ? 2 : 1) : width >= 1280 ? 2 : 1;
+      const rowHeight = sampleCardHeight + gap;
+      const rows = Math.max(1, Math.floor((viewportHeight + gap) / rowHeight));
+      const minimumItems = (isMyServicesTab || isBookedServicesTab) && width < 1280 && !mobileNavOpen ? 2 : 1;
+
+      if (isBookedServicesTab) {
+        setBookingsGridCols(columns);
       }
-      if (width >= 768) {
-        setItemsPerPage(3);
-        setBookingsGridCols(1);
-        return;
-      }
-      setItemsPerPage(2);
-      setBookingsGridCols(1);
+      setItemsPerPage(Math.max(minimumItems, rows * columns));
     }
 
     recalculateItemsPerPage();
     window.addEventListener("resize", recalculateItemsPerPage);
     return () => window.removeEventListener("resize", recalculateItemsPerPage);
-  }, [isBookedServicesTab, isMyServicesTab]);
+  }, [bookings.length, isBookedServicesTab, isMyServicesTab, mobileNavOpen, myServices.length, safePage]);
+
+  React.useEffect(() => {
+    const prevItemsPerPage = Math.max(1, prevItemsPerPageRef.current);
+    const nextItemsPerPage = Math.max(1, itemsPerPage);
+    const sidebarTogglePending = pendingSidebarLayoutRemapRef.current;
+
+    if (prevItemsPerPage === nextItemsPerPage) {
+      if (sidebarTogglePending) pendingSidebarLayoutRemapRef.current = false;
+      return;
+    }
+
+    prevItemsPerPageRef.current = nextItemsPerPage;
+
+    if (!sidebarTogglePending) return;
+    pendingSidebarLayoutRemapRef.current = false;
+
+    if (!canNormalizePage) return;
+    if (!isMyServicesTab && !isBookedServicesTab) return;
+
+    const firstVisibleIndex = (normalizedPage - 1) * prevItemsPerPage;
+    const remappedPage = Math.floor(firstVisibleIndex / nextItemsPerPage) + 1;
+    if (remappedPage === normalizedPage) return;
+
+    const base = isMyServicesTab ? "/client-dashboard/my-services" : "/client-dashboard/booked-services";
+    router.replace(remappedPage <= 1 ? base : `${base}/${remappedPage}`);
+  }, [
+    canNormalizePage,
+    isBookedServicesTab,
+    isMyServicesTab,
+    itemsPerPage,
+    normalizedPage,
+    router,
+  ]);
 
   const pageStart = (safePage - 1) * Math.max(1, itemsPerPage);
   const pageEnd = pageStart + Math.max(1, itemsPerPage);
@@ -809,7 +847,7 @@ export default function ClientDashboardShell({
   const nativeTokenSymbol = nativeTokenLabel.startsWith("POL /") ? "POL" : "ETH";
 
   return (
-    <div className="h-screen overflow-hidden bg-[color:var(--bg)]">
+    <div className="min-h-screen overflow-y-auto bg-[color:var(--bg)] lg:h-screen lg:overflow-hidden">
       <div
         className="pointer-events-none fixed inset-0 -z-10"
         style={{
@@ -818,7 +856,7 @@ export default function ClientDashboardShell({
         }}
       />
 
-      <div className="flex h-screen w-full flex-col overflow-hidden lg:flex-row">
+      <div className="flex min-h-screen w-full flex-col overflow-visible lg:h-screen lg:overflow-hidden lg:flex-row">
         <aside className="w-full shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/60 backdrop-blur-xl lg:h-screen lg:w-[300px] lg:border-b-0 lg:border-r">
           <div className="flex h-full flex-col px-3 py-4">
             <div className="flex items-center justify-between gap-3 px-2">
@@ -834,7 +872,10 @@ export default function ClientDashboardShell({
                 <button
                   type="button"
                   className="rx-btn rx-btn-ghost px-3 py-2"
-                  onClick={() => setMobileNavOpen((v) => !v)}
+                  onClick={() => {
+                    pendingSidebarLayoutRemapRef.current = true;
+                    setMobileNavOpen((v) => !v);
+                  }}
                   aria-label={mobileNavOpen ? "Collapse menu" : "Expand menu"}
                 >
                   {mobileNavOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
@@ -889,7 +930,7 @@ export default function ClientDashboardShell({
           </div>
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-40 border-b border-[color:var(--border)] bg-[color:var(--bg)]/70 backdrop-blur-xl">
             <div className="px-4 py-3 sm:px-6 sm:py-4">
               <div className="flex items-center justify-between gap-4">
@@ -916,7 +957,7 @@ export default function ClientDashboardShell({
             </div>
           </header>
 
-          <main className="flex flex-1 flex-col overflow-hidden px-6 py-6">
+          <main className="flex flex-1 flex-col overflow-visible px-6 py-6 lg:overflow-hidden">
             {activeTab === "my-services" && (
               <section className="flex h-full min-h-0 flex-col gap-4">
                 {servicesLoading && <div className="rx-card p-5 text-sm">Loading your services...</div>}
@@ -932,7 +973,7 @@ export default function ClientDashboardShell({
                 {!servicesLoading && !servicesError && myServices.length > 0 && (
                   <>
                     <div ref={listViewportRef} className="min-h-0 flex-1 overflow-hidden">
-                      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
                         {visibleMyServices.map((service, index) => (
                           <article data-page-card key={service._id ?? `service-${index}`} className="rx-card min-h-[290px] p-5">
                             <div className="flex items-start justify-between gap-3">
