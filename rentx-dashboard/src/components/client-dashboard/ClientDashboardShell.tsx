@@ -11,6 +11,7 @@ import {
   BriefcaseBusiness,
   CalendarDays,
   ChevronDown,
+  ChevronUp,
   CircleDollarSign,
   ListChecks,
   Moon,
@@ -199,6 +200,8 @@ export default function ClientDashboardShell({
   const walletAddress = user?.wallet_address ?? "";
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
+  const [mobileNavPrefLoaded, setMobileNavPrefLoaded] = React.useState(false);
 
   const [services, setServices] = React.useState<Service[]>([]);
   const [servicesLoading, setServicesLoading] = React.useState(false);
@@ -300,6 +303,17 @@ export default function ClientDashboardShell({
   );
 
   React.useEffect(() => setMounted(true), []);
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = window.localStorage.getItem("client-dashboard-mobile-nav-open");
+    setMobileNavOpen(saved === null ? true : saved === "1");
+    setMobileNavPrefLoaded(true);
+  }, []);
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!mobileNavPrefLoaded) return;
+    window.localStorage.setItem("client-dashboard-mobile-nav-open", mobileNavOpen ? "1" : "0");
+  }, [mobileNavOpen, mobileNavPrefLoaded]);
 
   React.useEffect(() => {
     function onPointerDown(event: PointerEvent) {
@@ -807,39 +821,69 @@ export default function ClientDashboardShell({
       <div className="flex h-screen w-full flex-col overflow-hidden lg:flex-row">
         <aside className="w-full shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/60 backdrop-blur-xl lg:h-screen lg:w-[300px] lg:border-b-0 lg:border-r">
           <div className="flex h-full flex-col px-3 py-4">
-            <div className="px-2">
-              <Link className="rx-btn rx-btn-ghost w-full justify-start px-3 py-2.5" href="/dashboard">
-                <ArrowLeft size={16} />
-                Dashboard
-              </Link>
+            <div className="flex items-center justify-between gap-3 px-2">
+              <div>
+                <div className="text-sm font-semibold font-display">Client navigation</div>
+                <div className="rx-muted text-xs">Menu</div>
+              </div>
+              <div className="flex items-center gap-2 lg:hidden">
+                <Link className="rx-btn rx-btn-ghost px-3 py-2" href="/dashboard" aria-label="Go to dashboard">
+                  <ArrowLeft size={16} />
+                  <span className="hidden sm:inline">Dashboard</span>
+                </Link>
+                <button
+                  type="button"
+                  className="rx-btn rx-btn-ghost px-3 py-2"
+                  onClick={() => setMobileNavOpen((v) => !v)}
+                  aria-label={mobileNavOpen ? "Collapse menu" : "Expand menu"}
+                >
+                  {mobileNavOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                </button>
+              </div>
             </div>
 
-            <div className="mt-4 space-y-2.5 px-2">
-              {Object.entries(TAB_META).map(([key, meta]) => {
-                const Icon = meta.icon;
-                const isActive = activeTab === key;
-                return (
-                  <Link
-                    key={key}
-                    href={meta.path}
-                    className={`block w-full rounded-2xl px-3 py-3 text-left text-sm transition ${
-                      isActive ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]" : "hover:bg-[color:var(--bg)]/40"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 font-semibold">
-                      <Icon size={16} />
-                      <span>{meta.title}</span>
-                    </div>
-                    <div className="rx-muted mt-1 text-xs">{meta.subtitle}</div>
-                  </Link>
-                );
-              })}
-            </div>
+            <div
+              className={[
+                "overflow-hidden transition-[max-height,opacity] duration-300 ease-out lg:flex lg:h-full lg:flex-col",
+                mobileNavOpen ? "max-h-[560px] opacity-100" : "max-h-0 opacity-0 lg:max-h-none lg:opacity-100",
+                "lg:max-h-none lg:opacity-100",
+              ].join(" ")}
+            >
+              <div className="mt-4 px-2">
+                <Link className="hidden w-full justify-start px-3 py-2.5 lg:inline-flex rx-btn rx-btn-ghost" href="/dashboard">
+                  <ArrowLeft size={16} />
+                  Dashboard
+                </Link>
+              </div>
 
-            <div className="lg:mt-auto mt-4 px-2 pb-2">
-              <div className="rx-card p-4">
-                <div className="text-xs rx-muted">Provider wallet</div>
-                <div className="mt-1 text-sm font-semibold">{shortAddr(walletAddress)}</div>
+              <div className="mt-4 space-y-2.5 px-2">
+                {Object.entries(TAB_META).map(([key, meta]) => {
+                  const Icon = meta.icon;
+                  const isActive = activeTab === key;
+                  return (
+                    <Link
+                      key={key}
+                      href={meta.path}
+                      className={`block w-full rounded-2xl px-3 py-3 text-left text-sm transition ${
+                        isActive ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]" : "hover:bg-[color:var(--bg)]/40"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 font-semibold">
+                        <Icon size={16} />
+                        <span>{meta.title}</span>
+                      </div>
+                      <div className="rx-muted mt-1 text-xs">{meta.subtitle}</div>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <div className="lg:mt-auto mt-4 px-2 pb-2">
+                <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-4">
+                  <div className="text-xs rx-muted">Provider wallet</div>
+                  <div className="mt-1 text-sm font-semibold">{shortAddr(walletAddress)}</div>
+                  <div className="rx-muted mt-2 text-xs">Used for service ownership, bookings, and withdrawals.</div>
+                </div>
               </div>
             </div>
           </div>
