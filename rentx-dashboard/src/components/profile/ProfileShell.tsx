@@ -149,11 +149,19 @@ export default function ProfileShell({
   const [tokenSymbolByAddress, setTokenSymbolByAddress] = React.useState<Record<string, string>>({});
   const [nativeTokenSymbol, setNativeTokenSymbol] = React.useState("ETH");
   const [copySuccess, setCopySuccess] = React.useState(false);
-  const [mobileNavOpen, setMobileNavOpen] = React.useState(true);
+  const [mobileNavOpen, setMobileNavOpen] = React.useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    const saved = window.localStorage.getItem("profile-mobile-nav-open");
+    return saved === null ? true : saved === "1";
+  });
   const listViewportRef = React.useRef<HTMLDivElement | null>(null);
   const [itemsPerPage, setItemsPerPage] = React.useState(1);
 
   React.useEffect(() => setMounted(true), []);
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("profile-mobile-nav-open", mobileNavOpen ? "1" : "0");
+  }, [mobileNavOpen]);
 
   const walletAddress = user?.wallet_address ?? null;
   const hasWallet = Boolean(walletAddress);
@@ -240,13 +248,14 @@ export default function ProfileShell({
 
       const rowHeight = sampleCardHeight + gap;
       const rows = Math.max(1, Math.floor((viewportHeight + gap) / rowHeight));
-      setItemsPerPage(Math.max(1, rows * columns));
+      const minimumItems = isBookingsTab && width < 1280 && !mobileNavOpen ? 2 : 1;
+      setItemsPerPage(Math.max(minimumItems, rows * columns));
     }
 
     recalculateItemsPerPage();
     window.addEventListener("resize", recalculateItemsPerPage);
     return () => window.removeEventListener("resize", recalculateItemsPerPage);
-  }, [isBookingsTab, isNftsTab, safePage, bookings.length, bookingsWithTokenIds.length]);
+  }, [isBookingsTab, isNftsTab, safePage, bookings.length, bookingsWithTokenIds.length, mobileNavOpen]);
 
   const pageStart = (safePage - 1) * Math.max(1, itemsPerPage);
   const pageEnd = pageStart + Math.max(1, itemsPerPage);
