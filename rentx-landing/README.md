@@ -32,6 +32,14 @@ npm run dev
 
 App runs on `http://localhost:3000` by default.
 
+## Environment Variables
+
+Create `.env.local` (or copy from `.env.example`) and configure:
+
+```bash
+BACKEND_API_URL=https://backend.realchainx.net
+```
+
 ## Available Scripts
 
 - `npm run dev` - start development server
@@ -50,6 +58,6 @@ App runs on `http://localhost:3000` by default.
 
 ## Notes
 
-- This app currently has no required environment variables.
+- The waitlist form calls `POST /api/waitlist` (Next.js route handler), which proxies to `${BACKEND_API_URL}/api/waitlist/join`.
 - Some content in `page.tsx` is intentionally placeholder/demo copy and can be replaced with production messaging.
 - Metadata in `layout.tsx` is set for deployed preview URLs and can be updated for final domain branding.
