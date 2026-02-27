@@ -989,10 +989,10 @@ function Footer() {
           </div>
         </div>
 
-        <div className="rx-muted mt-6 text-xs leading-relaxed">
+        {/* <div className="rx-muted mt-6 text-xs leading-relaxed">
           Disclaimer: This template is for product/marketing presentation. Add your jurisdiction-specific compliance,
           legal text, and settlement disclosures before going live.
-        </div>
+        </div> */}
       </div>
     </footer>
   );
