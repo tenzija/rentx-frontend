@@ -958,6 +958,13 @@ function CTA() {
 }
 
 function Footer() {
+  const footerLinks = [
+    { label: "Privacy", href: "/privacy" },
+    { label: "Terms", href: "/terms" },
+    { label: "Partners", href: "/partners" },
+    { label: "Contact", href: "/contact" },
+  ];
+
   return (
     <footer className="border-t border-[color:var(--border)]">
       <div className="rx-container py-10">
@@ -970,10 +977,14 @@ function Footer() {
           </div>
 
           <div className="flex flex-wrap gap-3 text-sm">
-            {["Privacy", "Terms", "Partners", "Contact"].map((t) => (
-              <a key={t} href="#" className="rx-pill hover:opacity-100 opacity-80">
-                {t}
-              </a>
+            {footerLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="rx-pill opacity-80 transition hover:opacity-100"
+              >
+                {link.label}
+              </Link>
             ))}
           </div>
         </div>
