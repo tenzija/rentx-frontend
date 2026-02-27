@@ -21,7 +21,6 @@ import {
   Lock,
   Sun,
   Moon,
-  Laptop,
   Play,
 } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -808,6 +807,61 @@ function FAQ() {
 }
 
 function CTA() {
+  const [email, setEmail] = React.useState("");
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
+
+  async function onJoinWaitlist(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (isSubmitting) return;
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
+
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    if (!isValidEmail) {
+      setErrorMessage("Enter a valid email address.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const res = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: normalizedEmail }),
+      });
+
+      const data = (await res.json().catch(() => null)) as
+        | { error?: string; alreadyJoined?: boolean }
+        | null;
+
+      if (!res.ok) {
+        const message =
+          data?.error ??
+          (res.status === 429
+            ? "Too many requests. Please try again in a minute."
+            : "Could not join waitlist. Please try again.");
+        setErrorMessage(message);
+        return;
+      }
+
+      setSuccessMessage(
+        data?.alreadyJoined
+          ? "You are already on the waitlist."
+          : "You are in. We will reach out with updates soon."
+      );
+      setEmail("");
+    } catch {
+      setErrorMessage("Network error. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
   return (
     <section id="cta" className="rx-container py-20 sm:py-28">
       <div
@@ -830,19 +884,40 @@ function CTA() {
               Add your real copy, regulatory notes, partner onboarding, and a product demo video when ready.
             </p>
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <input
-                className="w-full rounded-full border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-5 py-3 text-sm outline-none focus:shadow-[var(--ring)]"
-                placeholder="Email for early access"
-              />
-              <button className="rx-btn rx-btn-primary whitespace-nowrap" type="button">
-                Join waitlist <ArrowRight size={16} />
-              </button>
-            </div>
-
-            <div className="rx-muted mt-4 text-xs">
-              Tip: connect this to a simple API route (POST /api/waitlist) later.
-            </div>
+            <form className="mt-6" onSubmit={onJoinWaitlist} noValidate>
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={cx(
+                    "w-full rounded-full border bg-[color:var(--bg)]/60 px-5 py-3 text-sm outline-none focus:shadow-[var(--ring)]",
+                    errorMessage
+                      ? "border-red-500/80"
+                      : "border-[color:var(--border)]"
+                  )}
+                  placeholder="Email for early access"
+                  autoComplete="email"
+                  inputMode="email"
+                  aria-label="Email for early access"
+                  aria-invalid={Boolean(errorMessage)}
+                  disabled={isSubmitting}
+                />
+                <button
+                  className="rx-btn rx-btn-primary whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-70"
+                  type="submit"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? "Joining..." : "Join waitlist"} <ArrowRight size={16} />
+                </button>
+              </div>
+              {errorMessage ? (
+                <p className="mt-3 text-xs text-red-500">{errorMessage}</p>
+              ) : null}
+              {successMessage ? (
+                <p className="mt-3 text-xs text-emerald-500">{successMessage}</p>
+              ) : null}
+            </form>
           </div>
 
           <div className="md:col-span-5">
