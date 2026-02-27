@@ -915,7 +915,7 @@ function CTA() {
                 <p className="mt-3 text-xs text-red-500">{errorMessage}</p>
               ) : null}
               {successMessage ? (
-                <p className="mt-3 text-xs text-emerald-500">{successMessage}</p>
+                <p className="mt-3 text-xs text-[color:var(--gold)]">{successMessage}</p>
               ) : null}
             </form>
           </div>
