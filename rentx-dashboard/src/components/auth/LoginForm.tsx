@@ -95,9 +95,9 @@ export default function LoginForm({ nextUrl }: { nextUrl: string }) {
             </form>
           </div>
 
-          <div className="rx-muted mt-6 text-center text-xs">
+          {/* <div className="rx-muted mt-6 text-center text-xs">
             Backend auth is now live (JWT + refresh cookie via your Express API).
-          </div>
+          </div> */}
         </div>
       </div>
     </div>
