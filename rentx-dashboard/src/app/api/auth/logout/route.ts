@@ -15,12 +15,14 @@ export async function POST(req: Request) {
   const res = NextResponse.json({ ok: true });
   if (backendRes) forwardSetCookies(backendRes, res);
 
-  // Explicitly clear frontend-managed auth cookies and common backend token cookies.
+  // Explicitly clear frontend-managed auth cookies.
   res.cookies.set(SESSION_COOKIE, "", { path: "/", maxAge: 0 });
   res.cookies.set(USER_PROFILE_COOKIE, "", { path: "/", maxAge: 0 });
   res.cookies.set(ACCESS_COOKIE, "", { path: "/", maxAge: 0 });
-  res.cookies.set("refresh_token", "", { path: "/", maxAge: 0 });
   res.cookies.set("access_token", "", { path: "/", maxAge: 0 });
+  res.cookies.set("refresh_token", "", { path: "/api/auth", maxAge: 0 });
+
+  // Backend owns refresh_token; we also clear the known backend cookie path defensively.
 
   return res;
 }
