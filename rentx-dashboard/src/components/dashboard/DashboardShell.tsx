@@ -25,7 +25,7 @@ import { useTheme } from "next-themes";
 import Image from "next/image";
 import { CATALOG, TabKey, CatalogItem } from "@/lib/catalog";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 const LABELS: Record<TabKey, string> = {
   buy: "Buy",
@@ -64,6 +64,19 @@ function serviceTypeForTab(tab: TabKey): number {
   }
 }
 
+function tabFromSearchParam(value: string | null): TabKey {
+  switch (value) {
+    case "buy":
+    case "rent_daily":
+    case "rent_monthly":
+    case "flights":
+    case "activities":
+      return value;
+    default:
+      return "buy";
+  }
+}
+
 function shortAddr(a: string) {
   if (!a?.startsWith("0x") || a.length < 10) return a ?? "";
   return `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -98,10 +111,25 @@ function formatAmountPerUnit(rawAmount?: string, decimals = 18) {
 
 export default function DashboardShell({ initialAuthed }: { initialAuthed: boolean }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { authed, user, refresh } = useAuth();
   const effectiveAuthed = authed || initialAuthed;
 
-  const [active, setActive] = React.useState<TabKey>("buy");
+  const active = tabFromSearchParam(searchParams.get("tab"));
+
+  const setActiveTab = React.useCallback((tab: TabKey) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (tab === "buy") {
+      params.delete("tab");
+    } else {
+      params.set("tab", tab);
+    }
+
+    const nextQuery = params.toString();
+    const nextUrl = nextQuery ? `${pathname}?${nextQuery}` : pathname;
+    router.replace(nextUrl, { scroll: false });
+  }, [pathname, router, searchParams]);
 
   // Search
   const [query, setQuery] = React.useState("");
@@ -355,7 +383,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
               <div className="mt-4 space-y-2.5 px-2">
                 {/* Buy */}
                 <button
-                  onClick={() => setActive("buy")}
+                  onClick={() => setActiveTab("buy")}
                   className={`w-full rounded-2xl px-3 py-3 text-left text-sm transition ${
                     active === "buy"
                       ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]"
@@ -409,7 +437,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                       ].join(" ")}
                     >
                       <button
-                        onClick={() => setActive("rent_daily")}
+                        onClick={() => setActiveTab("rent_daily")}
                         className={`w-full rounded-2xl px-3 py-2.5 text-left text-sm transition ${
                           active === "rent_daily"
                             ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]"
@@ -424,7 +452,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                       </button>
 
                       <button
-                        onClick={() => setActive("rent_monthly")}
+                        onClick={() => setActiveTab("rent_monthly")}
                         className={`w-full rounded-2xl px-3 py-2.5 text-left text-sm transition ${
                           active === "rent_monthly"
                             ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]"
@@ -443,7 +471,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
 
                 {/* Flights */}
                 <button
-                  onClick={() => setActive("flights")}
+                  onClick={() => setActiveTab("flights")}
                   className={`w-full rounded-2xl px-3 py-3 text-left text-sm transition ${
                     active === "flights"
                       ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]"
@@ -459,7 +487,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
 
                 {/* Activities */}
                 <button
-                  onClick={() => setActive("activities")}
+                  onClick={() => setActiveTab("activities")}
                   className={`w-full rounded-2xl px-3 py-3 text-left text-sm transition ${
                     active === "activities"
                       ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]"
