@@ -77,6 +77,12 @@ function tabFromSearchParam(value: string | null): TabKey {
   }
 }
 
+function pageFromSearchParam(value: string | null): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 1) return 1;
+  return Math.floor(parsed);
+}
+
 function shortAddr(a: string) {
   if (!a?.startsWith("0x") || a.length < 10) return a ?? "";
   return `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -117,8 +123,11 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
   const effectiveAuthed = authed || initialAuthed;
 
   const active = tabFromSearchParam(searchParams.get("tab"));
+  const normalizedPage = pageFromSearchParam(searchParams.get("page"));
+  const listViewportRef = React.useRef<HTMLDivElement | null>(null);
+  const [itemsPerPage, setItemsPerPage] = React.useState(1);
 
-  const setActiveTab = React.useCallback((tab: TabKey) => {
+  const buildDashboardHref = React.useCallback((tab: TabKey, page: number) => {
     const params = new URLSearchParams(searchParams.toString());
     if (tab === "buy") {
       params.delete("tab");
@@ -126,10 +135,19 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
       params.set("tab", tab);
     }
 
+    if (page <= 1) {
+      params.delete("page");
+    } else {
+      params.set("page", String(page));
+    }
+
     const nextQuery = params.toString();
-    const nextUrl = nextQuery ? `${pathname}?${nextQuery}` : pathname;
-    router.replace(nextUrl, { scroll: false });
-  }, [pathname, router, searchParams]);
+    return nextQuery ? `${pathname}?${nextQuery}` : pathname;
+  }, [pathname, searchParams]);
+
+  const setActiveTab = React.useCallback((tab: TabKey) => {
+    router.replace(buildDashboardHref(tab, 1), { scroll: false });
+  }, [buildDashboardHref, router]);
 
   // Search
   const [query, setQuery] = React.useState("");
@@ -302,6 +320,56 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
     });
   }, [baseItems, q]);
 
+  React.useEffect(() => {
+    function recalculateItemsPerPage() {
+      const viewport = listViewportRef.current;
+      if (!viewport) return;
+
+      const sampleCard = viewport.querySelector<HTMLElement>("[data-page-card]");
+      const width = window.innerWidth;
+      const viewportHeight = viewport.clientHeight;
+      const sampleCardHeight =
+        sampleCard?.getBoundingClientRect().height ?? (width >= 1280 ? 210 : width >= 768 ? 260 : 250);
+      const gap = width >= 768 ? 16 : 14;
+      const columns = width >= 1280 ? 3 : width >= 768 ? 2 : 1;
+      const rowHeight = sampleCardHeight + gap;
+      const rows = Math.max(1, Math.floor((viewportHeight + gap) / rowHeight));
+      const minimumItems = width < 768 ? 1 : 2;
+      setItemsPerPage(Math.max(minimumItems, rows * columns));
+    }
+
+    recalculateItemsPerPage();
+    window.addEventListener("resize", recalculateItemsPerPage);
+    return () => window.removeEventListener("resize", recalculateItemsPerPage);
+  }, [active, filteredItems.length, mobileNavOpen]);
+
+  const totalPages = React.useMemo(() => {
+    return Math.max(1, Math.ceil(filteredItems.length / Math.max(1, itemsPerPage)));
+  }, [filteredItems.length, itemsPerPage]);
+
+  const safePage = Math.min(normalizedPage, totalPages);
+
+  React.useEffect(() => {
+    if (normalizedPage === safePage) return;
+    router.replace(buildDashboardHref(active, safePage), { scroll: false });
+  }, [active, buildDashboardHref, normalizedPage, router, safePage]);
+
+  const pageStart = (safePage - 1) * Math.max(1, itemsPerPage);
+  const pageEnd = pageStart + Math.max(1, itemsPerPage);
+  const visibleItems = React.useMemo(() => filteredItems.slice(pageStart, pageEnd), [filteredItems, pageEnd, pageStart]);
+
+  const pageLinks = React.useMemo(() => {
+    if (totalPages <= 1) return [1];
+    const pages = new Set<number>([1, totalPages, safePage - 1, safePage, safePage + 1]);
+    return Array.from(pages)
+      .filter((p) => p >= 1 && p <= totalPages)
+      .sort((a, b) => a - b);
+  }, [safePage, totalPages]);
+
+  function pageHref(page: number) {
+    return buildDashboardHref(active, Math.max(1, page));
+  }
+
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     setUserMenuOpen(false);
@@ -327,7 +395,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
   const userEmail = user?.email ?? "Account";
 
   return (
-    <div className="min-h-screen bg-[color:var(--bg)]">
+    <div className="min-h-screen overflow-y-auto bg-[color:var(--bg)] lg:h-screen lg:overflow-hidden">
       {/* Background glow */}
       <div
         className="pointer-events-none fixed inset-0 -z-10"
@@ -338,9 +406,9 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
       />
 
       {/* App shell */}
-      <div className="flex min-h-screen w-full flex-col lg:flex-row">
+      <div className="flex min-h-screen w-full flex-col overflow-visible lg:h-screen lg:overflow-hidden lg:flex-row">
         {/* Sidebar */}
-        <aside className="w-full shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/60 backdrop-blur-xl lg:h-screen lg:w-[260px] xl:w-[300px] lg:border-b-0 lg:border-r">
+        <aside className="w-full shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/60 backdrop-blur-xl lg:h-screen lg:w-[260px] lg:overflow-y-auto xl:w-[300px] lg:border-b-0 lg:border-r">
           <div className="flex h-full flex-col px-3 py-4">
             {/* Brand + mobile dropdown toggle */}
             <div className="flex items-center justify-between gap-3">
@@ -526,7 +594,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
         </aside>
 
         {/* Main */}
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col lg:min-h-0">
           {/* Header */}
           <header className="sticky top-0 z-40 border-b border-[color:var(--border)] bg-[color:var(--bg)]/70 backdrop-blur-xl">
             <div className="px-4 py-3 sm:px-6 sm:py-4">
@@ -682,30 +750,32 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
           </header>
 
           {/* Content */}
-          <main className="flex-1 px-6 py-6">
+          <main className="flex min-h-0 flex-1 flex-col px-4 py-4 sm:px-6 sm:py-6">
             {filteredItems.length === 0 ? (
-              <div className="rx-card p-8">
+              <div className="rx-card p-6 sm:p-8">
                 <div className="text-lg font-semibold font-display">No matches</div>
                 <div className="rx-muted mt-2 text-sm">
                   Try searching by city, title, or property type.
                 </div>
               </div>
             ) : (
-              <motion.div
-                className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3"
+              <div ref={listViewportRef} className="min-h-0 flex-1 overflow-hidden">
+                <motion.div
+                  className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, ease: "easeOut" }}
-                key={active}
+                key={`${active}-${safePage}`}
               >
-                {filteredItems.map((it) => (
+                {visibleItems.map((it) => (
                   <button
+                    data-page-card
                     key={it.id}
                     onClick={() => onSelectItem(it)}
                     className="rx-card group overflow-hidden text-left"
                     type="button"
                   >
-                    <div className="relative aspect-[16/10] overflow-hidden">
+                    <div className="relative aspect-[16/9] overflow-hidden xl:aspect-[2/1]">
                       <Image
                         src={it.image}
                         alt={it.title}
@@ -735,8 +805,8 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                         </div>
                       )}
 
-                      <div className="absolute bottom-4 left-4 right-4">
-                        <div className="text-base font-semibold text-white">
+                      <div className="absolute bottom-3 left-3 right-3">
+                        <div className="text-sm font-semibold text-white sm:text-base">
                           {it.title}
                         </div>
                         <div className="text-xs text-white/80">
@@ -745,32 +815,62 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                       </div>
                     </div>
 
-                    <div className="p-4">
-                      <div className="flex items-center justify-between">
+                    <div className="p-3">
+                      <div className="flex items-center justify-between gap-3">
                         <span className="rx-pill">Balkan Picks</span>
 
                         {effectiveAuthed ? (
-                          <div className="text-right text-sm">
+                          <div className="text-right text-xs sm:text-sm">
                             <div className="rx-muted">{it.priceEur}</div>
                             <div className="font-semibold text-[color:var(--gold)]">
                               {it.priceBtc}
                             </div>
                           </div>
                         ) : (
-                          <div className="text-right text-sm">
+                          <div className="text-right text-xs sm:text-sm">
                             <div className="rx-muted">€ —</div>
                             <div className="rx-muted">BTC —</div>
                           </div>
                         )}
                       </div>
 
-                      <div className="rx-muted mt-3 text-xs">
+                      <div className="rx-muted mt-2 text-xs">
                         Click to {effectiveAuthed ? "open details" : "login and unlock"}
                       </div>
                     </div>
                   </button>
                 ))}
-              </motion.div>
+                </motion.div>
+              </div>
+            )}
+            {filteredItems.length > 0 && totalPages > 1 && (
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <Link
+                  href={pageHref(safePage - 1)}
+                  className={`rx-btn rx-btn-ghost px-3 py-2 text-sm ${safePage <= 1 ? "pointer-events-none opacity-50" : ""}`}
+                  aria-disabled={safePage <= 1}
+                >
+                  Prev
+                </Link>
+                {pageLinks.map((page) => (
+                  <Link
+                    key={`dashboard-page-${page}`}
+                    href={pageHref(page)}
+                    className={`rx-btn px-3 py-2 text-sm ${page === safePage ? "rx-btn-primary" : "rx-btn-ghost"}`}
+                  >
+                    {page}
+                  </Link>
+                ))}
+                <Link
+                  href={pageHref(safePage + 1)}
+                  className={`rx-btn rx-btn-ghost px-3 py-2 text-sm ${
+                    safePage >= totalPages ? "pointer-events-none opacity-50" : ""
+                  }`}
+                  aria-disabled={safePage >= totalPages}
+                >
+                  Next
+                </Link>
+              </div>
             )}
           </main>
         </div>
