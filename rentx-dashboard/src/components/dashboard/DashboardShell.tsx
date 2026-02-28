@@ -338,6 +338,10 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
 
       const sampleCard = viewport.querySelector<HTMLElement>("[data-page-card]");
       const width = window.innerWidth;
+      if (width < 768) {
+        setItemsPerPage(mobileNavOpen ? 1 : 2);
+        return;
+      }
       const viewportHeight = viewport.clientHeight;
       const sampleCardHeight =
         sampleCard?.getBoundingClientRect().height ?? (width >= 1280 ? 210 : width >= 768 ? 260 : 250);
@@ -345,8 +349,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
       const columns = width >= 1280 ? 3 : width >= 768 ? 2 : 1;
       const rowHeight = sampleCardHeight + gap;
       const rows = Math.max(1, Math.floor((viewportHeight + gap) / rowHeight));
-      const minimumItems = width < 768 ? 1 : 2;
-      setItemsPerPage(Math.max(minimumItems, rows * columns));
+      setItemsPerPage(Math.max(2, rows * columns));
     }
 
     recalculateItemsPerPage();
