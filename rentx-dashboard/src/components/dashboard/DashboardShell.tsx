@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import Image from "next/image";
-import { CATALOG, TabKey, CatalogItem } from "@/lib/catalog";
+import type { TabKey, CatalogItem } from "@/lib/catalog";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
@@ -37,6 +37,7 @@ const LABELS: Record<TabKey, string> = {
 
 type BackendService = {
   _id?: string;
+  serviceType?: number;
   title?: string;
   description?: string;
   providerAddress?: string;
@@ -54,13 +55,24 @@ const ERC20_META_ABI = [
   "function decimals() view returns (uint8)",
 ] as const;
 
-function serviceTypeForTab(tab: TabKey): number {
+function tabForServiceType(serviceType?: number): TabKey | null {
+  switch (serviceType) {
+    case 0: return "buy";
+    case 1: return "rent_daily";
+    case 2: return "rent_monthly";
+    case 3: return "flights";
+    case 4: return "activities";
+    default: return null;
+  }
+}
+
+function fallbackImageForTab(tab: TabKey) {
   switch (tab) {
-    case "buy": return 0;
-    case "rent_daily": return 1;
-    case "rent_monthly": return 2;
-    case "flights": return 3;
-    case "activities": return 4;
+    case "buy": return "/images/beograd.jpg";
+    case "rent_daily": return "/images/ns.jpg";
+    case "rent_monthly": return "/images/beograd2.jpg";
+    case "flights": return "/images/flight.jpg";
+    case "activities": return "/images/activity.jpg";
   }
 }
 
@@ -194,7 +206,8 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
 
   const activeLabel = LABELS[active];
 
-  const [remoteItems, setRemoteItems] = React.useState<CatalogItem[] | null>(null);
+  const [remoteItems, setRemoteItems] = React.useState<CatalogItem[]>([]);
+  const [servicesLoading, setServicesLoading] = React.useState(true);
   const tokenMetaCacheRef = React.useRef<Record<string, TokenMeta>>({});
 
   React.useEffect(() => {
@@ -202,8 +215,8 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
 
     async function load() {
       try {
-        const st = serviceTypeForTab(active);
-        const r = await fetch(`/api/services?serviceType=${st}`, { cache: "no-store" });
+        if (!cancelled) setServicesLoading(true);
+        const r = await fetch("/api/services", { cache: "no-store" });
         const j = await r.json().catch(() => ({}));
 
         const itemsFromBackend = Array.isArray(j.items) ? j.items : [];
@@ -261,13 +274,9 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
 
         tokenMetaCacheRef.current = nextTokenMeta;
 
-        const mapped: CatalogItem[] = itemsFromBackend.map((s: BackendService) => {
-          const imgFallback =
-            active === "buy" ? "/images/beograd.jpg"
-            : active === "rent_daily" ? "/images/ns.jpg"
-            : active === "rent_monthly" ? "/images/beograd2.jpg"
-            : active === "flights" ? "/images/flight.jpg"
-            : "/images/activity.jpg";
+        const mapped: CatalogItem[] = itemsFromBackend.flatMap((s: BackendService) => {
+          const itemTab = tabForServiceType(Number(s.serviceType));
+          if (!itemTab) return [];
 
           const firstPricing = Array.isArray(s.pricing) && s.pricing.length > 0 ? s.pricing[0] : null;
           const token = normalizeTokenAddress(firstPricing?.paymentToken);
@@ -278,29 +287,31 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
 
           return {
             id: String(s._id),
-            kind: active,
+            kind: itemTab,
             title: String(s.title ?? "Untitled"),
             location: `Provider ${shortAddr(String(s.providerAddress ?? ""))}`,
             subtitle: String(s.description ?? "").slice(0, 30) + (String(s.description ?? "").length > 30 ? "…" : ""),
-            image: Array.isArray(s.images) && s.images[0] ? String(s.images[0]) : imgFallback,
+            image: Array.isArray(s.images) && s.images[0] ? String(s.images[0]) : fallbackImageForTab(itemTab),
             priceEur: firstPricing ? `${formattedAmount} units` : "—",
             priceBtc: firstPricing ? tokenLabel : "—",
           };
         });
 
         if (!cancelled) {
-          setRemoteItems(mapped.length > 0 ? mapped : null);
+          setRemoteItems(mapped);
         }
       } catch {
-        if (!cancelled) setRemoteItems(null);
+        if (!cancelled) setRemoteItems([]);
+      } finally {
+        if (!cancelled) setServicesLoading(false);
       }
     }
 
     void load();
     return () => { cancelled = true; };
-  }, [active]);
+  }, []);
 
-  const baseItems = React.useMemo(() => remoteItems ?? (CATALOG[active] ?? []), [remoteItems, active]);
+  const baseItems = React.useMemo(() => remoteItems.filter((item) => item.kind === active), [remoteItems, active]);
 
   const filteredItems = React.useMemo(() => {
     if (!q) return baseItems;
@@ -751,7 +762,14 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
 
           {/* Content */}
           <main className="flex min-h-0 flex-1 flex-col px-4 py-4 sm:px-6 sm:py-6">
-            {filteredItems.length === 0 ? (
+            {servicesLoading ? (
+              <div className="rx-card p-6 sm:p-8">
+                <div className="text-lg font-semibold font-display">Loading services</div>
+                <div className="rx-muted mt-2 text-sm">
+                  Fetching available listings...
+                </div>
+              </div>
+            ) : filteredItems.length === 0 ? (
               <div className="rx-card p-6 sm:p-8">
                 <div className="text-lg font-semibold font-display">No matches</div>
                 <div className="rx-muted mt-2 text-sm">
