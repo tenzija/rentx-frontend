@@ -867,7 +867,7 @@ export default function ProfileShell({
                               </div>
 
                               {feedback && (
-                                <div className={`mt-2 text-xs ${feedback.kind === "error" ? "text-rose-500" : "text-emerald-500"}`}>
+                                <div className={`mt-2 text-xs ${feedback.kind === "error" ? "text-rose-500" : "text-[color:var(--gold)]"}`}>
                                   {feedback.message}
                                 </div>
                               )}
