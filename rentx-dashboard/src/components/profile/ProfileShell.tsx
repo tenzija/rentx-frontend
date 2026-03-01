@@ -136,7 +136,7 @@ export default function ProfileShell({
   initialAuthed?: boolean;
 }) {
   const router = useRouter();
-  const { authed, user } = useAuth();
+  const { authed, user, refresh } = useAuth();
   const effectiveAuthed = authed || initialAuthed;
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
@@ -152,6 +152,8 @@ export default function ProfileShell({
   const [tokenSymbolByAddress, setTokenSymbolByAddress] = React.useState<Record<string, string>>({});
   const [nativeTokenSymbol, setNativeTokenSymbol] = React.useState("ETH");
   const [copySuccess, setCopySuccess] = React.useState(false);
+  const [walletLinkLoading, setWalletLinkLoading] = React.useState(false);
+  const [walletLinkError, setWalletLinkError] = React.useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const [mobileNavPrefLoaded, setMobileNavPrefLoaded] = React.useState(false);
   const [mobileNavTransitionsEnabled, setMobileNavTransitionsEnabled] = React.useState(false);
@@ -484,6 +486,39 @@ export default function ProfileShell({
     }
   }
 
+  async function linkWalletAddress() {
+    if (walletLinkLoading) return;
+    setWalletLinkLoading(true);
+    setWalletLinkError(null);
+    try {
+      const ethereum = getInjectedEip1193Provider();
+      if (!ethereum) {
+        throw new Error("No wallet found. Install an EIP-1193 wallet.");
+      }
+
+      const browser = new ethers.BrowserProvider(ethereum);
+      await browser.send("eth_requestAccounts", []);
+      const signer = await browser.getSigner();
+      const signerAddress = ethers.getAddress(await signer.getAddress());
+
+      const res = await fetch("/api/auth/me", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ wallet_address: signerAddress }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(String(data?.error ?? "Failed to link wallet"));
+      }
+
+      await refresh();
+    } catch (error: unknown) {
+      setWalletLinkError(getErrorMessage(error, "Failed to link wallet"));
+    } finally {
+      setWalletLinkLoading(false);
+    }
+  }
+
   if (!effectiveAuthed) {
     return (
       <div className="min-h-screen bg-[color:var(--bg)] grid place-items-center px-6">
@@ -648,7 +683,7 @@ export default function ProfileShell({
                   <div className="mt-4 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/55 p-4">
                     <div className="rx-muted text-xs">Primary wallet_address</div>
                     <div className="mt-1 text-base font-semibold break-all">{walletAddress ?? "Not connected"}</div>
-                    {walletAddress && (
+                    {walletAddress ? (
                       <button
                         type="button"
                         className={`rx-btn mt-3 px-3 py-2 text-xs transition-all duration-250 ${
@@ -659,7 +694,18 @@ export default function ProfileShell({
                         {copySuccess ? <Check size={14} /> : <Copy size={14} />}
                         {copySuccess ? "Copied" : "Copy address"}
                       </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="rx-btn rx-btn-primary mt-3 px-3 py-2 text-xs"
+                        disabled={walletLinkLoading}
+                        onClick={() => void linkWalletAddress()}
+                      >
+                        <Wallet size={14} />
+                        {walletLinkLoading ? "Linking..." : "Link wallet"}
+                      </button>
                     )}
+                    {walletLinkError && <div className="mt-2 text-xs text-rose-500">{walletLinkError}</div>}
                   </div>
                   <div className="rx-muted mt-3 text-sm">
                     Bookings and NFT metadata panels rely on this value to query your records.

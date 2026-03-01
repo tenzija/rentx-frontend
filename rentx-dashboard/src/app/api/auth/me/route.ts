@@ -12,13 +12,84 @@ import { callBackend, forwardSetCookies, cookieSecureFlag } from "@/lib/backend-
 
 export const runtime = "nodejs";
 
+type PatchProfileErrorPayload = {
+  error?: unknown;
+  message?: unknown;
+  errmsg?: unknown;
+  code?: unknown;
+  keyPattern?: unknown;
+  keyValue?: unknown;
+};
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object") return null;
+  return value as Record<string, unknown>;
+}
+
+function hasWalletAddressField(value: unknown) {
+  const record = asRecord(value);
+  return Boolean(record && "wallet_address" in record);
+}
+
+function parseRequestedWalletAddress(requestBody: string) {
+  try {
+    const parsed = JSON.parse(requestBody) as unknown;
+    const record = asRecord(parsed);
+    const raw = record?.wallet_address;
+    if (typeof raw !== "string") return null;
+    const trimmed = raw.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
+
+function extractPatchProfileErrorMessage(
+  status: number,
+  data: PatchProfileErrorPayload,
+  requestedWalletAddress: string | null
+) {
+  const errorText = typeof data.error === "string" ? data.error : "";
+  const messageText = typeof data.message === "string" ? data.message : "";
+  const errMsgText = typeof data.errmsg === "string" ? data.errmsg : "";
+  const code = typeof data.code === "number" ? data.code : Number.NaN;
+  const keyPatternHasWallet = hasWalletAddressField(data.keyPattern);
+  const keyValueHasWallet = hasWalletAddressField(data.keyValue);
+  const combined = `${errorText} ${messageText} ${errMsgText}`.toLowerCase();
+  const duplicateWallet =
+    code === 11000 ||
+    keyPatternHasWallet ||
+    keyValueHasWallet ||
+    combined.includes("duplicate key") ||
+    combined.includes("e11000") ||
+    combined.includes("wallet_address");
+
+  if (duplicateWallet && requestedWalletAddress) {
+    return `Wallet ${requestedWalletAddress} is already linked to another account.`;
+  }
+  if (duplicateWallet) {
+    return "This wallet address is already linked to another account.";
+  }
+
+  const primaryError = errorText || messageText || errMsgText;
+  if (
+    status >= 500 &&
+    requestedWalletAddress &&
+    (primaryError.toLowerCase() === "internalservererror" || !primaryError)
+  ) {
+    return `Could not link wallet ${requestedWalletAddress}. It may already be linked to another account.`;
+  }
+
+  return primaryError || "Failed to update profile";
+}
+
 export async function GET(req: Request) {
   // We treat /me as "try refresh; if it works => authed"
   const backendRes = await callBackend(req, "/api/auth/refresh", {
     method: "POST",
   });
 
-  const data = await backendRes.json().catch(() => ({} as any));
+  const data = await backendRes.json().catch(() => ({} as { user?: unknown; accessToken?: unknown }));
 
   const cookieStore = await cookies();
   const cachedUser = deserializeAuthUserProfileCookie(cookieStore.get(USER_PROFILE_COOKIE)?.value ?? null);
@@ -64,6 +135,97 @@ export async function GET(req: Request) {
   } else {
     // Do not eagerly clear local auth cookies on a single refresh failure.
     // This avoids forced logouts from transient backend/RPC/network issues.
+  }
+
+  return res;
+}
+
+export async function PATCH(req: Request) {
+  const cookieStore = await cookies();
+  let accessToken = cookieStore.get(ACCESS_COOKIE)?.value ?? cookieStore.get("access_token")?.value;
+  let refreshRes: Response | null = null;
+  const requestBody = await req.text();
+  const requestedWalletAddress = parseRequestedWalletAddress(requestBody);
+
+  async function patchWithToken(token?: string) {
+    const headers: HeadersInit = { "content-type": "application/json" };
+    if (token) {
+      headers.authorization = `Bearer ${token}`;
+      headers["x-access-token"] = token;
+    }
+
+    return callBackend(req, "/api/auth/me", {
+      method: "PATCH",
+      headers,
+      body: requestBody,
+    });
+  }
+
+  if (!accessToken) {
+    refreshRes = await callBackend(req, "/api/auth/refresh", { method: "POST" });
+    if (refreshRes.ok) {
+      const refreshData = (await refreshRes.json().catch(() => ({}))) as { accessToken?: string };
+      if (typeof refreshData.accessToken === "string" && refreshData.accessToken.length > 10) {
+        accessToken = refreshData.accessToken;
+      }
+    }
+  }
+
+  let backendRes = await patchWithToken(accessToken);
+  if ((backendRes.status === 401 || backendRes.status === 403) && !refreshRes) {
+    refreshRes = await callBackend(req, "/api/auth/refresh", { method: "POST" });
+    if (refreshRes.ok) {
+      const refreshData = (await refreshRes.json().catch(() => ({}))) as { accessToken?: string };
+      if (typeof refreshData.accessToken === "string" && refreshData.accessToken.length > 10) {
+        accessToken = refreshData.accessToken;
+        backendRes = await patchWithToken(accessToken);
+      }
+    }
+  }
+
+  const data = await backendRes.json().catch(() => ({} as { user?: unknown } & PatchProfileErrorPayload));
+  const user = sanitizeAuthUserProfile(data?.user);
+  const errorMessage = extractPatchProfileErrorMessage(backendRes.status, data, requestedWalletAddress);
+  const res = NextResponse.json(
+    backendRes.ok
+      ? { ok: true, user }
+      : { ok: false, error: errorMessage },
+    { status: backendRes.status }
+  );
+
+  if (refreshRes) {
+    forwardSetCookies(refreshRes, res);
+  }
+  forwardSetCookies(backendRes, res);
+
+  if (accessToken) {
+    res.cookies.set(ACCESS_COOKIE, accessToken, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: cookieSecureFlag(),
+      path: "/",
+      maxAge: 60 * 15,
+    });
+  }
+
+  if (backendRes.ok) {
+    res.cookies.set(SESSION_COOKIE, "1", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: cookieSecureFlag(),
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+
+    if (user) {
+      res.cookies.set(USER_PROFILE_COOKIE, serializeAuthUserProfileCookie(user), {
+        httpOnly: false,
+        sameSite: "lax",
+        secure: cookieSecureFlag(),
+        path: "/",
+        maxAge: 60 * 60 * 24 * 7,
+      });
+    }
   }
 
   return res;
