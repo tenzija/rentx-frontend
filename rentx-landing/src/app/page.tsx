@@ -235,7 +235,7 @@ function Hero() {
             </div>
 
             <h1 className="max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl font-display">
-              Real estate, reimagined for the{" "}
+              Real estate, 232 reimagined for the{" "}
               <span
                 style={{
                   background:
