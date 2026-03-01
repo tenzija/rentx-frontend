@@ -48,6 +48,7 @@ type NftMetadata = {
   attributes?: MetadataAttribute[];
   properties?: Record<string, unknown>;
 };
+type RefundRequestFeedback = { kind: "success" | "error"; message: string };
 
 const profileBookingsCache = new Map<string, Booking[]>();
 const profileNftMetadataCache = new Map<string, Record<string, NftMetadata>>();
@@ -104,6 +105,10 @@ function getErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
+function isValidOffchainRef(value?: string) {
+  return /^0x[a-fA-F0-9]{64}$/.test(String(value ?? "").trim());
+}
+
 function normalizeTokenAddress(value?: string | null) {
   const raw = String(value ?? "").trim();
   if (!raw) return "";
@@ -145,6 +150,9 @@ export default function ProfileShell({
   const [bookingsFetched, setBookingsFetched] = React.useState(false);
   const [bookingsError, setBookingsError] = React.useState<string | null>(null);
   const [bookings, setBookings] = React.useState<Booking[]>([]);
+  const [refundRequestLoadingByRef, setRefundRequestLoadingByRef] = React.useState<Record<string, boolean>>({});
+  const [refundRequestDoneByRef, setRefundRequestDoneByRef] = React.useState<Record<string, boolean>>({});
+  const [refundRequestFeedbackByRef, setRefundRequestFeedbackByRef] = React.useState<Record<string, RefundRequestFeedback>>({});
 
   const [nftsLoading, setNftsLoading] = React.useState(false);
   const [nftsError, setNftsError] = React.useState<string | null>(null);
@@ -486,6 +494,50 @@ export default function ProfileShell({
     }
   }
 
+  async function requestRefundForBooking(booking: Booking) {
+    const offchainRef = String(booking.offchainRef ?? "").trim();
+    if (!isValidOffchainRef(offchainRef)) return;
+    if (refundRequestLoadingByRef[offchainRef] || refundRequestDoneByRef[offchainRef]) return;
+
+    setRefundRequestLoadingByRef((prev) => ({ ...prev, [offchainRef]: true }));
+    setRefundRequestFeedbackByRef((prev) => {
+      const next = { ...prev };
+      delete next[offchainRef];
+      return next;
+    });
+
+    try {
+      const res = await fetch("/api/refunds/requests", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ offchainRef }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(String(data?.error ?? "Failed to request refund"));
+      }
+
+      setRefundRequestDoneByRef((prev) => ({ ...prev, [offchainRef]: true }));
+      setRefundRequestFeedbackByRef((prev) => ({
+        ...prev,
+        [offchainRef]: {
+          kind: "success",
+          message: "Refund request submitted. Status is now pending admin review.",
+        },
+      }));
+    } catch (error: unknown) {
+      setRefundRequestFeedbackByRef((prev) => ({
+        ...prev,
+        [offchainRef]: {
+          kind: "error",
+          message: getErrorMessage(error, "Failed to request refund"),
+        },
+      }));
+    } finally {
+      setRefundRequestLoadingByRef((prev) => ({ ...prev, [offchainRef]: false }));
+    }
+  }
+
   async function linkWalletAddress() {
     if (walletLinkLoading) return;
     setWalletLinkLoading(true);
@@ -748,42 +800,80 @@ export default function ProfileShell({
                   <>
                     <div ref={listViewportRef} className="min-h-0 flex-1 overflow-hidden">
                       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                        {visibleBookings.map((booking, index) => (
-                          <article
-                            data-page-card
-                            key={booking._id ?? booking.offchainRef ?? `booking-${index}`}
-                            className="rx-card min-h-[290px] p-5"
-                          >
-                            <div className="flex items-start justify-between gap-3">
-                              <div>
-                                <div className="text-sm rx-muted">Booking</div>
-                                <div className="text-lg font-semibold font-display">{booking.bookingId ?? "N/A"}</div>
-                              </div>
-                              <span className={`rx-pill ${statusClass(booking.status)}`}>{booking.status ?? "UNKNOWN"}</span>
-                            </div>
+                        {visibleBookings.map((booking, index) => {
+                          const offchainRef = String(booking.offchainRef ?? "").trim();
+                          const hasValidOffchainRef = isValidOffchainRef(offchainRef);
+                          const isRefunded = String(booking.status ?? "").toUpperCase() === "REFUNDED";
+                          const isRequesting = hasValidOffchainRef && Boolean(refundRequestLoadingByRef[offchainRef]);
+                          const requestDone = hasValidOffchainRef && Boolean(refundRequestDoneByRef[offchainRef]);
+                          const feedback = hasValidOffchainRef ? refundRequestFeedbackByRef[offchainRef] : undefined;
+                          const disableRequest = !hasValidOffchainRef || isRefunded || isRequesting || requestDone;
 
-                            <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                              <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
-                                <div className="rx-muted text-xs">Service type</div>
-                                <div className="mt-1 font-semibold">{serviceTypeLabel(booking.serviceType)}</div>
+                          return (
+                            <article
+                              data-page-card
+                              key={booking._id ?? booking.offchainRef ?? `booking-${index}`}
+                              className="rx-card min-h-[290px] p-5"
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <div>
+                                  <div className="text-sm rx-muted">Booking</div>
+                                  <div className="text-lg font-semibold font-display">{booking.bookingId ?? "N/A"}</div>
+                                </div>
+                                <span className={`rx-pill ${statusClass(booking.status)}`}>{booking.status ?? "UNKNOWN"}</span>
                               </div>
-                              <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
-                                <div className="rx-muted text-xs">Token ID</div>
-                                <div className="mt-1 font-semibold">{booking.tokenId ?? "Pending mint"}</div>
-                              </div>
-                              <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
-                                <div className="rx-muted text-xs">Start</div>
-                                <div className="mt-1 font-semibold">{formatEpoch(booking.start)}</div>
-                              </div>
-                              <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
-                                <div className="rx-muted text-xs">End</div>
-                                <div className="mt-1 font-semibold">{formatEpoch(booking.end)}</div>
-                              </div>
-                            </div>
 
-                            <div className="mt-4 text-xs rx-muted break-all">Recipient: {booking.recipient ?? "N/A"}</div>
-                          </article>
-                        ))}
+                              <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                                <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                                  <div className="rx-muted text-xs">Service type</div>
+                                  <div className="mt-1 font-semibold">{serviceTypeLabel(booking.serviceType)}</div>
+                                </div>
+                                <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                                  <div className="rx-muted text-xs">Token ID</div>
+                                  <div className="mt-1 font-semibold">{booking.tokenId ?? "Pending mint"}</div>
+                                </div>
+                                <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                                  <div className="rx-muted text-xs">Start</div>
+                                  <div className="mt-1 font-semibold">{formatEpoch(booking.start)}</div>
+                                </div>
+                                <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                                  <div className="rx-muted text-xs">End</div>
+                                  <div className="mt-1 font-semibold">{formatEpoch(booking.end)}</div>
+                                </div>
+                              </div>
+
+                              <div className="mt-4 text-xs rx-muted break-all">Recipient: {booking.recipient ?? "N/A"}</div>
+                              <div className="mt-1 text-xs rx-muted break-all">OffchainRef: {offchainRef || "N/A"}</div>
+
+                              <div className="mt-4 flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  className={`rx-btn px-3 py-2 text-sm ${requestDone ? "rx-btn-ghost" : "rx-btn-primary"} disabled:cursor-not-allowed disabled:opacity-60`}
+                                  disabled={disableRequest}
+                                  onClick={() => void requestRefundForBooking(booking)}
+                                >
+                                  {isRefunded
+                                    ? "Already refunded"
+                                    : isRequesting
+                                    ? "Requesting..."
+                                    : requestDone
+                                    ? "Refund requested"
+                                    : "Request refund"}
+                                </button>
+
+                                {!hasValidOffchainRef && (
+                                  <span className="text-xs text-rose-500">Missing valid offchainRef</span>
+                                )}
+                              </div>
+
+                              {feedback && (
+                                <div className={`mt-2 text-xs ${feedback.kind === "error" ? "text-rose-500" : "text-emerald-500"}`}>
+                                  {feedback.message}
+                                </div>
+                              )}
+                            </article>
+                          );
+                        })}
                       </div>
                     </div>
                     {totalPages > 1 && (
