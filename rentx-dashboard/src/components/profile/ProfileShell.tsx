@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { ethers } from "ethers";
@@ -962,13 +963,26 @@ export default function ProfileShell({
                           return (
                             <article data-page-card key={tokenId} className="rx-card overflow-hidden text-sm">
                               <div
-                                className="p-4"
+                                className="relative isolate overflow-hidden p-4"
                                 style={{
-                                  background:
-                                    "linear-gradient(130deg, color-mix(in srgb, var(--gold) 20%, transparent), color-mix(in srgb, var(--gold2) 20%, transparent) 45%, transparent 100%)",
+                                  background: "color-mix(in srgb, var(--surface) 85%, transparent)",
                                 }}
                               >
-                                <div className="flex items-start justify-between gap-3">
+                                <Image
+                                  src="/images/realchainx-nft-universal.svg"
+                                  alt="RealChainX NFT visual"
+                                  fill
+                                  className="pointer-events-none select-none object-cover opacity-70"
+                                  sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                                />
+                                <div
+                                  className="pointer-events-none absolute inset-0"
+                                  style={{
+                                    background:
+                                      "linear-gradient(145deg, color-mix(in srgb, var(--bg) 18%, transparent), color-mix(in srgb, var(--bg) 52%, transparent) 62%, color-mix(in srgb, var(--bg) 74%, transparent) 100%)",
+                                  }}
+                                />
+                                <div className="relative flex items-start justify-between gap-3">
                                   <div>
                                     <div className="text-xs uppercase tracking-[0.16em] rx-muted">RealChainX NFT</div>
                                     <div className="mt-1 text-lg font-semibold font-display">#{tokenId}</div>
@@ -976,7 +990,7 @@ export default function ProfileShell({
                                   <span className={`rx-pill ${statusClass(booking.status)}`}>{booking.status ?? "UNKNOWN"}</span>
                                 </div>
 
-                                <div className="mt-3 flex flex-wrap gap-2">
+                                <div className="relative mt-3 flex flex-wrap gap-2">
                                   <span className="rx-pill">
                                     <CalendarClock size={14} />
                                     {formatEpoch(booking.start)} - {formatEpoch(booking.end)}
