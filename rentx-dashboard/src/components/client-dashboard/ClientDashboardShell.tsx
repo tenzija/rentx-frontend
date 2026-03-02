@@ -83,6 +83,7 @@ type TokenBalance = {
 
 type TokenMeta = {
   label: string;
+  symbol: string;
   decimals: number;
   exists: boolean;
 };
@@ -199,12 +200,15 @@ function nativeTokenLabelForChain(chainId?: bigint) {
   return "ETH / Ethereum";
 }
 
-function formatAmountPerUnit(amountPerUnit?: string, decimals = 18, isNative = false) {
+function nativeTokenSymbolFromLabel(label: string) {
+  return String(label).split("/")[0]?.trim() || "ETH";
+}
+
+function formatAmountPerUnit(amountPerUnit?: string, decimals = 18) {
   const raw = String(amountPerUnit ?? "").trim();
   if (!/^\d+$/.test(raw)) return raw || "N/A";
   try {
-    const formatted = ethers.formatUnits(BigInt(raw), decimals);
-    return isNative ? `${formatted} ETH` : formatted;
+    return ethers.formatUnits(BigInt(raw), decimals);
   } catch {
     return raw;
   }
@@ -352,12 +356,22 @@ export default function ClientDashboardShell({
           if (!token) return;
 
           if (token === ethers.ZeroAddress) {
-            nextMeta[token] = { label: nativeLabel, decimals: 18, exists: true };
+            nextMeta[token] = {
+              label: nativeLabel,
+              symbol: nativeTokenSymbolFromLabel(nativeLabel),
+              decimals: 18,
+              exists: true,
+            };
             return;
           }
 
           if (!ethers.isAddress(token)) {
-            nextMeta[token] = { label: MISSING_ON_CHAIN_TOKEN_LABEL, decimals: 18, exists: false };
+            nextMeta[token] = {
+              label: MISSING_ON_CHAIN_TOKEN_LABEL,
+              symbol: shortAddr(token),
+              decimals: 18,
+              exists: false,
+            };
             return;
           }
 
@@ -376,11 +390,17 @@ export default function ClientDashboardShell({
 
             nextMeta[token] = {
               label: tokenLabel,
+              symbol: symbol || shortAddr(token),
               decimals: Number.isFinite(decimals) ? decimals : 18,
               exists: true,
             };
           } catch {
-            nextMeta[token] = { label: MISSING_ON_CHAIN_TOKEN_LABEL, decimals: 18, exists: false };
+            nextMeta[token] = {
+              label: MISSING_ON_CHAIN_TOKEN_LABEL,
+              symbol: shortAddr(token),
+              decimals: 18,
+              exists: false,
+            };
           }
         })
       );
@@ -1229,7 +1249,7 @@ export default function ClientDashboardShell({
                           const modalOpen = Boolean(editingServiceId || deleteTarget);
 
                           return (
-                            <article data-page-card key={service._id ?? `service-${index}`} className="rx-card min-h-[290px] p-5">
+                            <article data-page-card key={service._id ?? `service-${index}`} className="rx-card min-h-[290px] p-5 flex flex-col">
                               <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div>
                                   <div className="text-sm rx-muted">Service</div>
@@ -1259,7 +1279,7 @@ export default function ClientDashboardShell({
 
                               <div className="rx-muted mt-3 text-sm">{service.description ?? "No description"}</div>
 
-                              <div className="mt-4 grid grid-cols-1 gap-2">
+                              <div className="mt-auto grid grid-cols-1 gap-2 pt-4">
                                 {(service.pricing ?? []).map((price, rowIndex) => (
                                   (() => {
                                     const normalizedToken = normalizeTokenAddress(price.paymentToken);
@@ -1272,10 +1292,16 @@ export default function ClientDashboardShell({
                                         : ethers.isAddress(normalizedToken)
                                         ? shortAddr(normalizedToken)
                                         : normalizedToken || "N/A");
+                                    const tokenUnitSymbol =
+                                      tokenMeta?.symbol ??
+                                      (isNative
+                                        ? nativeTokenSymbolFromLabel(nativeTokenLabel)
+                                        : ethers.isAddress(normalizedToken)
+                                        ? shortAddr(normalizedToken)
+                                        : normalizedToken || "");
                                     const formattedAmount = formatAmountPerUnit(
                                       price.amountPerUnit,
-                                      tokenMeta?.decimals ?? (isNative ? 18 : 18),
-                                      isNative
+                                      tokenMeta?.decimals ?? (isNative ? 18 : 18)
                                     );
                                     return (
                                       <div
@@ -1285,7 +1311,10 @@ export default function ClientDashboardShell({
                                         <div className="rx-muted">Token</div>
                                         <div className="mt-1 font-semibold break-all">{tokenLabel}</div>
                                         <div className="rx-muted mt-2">Amount per unit</div>
-                                        <div className="mt-1 font-semibold">{formattedAmount}</div>
+                                        <div className="mt-1 font-semibold">
+                                          {formattedAmount}
+                                          {tokenUnitSymbol ? ` ${tokenUnitSymbol}` : ""}
+                                        </div>
                                       </div>
                                     );
                                   })()
