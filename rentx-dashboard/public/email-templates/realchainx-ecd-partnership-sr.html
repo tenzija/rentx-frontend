@@ -52,15 +52,36 @@
     }
 
     .hero-col-left {
-      width: 60%;
-      vertical-align: top;
-      padding: 30px 30px 28px 30px;
+      width: 100%;
+      vertical-align: middle;
+      padding: 30px;
     }
 
-    .hero-col-right {
-      width: 40%;
-      vertical-align: middle;
-      padding: 30px 30px 28px 0;
+    .hero-copy {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(242, 201, 76, 0.24);
+      border-radius: 20px;
+      padding: 24px;
+      background: linear-gradient(145deg, rgba(24, 24, 30, 0.95), rgba(15, 15, 18, 0.95));
+    }
+
+    .hero-bg-art {
+      position: absolute;
+      top: -46px;
+      right: -82px;
+      width: 360px;
+      max-width: none;
+      opacity: 0.18;
+      filter: blur(5px);
+      transform: rotate(-8deg);
+      pointer-events: none;
+    }
+
+    .hero-copy-content {
+      position: relative;
+      z-index: 2;
+      max-width: 74%;
     }
 
     .eyebrow {
@@ -176,7 +197,6 @@
       }
 
       .hero-col-left,
-      .hero-col-right,
       .content,
       .footer {
         display: block;
@@ -185,8 +205,19 @@
         box-sizing: border-box;
       }
 
-      .hero-col-right {
-        padding-top: 0 !important;
+      .hero-copy {
+        padding: 20px;
+      }
+
+      .hero-bg-art {
+        width: 260px;
+        top: -26px;
+        right: -70px;
+        opacity: 0.2;
+      }
+
+      .hero-copy-content {
+        max-width: 100%;
       }
 
       .title {
@@ -209,17 +240,20 @@
               <table role="presentation" border="0" cellspacing="0" cellpadding="0" class="hero-grid">
                 <tr>
                   <td class="hero-col-left">
-                    <span class="eyebrow">RealChainX x ECD.rs</span>
-                    <h1 class="title">Predlog strateske saradnje u okviru RealChainX platforme</h1>
-                    <p class="subtitle">Model integracije kripto transakcija sa fokusom na sigurnost, transparentnost i regulatornu uskladjenost.</p>
-                  </td>
-                  <td class="hero-col-right" align="right">
-                    <img
-                      src="https://portal.realchainx.net/images/realchainx-nft-universal.svg"
-                      width="230"
-                      alt="RealChainX NFT vizual"
-                      style="width:230px; max-width:100%; border:1px solid rgba(242,201,76,0.3); border-radius:16px;"
-                    />
+                    <div class="hero-copy">
+                      <img
+                        src="https://portal.realchainx.net/images/realchainx-nft-universal.svg"
+                        width="360"
+                        alt=""
+                        aria-hidden="true"
+                        class="hero-bg-art"
+                      />
+                      <div class="hero-copy-content">
+                        <span class="eyebrow">RealChainX x ECD.rs</span>
+                        <h1 class="title">Predlog strateske saradnje u okviru RealChainX platforme</h1>
+                        <p class="subtitle">Model integracije kripto transakcija sa fokusom na sigurnost, transparentnost i regulatornu uskladjenost.</p>
+                      </div>
+                    </div>
                   </td>
                 </tr>
               </table>
@@ -246,7 +280,7 @@
               <p>Da li biste bili otvoreni za 20-minutni online sastanak u narednim danima?</p>
 
               <div class="cta-wrap">
-                <a class="cta" href="mailto:kontakt@realchainx.io?subject=RealChainX%20x%20ECD.rs%20-%20Online%20sastanak">Predlog termina za sastanak</a>
+                <a class="cta" href="mailto:partnerships@realchainx.net?subject=RealChainX%20x%20ECD.rs%20-%20Online%20sastanak">Predlog termina za sastanak</a>
               </div>
 
               <p>Radujemo se Vasem odgovoru.</p>
@@ -258,7 +292,7 @@
             <td class="footer">
               RealChainX | Crypto Real Estate Platform<br />
               Ako je potrebno, rado saljemo i tehnicki pregled integracije.<br />
-              Kontakt: <a href="mailto:kontakt@realchainx.io">kontakt@realchainx.io</a>
+              Kontakt: <a href="mailto:partnerships@realchainx.net">partnerships@realchainx.net</a>
             </td>
           </tr>
         </table>
