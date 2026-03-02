@@ -1,18 +1,13 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Building2 } from "lucide-react";
 import type { ReactNode } from "react";
+import type { Locale } from "@/lib/locale";
 
 type FooterRoute = "/privacy" | "/terms" | "/partners" | "/contact";
 
-const footerRoutes: Array<{ href: FooterRoute; label: string }> = [
-  { href: "/privacy", label: "Privacy" },
-  { href: "/terms", label: "Terms" },
-  { href: "/partners", label: "Partners" },
-  { href: "/contact", label: "Contact" },
-];
-
 type FooterPageLayoutProps = {
   currentRoute: FooterRoute;
+  locale: Locale;
   eyebrow: string;
   title: string;
   description: string;
@@ -27,11 +22,27 @@ function routeClass(route: FooterRoute, currentRoute: FooterRoute) {
 
 export default function FooterPageLayout({
   currentRoute,
+  locale,
   eyebrow,
   title,
   description,
   children,
 }: FooterPageLayoutProps) {
+  const footerRoutes: Array<{ href: FooterRoute; label: string }> =
+    locale === "sr"
+      ? [
+          { href: "/privacy", label: "Privatnost" },
+          { href: "/terms", label: "Uslovi" },
+          { href: "/partners", label: "Partneri" },
+          { href: "/contact", label: "Kontakt" },
+        ]
+      : [
+          { href: "/privacy", label: "Privacy" },
+          { href: "/terms", label: "Terms" },
+          { href: "/partners", label: "Partners" },
+          { href: "/contact", label: "Contact" },
+        ];
+
   return (
     <div className="relative min-h-screen overflow-hidden">
       <div
@@ -56,7 +67,9 @@ export default function FooterPageLayout({
             </div>
             <div className="leading-tight">
               <div className="text-sm font-semibold font-display">RealChainX</div>
-              <div className="rx-muted text-[11px]">Crypto Real Estate</div>
+              <div className="rx-muted text-[11px]">
+                {locale === "sr" ? "Kripto nekretnine" : "Crypto Real Estate"}
+              </div>
             </div>
           </Link>
 
@@ -73,7 +86,7 @@ export default function FooterPageLayout({
           </nav>
 
           <a className="rx-btn rx-btn-primary px-4 py-2 sm:px-5 sm:py-3" href="https://portal.realchainx.net/dashboard">
-            Launch App <ArrowRight size={16} />
+            {locale === "sr" ? "Pokreni aplikaciju" : "Launch App"} <ArrowRight size={16} />
           </a>
         </div>
       </header>
@@ -95,7 +108,7 @@ export default function FooterPageLayout({
               {description}
             </p>
             <Link href="/" className="rx-btn rx-btn-ghost mt-6">
-              <ArrowLeft size={16} /> Back to home
+              <ArrowLeft size={16} /> {locale === "sr" ? "Nazad na pocetnu" : "Back to home"}
             </Link>
           </div>
           <div className="pointer-events-none absolute right-[-72px] top-[-72px] h-64 w-64 rounded-full border border-[color:var(--border)]/60" />
@@ -108,7 +121,8 @@ export default function FooterPageLayout({
         <div className="rx-container py-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="rx-muted text-xs">
-              {"\u00A9"} {new Date().getFullYear()} RealChainX. All rights reserved.
+              {"\u00A9"} {new Date().getFullYear()} RealChainX.{" "}
+              {locale === "sr" ? "Sva prava zadrzana." : "All rights reserved."}
             </div>
             <div className="flex flex-wrap gap-2">
               {footerRoutes.map((route) => (

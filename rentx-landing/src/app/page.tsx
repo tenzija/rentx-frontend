@@ -24,9 +24,44 @@ import {
   Play,
 } from "lucide-react";
 import { useTheme } from "next-themes";
+import {
+  LOCALE_COOKIE_NAME,
+  LOCALE_STORAGE_KEY,
+  type Locale,
+  localeToHtmlLang,
+  normalizeLocale,
+} from "@/lib/locale";
 
 const cx = (...c: Array<string | false | null | undefined>) =>
   c.filter(Boolean).join(" ");
+
+const LOCALE_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
+const LocaleContext = React.createContext<Locale>("en");
+
+function useLocale() {
+  return React.useContext(LocaleContext);
+}
+
+function t(locale: Locale, en: string, sr: string): string {
+  return locale === "sr" ? sr : en;
+}
+
+function readLocaleFromCookie(): Locale | null {
+  if (typeof document === "undefined") return null;
+  const localeCookie = document.cookie
+    .split("; ")
+    .find((cookie) => cookie.startsWith(`${LOCALE_COOKIE_NAME}=`));
+  if (!localeCookie) return null;
+  const cookieValue = decodeURIComponent(localeCookie.split("=").slice(1).join("="));
+  return normalizeLocale(cookieValue);
+}
+
+function persistLocale(locale: Locale) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+  document.cookie = `${LOCALE_COOKIE_NAME}=${encodeURIComponent(locale)}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE_SECONDS}; samesite=lax`;
+  document.documentElement.lang = localeToHtmlLang(locale);
+}
 
 type FadeInProps = {
   children: React.ReactNode;
@@ -70,6 +105,7 @@ function SectionHeading({ eyebrow, title, desc }: SectionHeadingProps) {
 }
 
 function ThemeToggle() {
+  const locale = useLocale();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
 
@@ -91,7 +127,7 @@ function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label="Toggle theme"
+      aria-label={t(locale, "Toggle theme", "Promeni temu")}
       className="rx-btn rx-btn-ghost px-4"
     >
       {mounted && isDark ? (
@@ -99,6 +135,33 @@ function ThemeToggle() {
       ) : (
         <Moon size={18} className="shrink-0" />
       )}
+    </button>
+  );
+}
+
+function LanguageToggle({
+  locale,
+  onLocaleChange,
+}: {
+  locale: Locale;
+  onLocaleChange: (locale: Locale) => void;
+}) {
+  const nextLocale = locale === "en" ? "sr" : "en";
+
+  return (
+    <button
+      type="button"
+      onClick={() => onLocaleChange(nextLocale)}
+      aria-label={t(
+        locale,
+        "Switch language to Serbian",
+        "Promeni jezik na engleski"
+      )}
+      className="rx-btn rx-btn-ghost px-4"
+    >
+      <span className="text-xs font-semibold tracking-wide">
+        {locale === "en" ? "EN" : "SR"}
+      </span>
     </button>
   );
 }
@@ -152,7 +215,13 @@ function VideoBackdrop({ src, overlay = true }: VideoBackdropProps) {
   );
 }
 
-function Header() {
+function Header({
+  locale,
+  onLocaleChange,
+}: {
+  locale: Locale;
+  onLocaleChange: (locale: Locale) => void;
+}) {
   return (
     <header className="sticky top-0 z-50 border-b border-[color:var(--border)] bg-[color:var(--bg)]/70 backdrop-blur-xl">
       <div className="rx-container flex items-center justify-between py-3 sm:h-16 sm:py-0">
@@ -168,22 +237,24 @@ function Header() {
           </div>
           <div className="leading-tight">
             <div className="text-sm font-semibold font-display">RealChainX</div>
-            <div className="rx-muted text-[11px]">Crypto Real Estate</div>
+            <div className="rx-muted text-[11px]">
+              {t(locale, "Crypto Real Estate", "Kripto nekretnine")}
+            </div>
           </div>
         </Link>
 
         <nav className="hidden items-center gap-6 text-sm font-medium md:flex">
           <Link className="opacity-80 hover:opacity-100" href="#features">
-            Features
+            {t(locale, "Features", "Funkcije")}
           </Link>
           <Link className="opacity-80 hover:opacity-100" href="#how">
-            How it works
+            {t(locale, "How it works", "Kako radi")}
           </Link>
           <Link className="opacity-80 hover:opacity-100" href="#listings">
-            Listings
+            {t(locale, "Listings", "Oglasi")}
           </Link>
           <Link className="opacity-80 hover:opacity-100" href="#security">
-            Security
+            {t(locale, "Security", "Bezbednost")}
           </Link>
           <Link className="opacity-80 hover:opacity-100" href="#faq">
             FAQ
@@ -192,12 +263,17 @@ function Header() {
 
         <div className="flex items-center gap-3">
           <ThemeToggle />
+          <LanguageToggle locale={locale} onLocaleChange={onLocaleChange} />
           <a
             className="rx-btn rx-btn-primary inline-flex px-4 py-2 sm:px-5 sm:py-3 whitespace-nowrap"
             href="https://portal.realchainx.net/dashboard"
           >
-            <span className="hidden sm:inline">Launch App</span>
-            <span className="sm:hidden">Launch</span>
+            <span className="hidden sm:inline">
+              {t(locale, "Launch App", "Pokreni aplikaciju")}
+            </span>
+            <span className="sm:hidden">
+              {t(locale, "Launch", "Pokreni")}
+            </span>
             <ArrowRight size={16} />
           </a>
         </div>
@@ -207,6 +283,7 @@ function Header() {
 }
 
 function Hero() {
+  const locale = useLocale();
   const ref = React.useRef<HTMLElement | null>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({
@@ -230,12 +307,16 @@ function Hero() {
             <div className="rx-pill">
               <Wallet size={16} />
               <span>
-                Rent & buy property with crypto — built for real-world settlement
+                {t(
+                  locale,
+                  "Rent and buy property with crypto - built for real-world settlement",
+                  "Iznajmite i kupite nekretninu kriptom - napravljeno za stvarna poravnanja"
+                )}
               </span>
             </div>
 
             <h1 className="max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl font-display">
-              Real estate, reimagined for the{" "}
+              {t(locale, "Real estate, reimagined for the", "Nekretnine, osmisljene ponovo za")}{" "}
               <span
                 style={{
                   background:
@@ -244,31 +325,42 @@ function Hero() {
                   WebkitTextFillColor: "transparent",
                 }}
               >
-                onchain era
+                {t(locale, "onchain era", "onchain eru")}
               </span>
               .
             </h1>
 
             <p className="rx-muted max-w-2xl text-base sm:text-lg">
-              RealChainX helps users discover listings, reserve with crypto, and
-              settle with streamlined flows designed for modern compliance and
-              premium UX.
+              {t(
+                locale,
+                "RealChainX helps users discover listings, reserve with crypto, and settle with streamlined flows designed for modern compliance and premium UX.",
+                "RealChainX pomaze korisnicima da pronadju oglase, rezervisu kriptom i zavrse transakciju kroz pojednostavljen tok uskladjen sa modernim propisima i premium UX pristupom."
+              )}
             </p>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <a className="rx-btn rx-btn-primary" href="#cta">
-                Request access <ArrowRight size={16} />
+                {t(locale, "Request access", "Zatrazi pristup")} <ArrowRight size={16} />
               </a>
               <a className="rx-btn rx-btn-ghost" href="#features">
-                Explore platform <Play size={16} />
+                {t(locale, "Explore platform", "Istrazi platformu")} <Play size={16} />
               </a>
             </div>
 
             <div className="mt-10 grid w-full max-w-3xl grid-cols-1 gap-4 sm:grid-cols-3">
               {[
-                { k: "Instant intent", v: "Reserve in minutes" },
-                { k: "Global reach", v: "Start local → scale" },
-                { k: "Modern UX", v: "Mobile-first flows" },
+                {
+                  k: t(locale, "Instant intent", "Brza namera"),
+                  v: t(locale, "Reserve in minutes", "Rezervisi za nekoliko minuta"),
+                },
+                {
+                  k: t(locale, "Global reach", "Globalni domet"),
+                  v: t(locale, "Start local to scale", "Pocni lokalno i siri se"),
+                },
+                {
+                  k: t(locale, "Modern UX", "Moderan UX"),
+                  v: t(locale, "Mobile-first flows", "Tokovi prilagodjeni mobilnim uredjajima"),
+                },
               ].map((s) => (
                 <div key={s.k} className="rx-card p-5 backdrop-blur-xl">
                   <div className="text-sm font-semibold">{s.v}</div>
@@ -284,22 +376,22 @@ function Hero() {
     </section>
   );
 }
-
 function LogoMarquee() {
-  const items = [
-    "Payments",
-    "Escrow",
-    "Compliance",
-    "Partners",
-    "Developers",
-    "Agents",
-    "Investors",
-  ];
+  const locale = useLocale();
+  const items =
+    locale === "sr"
+      ? ["Placanja", "Escrow", "Uskladjenost", "Partneri", "Developeri", "Agenti", "Investitori"]
+      : ["Payments", "Escrow", "Compliance", "Partners", "Developers", "Agents", "Investors"];
+
   return (
     <div className="border-y border-[color:var(--border)] bg-[color:var(--surface)]/40">
       <div className="rx-container py-6">
         <div className="rx-muted text-center text-xs">
-          Designed to integrate with the real world — and feel native onchain.
+          {t(
+            locale,
+            "Designed to integrate with the real world and feel native onchain.",
+            "Dizajnirano da se poveze sa realnim svetom i da deluje prirodno onchain."
+          )}
         </div>
 
         <div className="relative mt-4 overflow-hidden">
@@ -328,40 +420,64 @@ function LogoMarquee() {
     </div>
   );
 }
-
 function Features() {
+  const locale = useLocale();
   const features = React.useMemo(
     () => [
       {
         icon: Wallet,
-        title: "Crypto-first checkout",
-        desc: "Reserve, deposit, and settle with flexible flows designed for speed and clarity.",
+        title: t(locale, "Crypto-first checkout", "Checkout fokusiran na kripto"),
+        desc: t(
+          locale,
+          "Reserve, deposit, and settle with flexible flows designed for speed and clarity.",
+          "Rezervacija, depozit i poravnanje kroz fleksibilne tokove dizajnirane za brzinu i jasnocu."
+        ),
       },
       {
         icon: Lock,
-        title: "Escrow-ready workflows",
-        desc: "Built to support escrow-like steps and transparent status tracking for both sides.",
+        title: t(locale, "Escrow-ready workflows", "Tokovi spremni za escrow"),
+        desc: t(
+          locale,
+          "Built to support escrow-like steps and transparent status tracking for both sides.",
+          "Podrska za escrow korake i transparentno pracenje statusa za obe strane."
+        ),
       },
       {
         icon: Shield,
-        title: "Security by design",
-        desc: "Wallet-based auth patterns, least-privilege thinking, and auditable integrations.",
+        title: t(locale, "Security by design", "Bezbednost po dizajnu"),
+        desc: t(
+          locale,
+          "Wallet-based auth patterns, least-privilege thinking, and auditable integrations.",
+          "Autentikacija preko wallet-a, najmanji nivo privilegija i proverljive integracije."
+        ),
       },
       {
         icon: Globe,
-        title: "Start local, scale global",
-        desc: "Launch in one region (Serbia → Balkans → EU) and expand with consistent UX.",
+        title: t(locale, "Start local, scale global", "Pocni lokalno, siri globalno"),
+        desc: t(
+          locale,
+          "Launch in one region (Serbia to Balkans to EU) and expand with consistent UX.",
+          "Pokreni u jednom regionu (Srbija do Balkana do EU) i siri se uz dosledan UX."
+        ),
       },
     ],
-    []
+    [locale]
   );
 
   return (
     <section id="features" className="rx-container py-20 sm:py-28">
       <SectionHeading
-        eyebrow="Platform"
-        title="Built to feel premium — for users and property partners"
-        desc="A long-scroll, story-driven landing that communicates trust, clarity, and modern design."
+        eyebrow={t(locale, "Platform", "Platforma")}
+        title={t(
+          locale,
+          "Built to feel premium for users and property partners",
+          "Napravljen da deluje premium i za korisnike i za partnere"
+        )}
+        desc={t(
+          locale,
+          "A long-scroll, story-driven landing that communicates trust, clarity, and modern design.",
+          "Landing strana sa dugim skrolom i jasnom pricom koja gradi poverenje i moderni identitet."
+        )}
       />
 
       <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -387,7 +503,10 @@ function Features() {
               </div>
 
               <div className="mt-5 flex flex-wrap gap-2">
-                {["Fast", "Clear UX", "Trust", "Mobile-first"].map((t) => (
+                {(locale === "sr"
+                  ? ["Brzo", "Jasan UX", "Poverenje", "Mobile-first"]
+                  : ["Fast", "Clear UX", "Trust", "Mobile-first"]
+                ).map((t) => (
                   <span key={t} className="rx-pill">
                     <Check size={16} /> {t}
                   </span>
@@ -400,24 +519,40 @@ function Features() {
     </section>
   );
 }
-
 function StickyHowItWorks() {
+  const locale = useLocale();
   const steps = [
     {
-      title: "Discover & qualify",
-      desc: "Browse curated listings, verify availability, and see clear payment options.",
+      title: t(locale, "Discover and qualify", "Pronadji i kvalifikuj"),
+      desc: t(
+        locale,
+        "Browse curated listings, verify availability, and see clear payment options.",
+        "Pregledaj kurirane oglase, proveri dostupnost i vidi jasne opcije placanja."
+      ),
     },
     {
-      title: "Reserve with crypto",
-      desc: "Lock in intent with a deposit flow designed for reliability and transparency.",
+      title: t(locale, "Reserve with crypto", "Rezervisi kriptom"),
+      desc: t(
+        locale,
+        "Lock in intent with a deposit flow designed for reliability and transparency.",
+        "Zakljucaj nameru kroz depozitni tok napravljen za pouzdanost i transparentnost."
+      ),
     },
     {
-      title: "Partner coordination",
-      desc: "Agents / owners can track progress and required docs in a clean timeline view.",
+      title: t(locale, "Partner coordination", "Koordinacija partnera"),
+      desc: t(
+        locale,
+        "Agents and owners can track progress and required docs in a clean timeline view.",
+        "Agenti i vlasnici mogu da prate napredak i potrebnu dokumentaciju kroz cistu vremensku liniju."
+      ),
     },
     {
-      title: "Settle & move in",
-      desc: "Finalize the agreement with a smooth checkout and clear confirmation steps.",
+      title: t(locale, "Settle and move in", "Poravnaj i useli se"),
+      desc: t(
+        locale,
+        "Finalize the agreement with a smooth checkout and clear confirmation steps.",
+        "Zavrsi dogovor kroz gladak checkout i jasne korake potvrde."
+      ),
     },
   ];
 
@@ -439,9 +574,17 @@ function StickyHowItWorks() {
     <section id="how" ref={ref} className="relative py-20 sm:py-28">
       <div className="rx-container">
         <SectionHeading
-          eyebrow="How it works"
-          title="A modern flow that mirrors real-world settlement"
-          desc="Use this section to explain your product steps with clarity and confidence."
+          eyebrow={t(locale, "How it works", "Kako radi")}
+          title={t(
+            locale,
+            "A modern flow that mirrors real-world settlement",
+            "Moderan tok koji prati realna poravnanja"
+          )}
+          desc={t(
+            locale,
+            "Use this section to explain your product steps with clarity and confidence.",
+            "Koristite ovu sekciju da jasno i samouvereno objasnite korake proizvoda."
+          )}
         />
 
         <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-12">
@@ -450,9 +593,11 @@ function StickyHowItWorks() {
             className="rx-card md:col-span-5 p-6 md:sticky md:top-24 md:h-fit"
           >
             <div className="flex items-center justify-between">
-              <div className="text-sm font-semibold">Experience preview</div>
+              <div className="text-sm font-semibold">
+                {t(locale, "Experience preview", "Pregled iskustva")}
+              </div>
               <span className="rx-pill">
-                <Sparkles size={16} /> Scroll storytelling
+                <Sparkles size={16} /> {t(locale, "Scroll storytelling", "Skrol pripovedanje")}
               </span>
             </div>
 
@@ -468,10 +613,18 @@ function StickyHowItWorks() {
                 />
                 <div className="absolute bottom-4 left-4 right-4">
                   <div className="text-sm font-semibold text-white">
-                    A premium, calm UI — built for trust
+                    {t(
+                      locale,
+                      "A premium, calm UI built for trust",
+                      "Premium i miran UI izgradjen za poverenje"
+                    )}
                   </div>
                   <div className="mt-1 text-xs text-white/80">
-                    Replace with a product demo video later.
+                    {t(
+                      locale,
+                      "Replace with a product demo video later.",
+                      "Kasnije zamenite ovo stvarnim produkt demo videom."
+                    )}
                   </div>
                 </div>
               </div>
@@ -486,10 +639,15 @@ function StickyHowItWorks() {
                 opacity: glow,
               }}
             >
-              <div className="text-xs font-semibold">Design note</div>
+              <div className="text-xs font-semibold">
+                {t(locale, "Design note", "Dizajn napomena")}
+              </div>
               <div className="rx-muted mt-1 text-xs">
-                Keep animations subtle, spacing generous, and copy direct.
-                Premium wins on clarity.
+                {t(
+                  locale,
+                  "Keep animations subtle, spacing generous, and copy direct. Premium wins on clarity.",
+                  "Drzite animacije suptilnim, razmake velikodusnim, a copy direktnim. Premium pobedjuje kroz jasnocu."
+                )}
               </div>
             </motion.div>
           </motion.div>
@@ -513,13 +671,14 @@ function StickyHowItWorks() {
                       <div className="text-lg font-semibold">{s.title}</div>
                       <div className="rx-muted mt-1 text-sm">{s.desc}</div>
                       <div className="mt-4 flex flex-wrap gap-2">
-                        {["KYC-ready", "Status tracking", "Partner UX"].map(
-                          (t) => (
-                            <span key={t} className="rx-pill">
-                              <Check size={16} /> {t}
-                            </span>
-                          )
-                        )}
+                        {(locale === "sr"
+                          ? ["KYC spremno", "Pracenje statusa", "Partner UX"]
+                          : ["KYC-ready", "Status tracking", "Partner UX"]
+                        ).map((t) => (
+                          <span key={`${s.title}-${t}`} className="rx-pill">
+                            <Check size={16} /> {t}
+                          </span>
+                        ))}
                       </div>
                     </div>
                   </div>
@@ -532,41 +691,77 @@ function StickyHowItWorks() {
     </section>
   );
 }
-
 function ListingsPreview() {
-  const listings = [
-    {
-      city: "Belgrade",
-      type: "Apartment",
-      priceEur: "€1,200/mo",
-      priceBtc: "0.028 BTC/mo",
-      tag: "Prime location",
-      image: "/images/beograd.jpg",
-    },
-    {
-      city: "Novi Sad",
-      type: "Studio",
-      priceEur: "€650/mo",
-      priceBtc: "0.015 BTC/mo",
-      tag: "Fast move-in",
-      image: "/images/ns.jpg",
-    },
-    {
-      city: "Budapest",
-      type: "Loft",
-      priceEur: "€1,450/mo",
-      priceBtc: "0.034 BTC/mo",
-      tag: "EU expansion",
-      image: "/images/budapest.jpg",
-    },
-  ];
+  const locale = useLocale();
+  const listings =
+    locale === "sr"
+      ? [
+          {
+            city: "Beograd",
+            type: "Stan",
+            priceEur: "EUR 1.200/mes",
+            priceBtc: "0.028 BTC/mes",
+            tag: "Top lokacija",
+            image: "/images/beograd.jpg",
+          },
+          {
+            city: "Novi Sad",
+            type: "Garsonjera",
+            priceEur: "EUR 650/mes",
+            priceBtc: "0.015 BTC/mes",
+            tag: "Brzo useljenje",
+            image: "/images/ns.jpg",
+          },
+          {
+            city: "Budimpesta",
+            type: "Loft",
+            priceEur: "EUR 1.450/mes",
+            priceBtc: "0.034 BTC/mes",
+            tag: "EU sirenje",
+            image: "/images/budapest.jpg",
+          },
+        ]
+      : [
+          {
+            city: "Belgrade",
+            type: "Apartment",
+            priceEur: "EUR 1,200/mo",
+            priceBtc: "0.028 BTC/mo",
+            tag: "Prime location",
+            image: "/images/beograd.jpg",
+          },
+          {
+            city: "Novi Sad",
+            type: "Studio",
+            priceEur: "EUR 650/mo",
+            priceBtc: "0.015 BTC/mo",
+            tag: "Fast move-in",
+            image: "/images/ns.jpg",
+          },
+          {
+            city: "Budapest",
+            type: "Loft",
+            priceEur: "EUR 1,450/mo",
+            priceBtc: "0.034 BTC/mo",
+            tag: "EU expansion",
+            image: "/images/budapest.jpg",
+          },
+        ];
 
   return (
     <section id="listings" className="rx-container py-20 sm:py-28">
       <SectionHeading
-        eyebrow="Listings"
-        title="Showcase inventory with a clean, trustable layout"
-        desc="These are UI placeholders — swap with real listings or a live feed later."
+        eyebrow={t(locale, "Listings", "Oglasi")}
+        title={t(
+          locale,
+          "Showcase inventory with a clean, trustable layout",
+          "Prikazi ponudu kroz cist i pouzdan raspored"
+        )}
+        desc={t(
+          locale,
+          "These are UI placeholders - swap with real listings or a live feed later.",
+          "Ovo su UI placeholder-i. Kasnije ih zamenite stvarnim oglasima ili live feed-om."
+        )}
       />
 
       <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
@@ -576,7 +771,6 @@ function ListingsPreview() {
             delay={i * 0.06}
             className="rx-card group overflow-hidden"
           >
-            {/* IMAGE ROUTING (uses your `image` field) */}
             <div className="relative aspect-[16/10] overflow-hidden">
               <Image
                 src={l.image}
@@ -587,7 +781,6 @@ function ListingsPreview() {
                 className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
               />
 
-              {/* Luxe overlay */}
               <div
                 className="absolute inset-0"
                 style={{
@@ -603,10 +796,9 @@ function ListingsPreview() {
               <div className="absolute bottom-4 left-4 right-4">
                 <div className="text-lg font-semibold">{l.city}</div>
 
-                {/* EUR (muted) + BTC (highlighted) */}
                 <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                   <span className="rx-muted">{l.type}</span>
-                  <span className="rx-muted">•</span>
+                  <span className="rx-muted">-</span>
                   <span className="rx-muted">{l.priceEur}</span>
                   <span className="text-[color:var(--gold)] font-semibold">
                     {l.priceBtc}
@@ -617,19 +809,24 @@ function ListingsPreview() {
 
             <div className="p-5">
               <div className="flex items-center justify-between">
-                <div className="text-sm font-semibold">Crypto options</div>
+                <div className="text-sm font-semibold">
+                  {t(locale, "Crypto options", "Kripto opcije")}
+                </div>
                 <span className="rx-pill">
                   <Wallet size={16} className="shrink-0" /> USDC / ETH / BTC
                 </span>
               </div>
 
               <div className="rx-muted mt-3 text-sm">
-                Add more details here: deposit rules, availability, partner verified
-                badge, etc.
+                {t(
+                  locale,
+                  "Add more details here: deposit rules, availability, partner-verified status, etc.",
+                  "Ovde dodajte vise detalja: pravila depozita, dostupnost i partner verifikovan status."
+                )}
               </div>
 
               <a className="rx-btn rx-btn-ghost mt-5 w-full" href="#cta">
-                Request access <ArrowRight size={16} className="shrink-0" />
+                {t(locale, "Request access", "Zatrazi pristup")} <ArrowRight size={16} className="shrink-0" />
               </a>
             </div>
           </FadeIn>
@@ -638,14 +835,22 @@ function ListingsPreview() {
     </section>
   );
 }
-
 function StatsStrip() {
-  const stats = [
-    { k: "Target launch", v: "Serbia → Balkans" },
-    { k: "Settlement flows", v: "Crypto + partner-ready" },
-    { k: "UX standard", v: "Premium, mobile-first" },
-    { k: "Scalability", v: "Regional → global" },
-  ];
+  const locale = useLocale();
+  const stats =
+    locale === "sr"
+      ? [
+          { k: "Cilj lansiranja", v: "Srbija do Balkana" },
+          { k: "Tokovi poravnanja", v: "Kripto plus partner spremno" },
+          { k: "UX standard", v: "Premium, mobile-first" },
+          { k: "Skalabilnost", v: "Regionalno do globalno" },
+        ]
+      : [
+          { k: "Target launch", v: "Serbia to Balkans" },
+          { k: "Settlement flows", v: "Crypto plus partner-ready" },
+          { k: "UX standard", v: "Premium, mobile-first" },
+          { k: "Scalability", v: "Regional to global" },
+        ];
 
   return (
     <section className="border-y border-[color:var(--border)] bg-[color:var(--surface)]/40">
@@ -662,32 +867,52 @@ function StatsStrip() {
     </section>
   );
 }
-
 function Security() {
+  const locale = useLocale();
   const items = [
     {
       icon: Shield,
-      title: "Trust-oriented UX",
-      desc: "Clear steps, confirmations, and visible states reduce user anxiety.",
+      title: t(locale, "Trust-oriented UX", "UX orijentisan na poverenje"),
+      desc: t(
+        locale,
+        "Clear steps, confirmations, and visible states reduce user anxiety.",
+        "Jasni koraci, potvrde i vidljiva stanja smanjuju nesigurnost korisnika."
+      ),
     },
     {
       icon: Lock,
-      title: "Privacy & safety",
-      desc: "Minimize sensitive exposure, use least-privilege integrations, keep flows auditable.",
+      title: t(locale, "Privacy and safety", "Privatnost i sigurnost"),
+      desc: t(
+        locale,
+        "Minimize sensitive exposure, use least-privilege integrations, keep flows auditable.",
+        "Smanjite izlozenost osetljivih podataka, koristite integracije sa najmanjim privilegijama i proverljive tokove."
+      ),
     },
     {
       icon: Check,
-      title: "Partner controls",
-      desc: "Add verified partner badges, disputes flows, and document checklists as needed.",
+      title: t(locale, "Partner controls", "Kontrole partnera"),
+      desc: t(
+        locale,
+        "Add verified partner badges, dispute flows, and document checklists as needed.",
+        "Dodajte verifikovane bedzeve partnera, tokove sporova i checkliste dokumenata po potrebi."
+      ),
     },
   ];
 
   return (
     <section id="security" className="rx-container py-20 sm:py-28">
       <SectionHeading
-        eyebrow="Security"
-        title="Designed for trust in high-value transactions"
-        desc="Use this section to communicate safeguards, policies, and operational maturity."
+        eyebrow={t(locale, "Security", "Bezbednost")}
+        title={t(
+          locale,
+          "Designed for trust in high-value transactions",
+          "Dizajnirano za poverenje u transakcijama visoke vrednosti"
+        )}
+        desc={t(
+          locale,
+          "Use this section to communicate safeguards, policies, and operational maturity.",
+          "Koristite ovu sekciju da prikazete zastite, politike i operativnu zrelost."
+        )}
       />
 
       <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
@@ -718,45 +943,68 @@ function Security() {
     </section>
   );
 }
-
 function Testimonials() {
-  const quotes = [
-    {
-      name: "Property Partner",
-      role: "Agency / Owner",
-      text: "The UI feels premium and the steps are clear — exactly what we need for serious clients.",
-    },
-    {
-      name: "Crypto User",
-      role: "Tenant / Buyer",
-      text: "Finally a flow that looks modern and doesn’t feel risky. Transparency matters.",
-    },
-    {
-      name: "Operator",
-      role: "Back office",
-      text: "Clean status tracking makes coordination faster. Less back-and-forth, more execution.",
-    },
-  ];
+  const locale = useLocale();
+  const quotes =
+    locale === "sr"
+      ? [
+          {
+            name: "Partner za nekretnine",
+            role: "Agencija / Vlasnik",
+            text: "UI deluje premium i koraci su jasni - upravo ono sto nam treba za ozbiljne klijente.",
+          },
+          {
+            name: "Kripto korisnik",
+            role: "Zakupac / Kupac",
+            text: "Konacno tok koji izgleda moderno i ne deluje rizicno. Transparentnost je kljucna.",
+          },
+          {
+            name: "Operater",
+            role: "Back office",
+            text: "Cisto pracenje statusa ubrzava koordinaciju. Manje prepucavanja, vise realizacije.",
+          },
+        ]
+      : [
+          {
+            name: "Property Partner",
+            role: "Agency / Owner",
+            text: "The UI feels premium and the steps are clear - exactly what we need for serious clients.",
+          },
+          {
+            name: "Crypto User",
+            role: "Tenant / Buyer",
+            text: "Finally a flow that looks modern and does not feel risky. Transparency matters.",
+          },
+          {
+            name: "Operator",
+            role: "Back office",
+            text: "Clean status tracking makes coordination faster. Less back-and-forth, more execution.",
+          },
+        ];
 
   return (
     <section className="rx-container py-20 sm:py-28">
       <SectionHeading
-        eyebrow="Social proof"
-        title="Make it easy to trust RealChainX"
-        desc="Swap these placeholders for real testimonials and partner logos when you’re ready."
+        eyebrow={t(locale, "Social proof", "Drustveni dokaz")}
+        title={t(locale, "Make it easy to trust RealChainX", "Olaksajte poverenje u RealChainX")}
+        desc={t(
+          locale,
+          "Swap these placeholders for real testimonials and partner logos when you are ready.",
+          "Kada budete spremni, zamenite ove placeholder-e stvarnim utiscima i logotipima partnera."
+        )}
       />
 
       <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
         {quotes.map((q, i) => (
           <FadeIn key={q.name} delay={i * 0.06} className="rx-card p-6">
-            <div className="text-sm leading-relaxed">“{q.text}”</div>
+            <div className="text-sm leading-relaxed">&quot;{q.text}&quot;</div>
             <div className="mt-5 flex items-center justify-between">
               <div>
                 <div className="text-sm font-semibold">{q.name}</div>
                 <div className="rx-muted text-xs">{q.role}</div>
               </div>
               <span className="rx-pill">
-                <Sparkles size={16} /> Verified
+                <Sparkles size={16} /> {t(locale, "Verified", "Verifikovano")}
               </span>
             </div>
           </FadeIn>
@@ -765,33 +1013,57 @@ function Testimonials() {
     </section>
   );
 }
-
 function FAQ() {
-  const faqs = [
-    {
-      q: "Is RealChainX live?",
-      a: "This landing is a production-ready template. Connect your backend, partners, and compliance details as you launch.",
-    },
-    {
-      q: "What crypto assets are supported?",
-      a: "List your supported assets here (e.g., stablecoins first). Keep it simple and clear for mainstream users.",
-    },
-    {
-      q: "How does settlement work?",
-      a: "Explain your process in steps: reservation → docs → confirmation → settlement. Avoid jargon; build trust.",
-    },
-    {
-      q: "Which markets are first?",
-      a: "Start with Serbia, expand across the Balkans, then Europe and beyond — maintain consistent UX and ops quality.",
-    },
-  ];
+  const locale = useLocale();
+  const faqs =
+    locale === "sr"
+      ? [
+          {
+            q: "Da li je RealChainX vec aktivan?",
+            a: "Ovaj landing je spreman za produkciju. Povezite backend, partnere i detalje uskladjenosti kada krenete.",
+          },
+          {
+            q: "Koja kripto sredstva su podrzana?",
+            a: "Ovde navedite podrzana sredstva (na primer prvo stablecoin-e). Neka bude jednostavno i jasno.",
+          },
+          {
+            q: "Kako izgleda poravnanje?",
+            a: "Objasnite proces kroz korake: rezervacija do dokumenta do potvrde do poravnanja. Izbegnite zargon.",
+          },
+          {
+            q: "Koja trzista su prva?",
+            a: "Pocnite u Srbiji, prosirite se na Balkan, zatim na Evropu i dalje uz dosledan UX i operativni kvalitet.",
+          },
+        ]
+      : [
+          {
+            q: "Is RealChainX live?",
+            a: "This landing is production-ready. Connect your backend, partners, and compliance details as you launch.",
+          },
+          {
+            q: "What crypto assets are supported?",
+            a: "List your supported assets here (for example stablecoins first). Keep it simple and clear for mainstream users.",
+          },
+          {
+            q: "How does settlement work?",
+            a: "Explain your process in steps: reservation to docs to confirmation to settlement. Avoid jargon and build trust.",
+          },
+          {
+            q: "Which markets are first?",
+            a: "Start with Serbia, expand across the Balkans, then Europe and beyond while maintaining consistent UX and ops quality.",
+          },
+        ];
 
   return (
     <section id="faq" className="rx-container py-20 sm:py-28">
       <SectionHeading
         eyebrow="FAQ"
-        title="Answer the questions that block trust"
-        desc="Keep the tone calm, direct, and transparent. High-value products win on clarity."
+        title={t(locale, "Answer the questions that block trust", "Odgovorite na pitanja koja blokiraju poverenje")}
+        desc={t(
+          locale,
+          "Keep the tone calm, direct, and transparent. High-value products win on clarity.",
+          "Neka ton bude miran, direktan i transparentan. Proizvodi velike vrednosti pobedjuju kroz jasnocu."
+        )}
       />
 
       <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -805,8 +1077,8 @@ function FAQ() {
     </section>
   );
 }
-
 function CTA() {
+  const locale = useLocale();
   const [email, setEmail] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
@@ -823,7 +1095,9 @@ function CTA() {
     setSuccessMessage(null);
 
     if (!isValidEmail) {
-      setErrorMessage("Enter a valid email address.");
+      setErrorMessage(
+        t(locale, "Enter a valid email address.", "Unesite validnu email adresu.")
+      );
       return;
     }
 
@@ -843,20 +1117,34 @@ function CTA() {
         const message =
           data?.error ??
           (res.status === 429
-            ? "Too many requests. Please try again in a minute."
-            : "Could not join waitlist. Please try again.");
+            ? t(
+                locale,
+                "Too many requests. Please try again in a minute.",
+                "Previse zahteva. Pokusajte ponovo za minut."
+              )
+            : t(
+                locale,
+                "Could not join waitlist. Please try again.",
+                "Nije moguce pridruziti se listi cekanja. Pokusajte ponovo."
+              ));
         setErrorMessage(message);
         return;
       }
 
       setSuccessMessage(
         data?.alreadyJoined
-          ? "You are already on the waitlist."
-          : "You are in. We will reach out with updates soon."
+          ? t(locale, "You are already on the waitlist.", "Vec ste na listi cekanja.")
+          : t(
+              locale,
+              "You are in. We will reach out with updates soon.",
+              "Prijavljeni ste. Uskoro vam saljemo novosti."
+            )
       );
       setEmail("");
     } catch {
-      setErrorMessage("Network error. Please try again.");
+      setErrorMessage(
+        t(locale, "Network error. Please try again.", "Mrezna greska. Pokusajte ponovo.")
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -875,13 +1163,21 @@ function CTA() {
           <div className="md:col-span-7">
             <div className="rx-pill w-fit">
               <Sparkles size={16} />
-              <span>Early access</span>
+              <span>{t(locale, "Early access", "Rani pristup")}</span>
             </div>
             <h3 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl font-display">
-              Launch RealChainX with a premium first impression
+              {t(
+                locale,
+                "Launch RealChainX with a premium first impression",
+                "Pokrenite RealChainX sa premium prvim utiskom"
+              )}
             </h3>
             <p className="rx-muted mt-3 max-w-xl text-base">
-              Add your real copy, regulatory notes, partner onboarding, and a product demo video when ready.
+              {t(
+                locale,
+                "Add your real copy, regulatory notes, partner onboarding, and a product demo video when ready.",
+                "Dodajte stvarni copy, regulatorne napomene, onboarding partnera i produkt demo video kada budete spremni."
+              )}
             </p>
 
             <form className="mt-6" onSubmit={onJoinWaitlist} noValidate>
@@ -896,10 +1192,10 @@ function CTA() {
                       ? "border-red-500/80"
                       : "border-[color:var(--border)]"
                   )}
-                  placeholder="Email for early access"
+                  placeholder={t(locale, "Email for early access", "Email za rani pristup")}
                   autoComplete="email"
                   inputMode="email"
-                  aria-label="Email for early access"
+                  aria-label={t(locale, "Email for early access", "Email za rani pristup")}
                   aria-invalid={Boolean(errorMessage)}
                   disabled={isSubmitting}
                 />
@@ -908,7 +1204,9 @@ function CTA() {
                   type="submit"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? "Joining..." : "Join waitlist"} <ArrowRight size={16} />
+                  {isSubmitting
+                    ? t(locale, "Joining...", "Prijavljivanje...")
+                    : t(locale, "Join waitlist", "Pridruzi se listi cekanja")} <ArrowRight size={16} />
                 </button>
               </div>
               {errorMessage ? (
@@ -922,14 +1220,24 @@ function CTA() {
 
           <div className="md:col-span-5">
             <div className="rx-card p-6">
-              <div className="text-sm font-semibold">What you get</div>
+              <div className="text-sm font-semibold">
+                {t(locale, "What you get", "Sta dobijate")}
+              </div>
               <div className="mt-4 space-y-3 text-sm">
-                {[
-                  "Premium landing + theme system",
-                  "Video background sections",
-                  "Scroll animations & storytelling",
-                  "Clear sections for product data",
-                ].map((t) => (
+                {(locale === "sr"
+                  ? [
+                      "Premium landing plus sistem tema",
+                      "Sekcije sa video pozadinom",
+                      "Skrol animacije i pripovedanje",
+                      "Jasne sekcije za podatke o proizvodu",
+                    ]
+                  : [
+                      "Premium landing plus theme system",
+                      "Video background sections",
+                      "Scroll animations and storytelling",
+                      "Clear sections for product data",
+                    ]
+                ).map((t) => (
                   <div key={t} className="flex items-center gap-2">
                     <div
                       className="grid h-6 w-6 place-items-center rounded-full"
@@ -947,7 +1255,7 @@ function CTA() {
               </div>
 
               <a className="rx-btn rx-btn-ghost mt-6 w-full" href="#top">
-                Back to top <ArrowRight size={16} />
+                {t(locale, "Back to top", "Nazad na vrh")} <ArrowRight size={16} />
               </a>
             </div>
           </div>
@@ -956,14 +1264,22 @@ function CTA() {
     </section>
   );
 }
-
 function Footer() {
-  const footerLinks = [
-    { label: "Privacy", href: "/privacy" },
-    { label: "Terms", href: "/terms" },
-    { label: "Partners", href: "/partners" },
-    { label: "Contact", href: "/contact" },
-  ];
+  const locale = useLocale();
+  const footerLinks =
+    locale === "sr"
+      ? [
+          { label: "Privatnost", href: "/privacy" },
+          { label: "Uslovi", href: "/terms" },
+          { label: "Partneri", href: "/partners" },
+          { label: "Kontakt", href: "/contact" },
+        ]
+      : [
+          { label: "Privacy", href: "/privacy" },
+          { label: "Terms", href: "/terms" },
+          { label: "Partners", href: "/partners" },
+          { label: "Contact", href: "/contact" },
+        ];
 
   return (
     <footer className="border-t border-[color:var(--border)]">
@@ -972,7 +1288,7 @@ function Footer() {
           <div>
             <div className="text-sm font-semibold font-display">RealChainX</div>
             <div className="rx-muted mt-1 text-xs">
-              © {new Date().getFullYear()} RealChainX. All rights reserved.
+              &copy; {new Date().getFullYear()} RealChainX. {t(locale, "All rights reserved.", "Sva prava zadrzana.")}
             </div>
           </div>
 
@@ -997,12 +1313,28 @@ function Footer() {
     </footer>
   );
 }
-
 export default function Page(): React.ReactElement {
+  const [locale, setLocale] = React.useState<Locale>("en");
+
+  React.useEffect(() => {
+    const storedLocale =
+      typeof window !== "undefined"
+        ? window.localStorage.getItem(LOCALE_STORAGE_KEY)
+        : null;
+    const initialLocale = normalizeLocale(storedLocale ?? readLocaleFromCookie());
+    setLocale(initialLocale);
+    document.documentElement.lang = localeToHtmlLang(initialLocale);
+  }, []);
+
+  const handleLocaleChange = React.useCallback((nextLocale: Locale) => {
+    setLocale(nextLocale);
+    persistLocale(nextLocale);
+  }, []);
+
   return (
-    <>
+    <LocaleContext.Provider value={locale}>
       <ScrollProgress />
-      <Header />
+      <Header locale={locale} onLocaleChange={handleLocaleChange} />
       <main>
         <Hero />
         <LogoMarquee />
@@ -1016,6 +1348,17 @@ export default function Page(): React.ReactElement {
         <CTA />
       </main>
       <Footer />
-    </>
+    </LocaleContext.Provider>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
