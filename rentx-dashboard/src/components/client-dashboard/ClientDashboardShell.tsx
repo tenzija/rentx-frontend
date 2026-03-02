@@ -299,6 +299,7 @@ export default function ClientDashboardShell({
   const [statusBusy, setStatusBusy] = React.useState<Record<string, boolean>>({});
   const [openStatusMenuKey, setOpenStatusMenuKey] = React.useState<string | null>(null);
   const [openServiceTypeMenu, setOpenServiceTypeMenu] = React.useState(false);
+  const [openEditServiceTypeMenu, setOpenEditServiceTypeMenu] = React.useState(false);
 
   const [withdrawLoading, setWithdrawLoading] = React.useState(false);
   const [withdrawError, setWithdrawError] = React.useState<string | null>(null);
@@ -433,14 +434,17 @@ export default function ClientDashboardShell({
       const target = event.target as HTMLElement | null;
       if (target?.closest("[data-status-menu-root='true']")) return;
       if (target?.closest("[data-service-type-menu-root='true']")) return;
+      if (target?.closest("[data-edit-service-type-menu-root='true']")) return;
       setOpenStatusMenuKey(null);
       setOpenServiceTypeMenu(false);
+      setOpenEditServiceTypeMenu(false);
     }
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setOpenStatusMenuKey(null);
         setOpenServiceTypeMenu(false);
+        setOpenEditServiceTypeMenu(false);
         setEditingServiceId(null);
         setEditDraft(null);
         setDeleteTarget(null);
@@ -494,6 +498,7 @@ export default function ClientDashboardShell({
     setServiceActionSuccess(null);
     setSaveServiceLoading(false);
     setDeleteServiceLoading(false);
+    setOpenEditServiceTypeMenu(false);
   }, [activeTab]);
 
   React.useEffect(() => {
@@ -786,6 +791,7 @@ export default function ClientDashboardShell({
     setServiceActionSuccess(null);
     setDeleteTarget(null);
     setDeleteServiceLoading(false);
+    setOpenEditServiceTypeMenu(false);
     setEditingServiceId(serviceId);
     setEditDraft(toServiceDraftForm(service));
   }
@@ -794,6 +800,7 @@ export default function ClientDashboardShell({
     setEditingServiceId(null);
     setEditDraft(null);
     setSaveServiceLoading(false);
+    setOpenEditServiceTypeMenu(false);
   }
 
   async function saveEditedService() {
@@ -834,6 +841,7 @@ export default function ClientDashboardShell({
       setServiceActionSuccess(`Service "${payload.title}" updated.`);
       setEditingServiceId(null);
       setEditDraft(null);
+      setOpenEditServiceTypeMenu(false);
     } catch (error: unknown) {
       setServiceActionError(getErrorMessage(error, "Failed to update service"));
     } finally {
@@ -1385,34 +1393,52 @@ export default function ClientDashboardShell({
 
                           <div className="mt-4 space-y-3">
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                              <label className="text-xs">
+                              <div className="text-xs" data-edit-service-type-menu-root="true">
                                 <div className="rx-muted mb-1">Service type</div>
-                                <select
-                                  className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 outline-none focus:shadow-[var(--ring)]"
-                                  value={editDraft.serviceType}
-                                  onChange={(event) =>
-                                    setEditDraft((prev) =>
-                                      prev
-                                        ? {
-                                            ...prev,
-                                            serviceType: Number.parseInt(event.target.value, 10),
-                                          }
-                                        : prev
-                                    )
-                                  }
-                                >
-                                  {SERVICE_TYPE_OPTIONS.map((option) => (
-                                    <option key={`edit-service-type-${editingServiceId}-${option.value}`} value={option.value}>
-                                      {option.label}
-                                    </option>
-                                  ))}
-                                </select>
-                              </label>
+                                <div className="relative">
+                                  <button
+                                    type="button"
+                                    className="rx-btn rx-btn-ghost h-[42px] w-full justify-between rounded-xl px-3 py-2 text-sm"
+                                    onClick={() => setOpenEditServiceTypeMenu((prev) => !prev)}
+                                    aria-haspopup="menu"
+                                    aria-expanded={openEditServiceTypeMenu}
+                                  >
+                                    <span className="truncate">{serviceTypeLabel(editDraft.serviceType)}</span>
+                                    <ChevronDown
+                                      size={16}
+                                      className={`transition-transform duration-200 ${openEditServiceTypeMenu ? "rotate-180" : ""}`}
+                                    />
+                                  </button>
+                                  {openEditServiceTypeMenu && (
+                                    <div
+                                      role="menu"
+                                      className="absolute left-0 z-50 mt-2 w-full overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/92 p-1 shadow-[var(--shadow)] backdrop-blur-xl"
+                                    >
+                                      {SERVICE_TYPE_OPTIONS.map((option) => (
+                                        <button
+                                          key={`edit-service-type-${editingServiceId}-${option.value}`}
+                                          type="button"
+                                          role="menuitem"
+                                          onClick={() => {
+                                            setEditDraft((prev) => (prev ? { ...prev, serviceType: option.value } : prev));
+                                            setOpenEditServiceTypeMenu(false);
+                                          }}
+                                          className={`flex w-full items-center rounded-xl px-3 py-2 text-left text-sm transition hover:bg-[color:var(--bg)]/55 ${
+                                            editDraft.serviceType === option.value ? "font-semibold" : ""
+                                          }`}
+                                        >
+                                          {option.label}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
 
                               <label className="text-xs">
                                 <div className="rx-muted mb-1">Provider address</div>
                                 <input
-                                  className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 outline-none focus:shadow-[var(--ring)]"
+                                  className="h-[42px] w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 text-sm outline-none focus:shadow-[var(--ring)]"
                                   value={editDraft.providerAddress}
                                   onChange={(event) =>
                                     setEditDraft((prev) => (prev ? { ...prev, providerAddress: event.target.value.trim() } : prev))
@@ -1425,7 +1451,7 @@ export default function ClientDashboardShell({
                             <label className="text-xs block">
                               <div className="rx-muted mb-1">Title</div>
                               <input
-                                className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 outline-none focus:shadow-[var(--ring)]"
+                                className="h-[42px] w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 text-sm outline-none focus:shadow-[var(--ring)]"
                                 value={editDraft.title}
                                 onChange={(event) => setEditDraft((prev) => (prev ? { ...prev, title: event.target.value } : prev))}
                                 placeholder="Service title"
@@ -1471,7 +1497,7 @@ export default function ClientDashboardShell({
                                     className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/35 p-3"
                                   >
                                     <input
-                                      className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 text-xs outline-none focus:shadow-[var(--ring)]"
+                                      className="h-[42px] w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 text-sm outline-none focus:shadow-[var(--ring)]"
                                       placeholder="Payment token address (0x...)"
                                       value={row.paymentToken}
                                       onChange={(event) =>
@@ -1489,7 +1515,7 @@ export default function ClientDashboardShell({
                                     />
                                     <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
                                       <input
-                                        className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 text-xs outline-none focus:shadow-[var(--ring)]"
+                                        className="h-[42px] w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 text-sm outline-none focus:shadow-[var(--ring)]"
                                         placeholder="Amount per unit"
                                         value={row.amountPerUnit}
                                         onChange={(event) =>
@@ -1533,7 +1559,7 @@ export default function ClientDashboardShell({
                             <div className="flex flex-wrap items-center gap-2">
                               <button
                                 type="button"
-                                className="rx-btn rx-btn-primary px-3 py-2 text-xs"
+                                className="rx-btn rx-btn-primary px-4 py-2.5 text-sm"
                                 disabled={saveServiceLoading}
                                 onClick={() => void saveEditedService()}
                               >
@@ -1541,7 +1567,7 @@ export default function ClientDashboardShell({
                               </button>
                               <button
                                 type="button"
-                                className="rx-btn rx-btn-ghost px-3 py-2 text-xs"
+                                className="rx-btn rx-btn-ghost px-4 py-2.5 text-sm"
                                 disabled={saveServiceLoading}
                                 onClick={cancelEditingService}
                               >
