@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Database, Globe, Lock, Shield } from "lucide-react";
+import { cookies } from "next/headers";
 import FooterPageLayout from "@/components/footer-pages/FooterPageLayout";
+import { LOCALE_COOKIE_NAME, normalizeLocale } from "@/lib/locale";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | RealChainX",
@@ -8,36 +10,56 @@ export const metadata: Metadata = {
     "How RealChainX collects, uses, secures, and protects personal information across the RentX platform.",
 };
 
-const principles = [
-  {
-    icon: Database,
-    title: "Minimal collection",
-    text: "We collect only the information needed to operate listings, waitlist access, support, and account security.",
-  },
-  {
-    icon: Shield,
-    title: "Purpose-bound usage",
-    text: "Personal data is used for platform operations, fraud prevention, legal obligations, and service improvements.",
-  },
-  {
-    icon: Lock,
-    title: "Security controls",
-    text: "Sensitive workflows are protected with role-based access, transport security, and ongoing monitoring.",
-  },
-  {
-    icon: Globe,
-    title: "Transparent transfers",
-    text: "When data is processed across regions, we use safeguards required by applicable privacy frameworks.",
-  },
-];
+export default async function PrivacyPage() {
+  const cookieStore = await cookies();
+  const locale = normalizeLocale(cookieStore.get(LOCALE_COOKIE_NAME)?.value);
 
-export default function PrivacyPage() {
+  const principles = [
+    {
+      icon: Database,
+      title: locale === "sr" ? "Minimalno prikupljanje" : "Minimal collection",
+      text:
+        locale === "sr"
+          ? "Prikupljamo samo informacije potrebne za oglase, pristup listi cekanja, podrsku i bezbednost naloga."
+          : "We collect only the information needed to operate listings, waitlist access, support, and account security.",
+    },
+    {
+      icon: Shield,
+      title: locale === "sr" ? "Namenska upotreba" : "Purpose-bound usage",
+      text:
+        locale === "sr"
+          ? "Lični podaci se koriste za operacije platforme, prevenciju prevara, pravne obaveze i unapredjenje usluge."
+          : "Personal data is used for platform operations, fraud prevention, legal obligations, and service improvements.",
+    },
+    {
+      icon: Lock,
+      title: locale === "sr" ? "Bezbednosne kontrole" : "Security controls",
+      text:
+        locale === "sr"
+          ? "Osetljivi tokovi su zasticeni pristupom po ulogama, bezbednim prenosom i kontinuiranim monitoringom."
+          : "Sensitive workflows are protected with role-based access, transport security, and ongoing monitoring.",
+    },
+    {
+      icon: Globe,
+      title: locale === "sr" ? "Transparentni transferi" : "Transparent transfers",
+      text:
+        locale === "sr"
+          ? "Kada se podaci obradjuju kroz vise regiona, primenjujemo zastite koje zahtevaju odgovarajuci okviri privatnosti."
+          : "When data is processed across regions, we use safeguards required by applicable privacy frameworks.",
+    },
+  ];
+
   return (
     <FooterPageLayout
       currentRoute="/privacy"
-      eyebrow="Policy"
-      title="Privacy Policy"
-      description="Last updated: February 27, 2026. This summary explains our current data handling approach for the landing and dashboard surfaces."
+      locale={locale}
+      eyebrow={locale === "sr" ? "Politika" : "Policy"}
+      title={locale === "sr" ? "Politika privatnosti" : "Privacy Policy"}
+      description={
+        locale === "sr"
+          ? "Poslednje azuriranje: 27. februar 2026. Ovaj rezime objasnjava nas aktuelni pristup obradi podataka za landing i dashboard."
+          : "Last updated: February 27, 2026. This summary explains our current data handling approach for the landing and dashboard surfaces."
+      }
     >
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {principles.map((item) => {
@@ -65,33 +87,56 @@ export default function PrivacyPage() {
       </section>
 
       <section className="rx-card p-6 sm:p-8">
-        <h2 className="text-xl font-semibold font-display">Information We Collect</h2>
+        <h2 className="text-xl font-semibold font-display">
+          {locale === "sr" ? "Podaci koje prikupljamo" : "Information We Collect"}
+        </h2>
         <ul className="rx-muted mt-4 list-disc space-y-2 pl-5 text-sm leading-relaxed">
-          <li>Contact details provided via waitlist or support requests.</li>
-          <li>Account and wallet-related identifiers used for authentication and platform integrity.</li>
-          <li>Usage data such as pages viewed, interaction events, and request metadata.</li>
-          <li>Compliance records required for fraud controls and jurisdiction-specific obligations.</li>
+          <li>
+            {locale === "sr"
+              ? "Kontakt podaci dostavljeni kroz listu cekanja ili zahteve za podrsku."
+              : "Contact details provided via waitlist or support requests."}
+          </li>
+          <li>
+            {locale === "sr"
+              ? "Identifikatori naloga i wallet-a koji se koriste za autentikaciju i integritet platforme."
+              : "Account and wallet-related identifiers used for authentication and platform integrity."}
+          </li>
+          <li>
+            {locale === "sr"
+              ? "Podaci o koriscenju kao sto su posecene stranice, dogadjaji interakcije i metapodaci zahteva."
+              : "Usage data such as pages viewed, interaction events, and request metadata."}
+          </li>
+          <li>
+            {locale === "sr"
+              ? "Evidencije uskladjenosti potrebne za kontrole prevara i obaveze specificne za jurisdikciju."
+              : "Compliance records required for fraud controls and jurisdiction-specific obligations."}
+          </li>
         </ul>
       </section>
 
       <section className="rx-card p-6 sm:p-8">
-        <h2 className="text-xl font-semibold font-display">How We Use Information</h2>
+        <h2 className="text-xl font-semibold font-display">
+          {locale === "sr" ? "Kako koristimo podatke" : "How We Use Information"}
+        </h2>
         <p className="rx-muted mt-4 text-sm leading-relaxed">
-          We use personal data to deliver services, maintain platform reliability, communicate product updates, and
-          protect users and partners against abuse. We do not sell personal data. If processing purposes materially
-          change, we update this page and any required notices.
+          {locale === "sr"
+            ? "Lične podatke koristimo za isporuku usluga, odrzavanje pouzdanosti platforme, komunikaciju o azuriranjima proizvoda i zastitu korisnika i partnera od zloupotrebe. Ne prodajemo lične podatke. Ako se svrhe obrade znacajno promene, azuriramo ovu stranicu i sva potrebna obavestenja."
+            : "We use personal data to deliver services, maintain platform reliability, communicate product updates, and protect users and partners against abuse. We do not sell personal data. If processing purposes materially change, we update this page and any required notices."}
         </p>
       </section>
 
       <section className="rx-card p-6 sm:p-8">
-        <h2 className="text-xl font-semibold font-display">Retention, Rights, and Contact</h2>
+        <h2 className="text-xl font-semibold font-display">
+          {locale === "sr" ? "Zadrzavanje, prava i kontakt" : "Retention, Rights, and Contact"}
+        </h2>
         <p className="rx-muted mt-4 text-sm leading-relaxed">
-          Data is retained only as long as needed for service delivery, legal compliance, and dispute handling. You may
-          request access, correction, deletion, or export of your data where permitted by law. Contact{" "}
+          {locale === "sr"
+            ? "Podaci se cuvaju samo onoliko dugo koliko je potrebno za isporuku usluge, pravnu uskladjenost i resavanje sporova. Mozete zatraziti pristup, ispravku, brisanje ili izvoz podataka gde je to dozvoljeno zakonom. Kontakt "
+            : "Data is retained only as long as needed for service delivery, legal compliance, and dispute handling. You may request access, correction, deletion, or export of your data where permitted by law. Contact "}
           <a className="text-[color:var(--gold)] hover:underline" href="mailto:privacy@realchainx.net">
             privacy@realchainx.net
           </a>{" "}
-          for privacy requests.
+          {locale === "sr" ? "za zahteve u vezi privatnosti." : "for privacy requests."}
         </p>
       </section>
     </FooterPageLayout>

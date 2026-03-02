@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 import Providers from "./providers";
 import { Oxanium, Inter } from "next/font/google";
+import { cookies } from "next/headers";
+import { LOCALE_COOKIE_NAME, localeToHtmlLang, normalizeLocale } from "@/lib/locale";
 
 const oxanium = Oxanium({
   subsets: ["latin"],
@@ -41,12 +43,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const cookieStore = await cookies();
+  const locale = normalizeLocale(cookieStore.get(LOCALE_COOKIE_NAME)?.value);
+
   return (
     <html
-      lang="en"
+      lang={localeToHtmlLang(locale)}
       suppressHydrationWarning
       className={`${oxanium.variable} ${inter.variable}`}
     >
