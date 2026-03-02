@@ -23,13 +23,19 @@ import { useAuth } from "@/components/auth/AuthProvider";
 
 type ClientTab = "my-services" | "add-services" | "booked-services" | "withdraw-funds";
 
+type ServicePricingRow = {
+  paymentToken: string;
+  amountPerUnit: string;
+};
+
 type Service = {
   _id?: string;
   serviceType?: number;
   title?: string;
   description?: string;
   providerAddress?: string;
-  pricing?: Array<{ paymentToken: string; amountPerUnit: string }>;
+  pricing?: ServicePricingRow[];
+  published?: boolean;
 };
 
 type Booking = {
@@ -52,7 +58,21 @@ type AddServiceForm = {
   description: string;
   providerAddress: string;
   published: boolean;
-  pricing: Array<{ paymentToken: string; amountPerUnit: string }>;
+  pricing: ServicePricingRow[];
+};
+
+type ServiceDraftForm = {
+  serviceType: number;
+  title: string;
+  description: string;
+  providerAddress: string;
+  pricing: ServicePricingRow[];
+};
+
+type DeleteServiceTarget = {
+  id: string;
+  title: string;
+  confirmation: string;
 };
 
 type TokenBalance = {
@@ -111,6 +131,13 @@ const TAB_META: Record<
 };
 
 const STATUS_OPTIONS = ["PENDING", "CONFIRMED", "CANCELLED", "FULFILLED", "REFUNDED"] as const;
+const SERVICE_TYPE_OPTIONS = [
+  { value: 0, label: "Buy" },
+  { value: 1, label: "Rent (Daily)" },
+  { value: 2, label: "Rent (Monthly)" },
+  { value: 3, label: "Flights" },
+  { value: 4, label: "Activities" },
+] as const;
 
 function shortAddr(value?: string | null) {
   if (!value || !value.startsWith("0x") || value.length < 10) return value ?? "N/A";
@@ -183,6 +210,57 @@ function formatAmountPerUnit(amountPerUnit?: string, decimals = 18, isNative = f
   }
 }
 
+function normalizePricingRows(rows?: ServicePricingRow[]) {
+  const normalized = (rows ?? []).map((row) => ({
+    paymentToken: String(row.paymentToken ?? "").trim(),
+    amountPerUnit: String(row.amountPerUnit ?? "").trim().replace(/[^\d]/g, ""),
+  }));
+  return normalized.length > 0 ? normalized : [{ paymentToken: "", amountPerUnit: "" }];
+}
+
+function validateServiceMutationInput(input: ServiceDraftForm) {
+  if (!Number.isFinite(input.serviceType) || input.serviceType < 0) {
+    return "Service type is invalid.";
+  }
+
+  if (!ethers.isAddress(input.providerAddress.trim())) {
+    return "Provider address must be a valid wallet address.";
+  }
+
+  if (!input.title.trim() || input.title.trim().length < 3) {
+    return "Title must be at least 3 characters.";
+  }
+
+  if (!input.description.trim() || input.description.trim().length < 10) {
+    return "Description must be at least 10 characters.";
+  }
+
+  const pricing = normalizePricingRows(input.pricing);
+  for (const row of pricing) {
+    if (!ethers.isAddress(row.paymentToken)) {
+      return "Each payment token must be a valid address.";
+    }
+    if (!/^\d+$/.test(row.amountPerUnit) || BigInt(row.amountPerUnit) <= 0n) {
+      return "Each amount per unit must be a positive integer.";
+    }
+  }
+
+  return null;
+}
+
+function toServiceMutationPayload(input: ServiceDraftForm) {
+  return {
+    serviceType: Math.floor(input.serviceType),
+    title: input.title.trim(),
+    description: input.description.trim(),
+    providerAddress: ethers.getAddress(input.providerAddress.trim()),
+    pricing: normalizePricingRows(input.pricing).map((row) => ({
+      paymentToken: ethers.getAddress(row.paymentToken),
+      amountPerUnit: row.amountPerUnit,
+    })),
+  };
+}
+
 export default function ClientDashboardShell({
   activeTab,
   initialAuthed,
@@ -236,6 +314,13 @@ export default function ClientDashboardShell({
   const [submitLoading, setSubmitLoading] = React.useState(false);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = React.useState<string | null>(null);
+  const [serviceActionError, setServiceActionError] = React.useState<string | null>(null);
+  const [serviceActionSuccess, setServiceActionSuccess] = React.useState<string | null>(null);
+  const [editingServiceId, setEditingServiceId] = React.useState<string | null>(null);
+  const [editDraft, setEditDraft] = React.useState<ServiceDraftForm | null>(null);
+  const [saveServiceLoading, setSaveServiceLoading] = React.useState(false);
+  const [deleteTarget, setDeleteTarget] = React.useState<DeleteServiceTarget | null>(null);
+  const [deleteServiceLoading, setDeleteServiceLoading] = React.useState(false);
   const listViewportRef = React.useRef<HTMLDivElement | null>(null);
   const [itemsPerPage, setItemsPerPage] = React.useState(1);
   const prevItemsPerPageRef = React.useRef(1);
@@ -336,6 +421,9 @@ export default function ClientDashboardShell({
       if (event.key === "Escape") {
         setOpenStatusMenuKey(null);
         setOpenServiceTypeMenu(false);
+        setEditingServiceId(null);
+        setEditDraft(null);
+        setDeleteTarget(null);
       }
     }
 
@@ -357,6 +445,42 @@ export default function ClientDashboardShell({
     const provider = walletAddress.toLowerCase();
     return services.filter((service) => String(service.providerAddress ?? "").toLowerCase() === provider);
   }, [services, walletAddress]);
+  const editingService = React.useMemo(() => {
+    if (!editingServiceId) return null;
+    return myServices.find((service) => service._id === editingServiceId) ?? null;
+  }, [editingServiceId, myServices]);
+
+  React.useEffect(() => {
+    if (!editingServiceId) return;
+    if (myServices.some((service) => service._id === editingServiceId)) return;
+    setEditingServiceId(null);
+    setEditDraft(null);
+    setSaveServiceLoading(false);
+  }, [editingServiceId, myServices]);
+
+  React.useEffect(() => {
+    if (!deleteTarget) return;
+    if (myServices.some((service) => service._id === deleteTarget.id)) return;
+    setDeleteTarget(null);
+    setDeleteServiceLoading(false);
+  }, [deleteTarget, myServices]);
+
+  React.useEffect(() => {
+    if (activeTab === "my-services") return;
+    setEditingServiceId(null);
+    setEditDraft(null);
+    setDeleteTarget(null);
+    setServiceActionError(null);
+    setServiceActionSuccess(null);
+    setSaveServiceLoading(false);
+    setDeleteServiceLoading(false);
+  }, [activeTab]);
+
+  React.useEffect(() => {
+    if (!serviceActionSuccess) return;
+    const timeoutId = window.setTimeout(() => setServiceActionSuccess(null), 3200);
+    return () => window.clearTimeout(timeoutId);
+  }, [serviceActionSuccess]);
 
   const normalizedPage = Number.isFinite(currentPage) && currentPage > 0 ? Math.floor(currentPage) : 1;
   const isMyServicesTab = activeTab === "my-services";
@@ -620,6 +744,137 @@ export default function ClientDashboardShell({
     }
   }
 
+  function toServiceDraftForm(service: Service): ServiceDraftForm {
+    const serviceType = Number(service.serviceType);
+    return {
+      serviceType: Number.isFinite(serviceType) && serviceType >= 0 ? serviceType : 0,
+      title: String(service.title ?? ""),
+      description: String(service.description ?? ""),
+      providerAddress: String(service.providerAddress ?? walletAddress).trim(),
+      pricing: normalizePricingRows(service.pricing),
+    };
+  }
+
+  function startEditingService(service: Service) {
+    const serviceId = String(service._id ?? "").trim();
+    if (!serviceId) {
+      setServiceActionError("Missing service id. Refresh and try again.");
+      return;
+    }
+
+    setServiceActionError(null);
+    setServiceActionSuccess(null);
+    setDeleteTarget(null);
+    setDeleteServiceLoading(false);
+    setEditingServiceId(serviceId);
+    setEditDraft(toServiceDraftForm(service));
+  }
+
+  function cancelEditingService() {
+    setEditingServiceId(null);
+    setEditDraft(null);
+    setSaveServiceLoading(false);
+  }
+
+  async function saveEditedService() {
+    const serviceId = String(editingServiceId ?? "").trim();
+    if (!serviceId || !editDraft) return;
+
+    const validationError = validateServiceMutationInput(editDraft);
+    if (validationError) {
+      setServiceActionError(validationError);
+      return;
+    }
+
+    setSaveServiceLoading(true);
+    setServiceActionError(null);
+    setServiceActionSuccess(null);
+    try {
+      const payload = toServiceMutationPayload(editDraft);
+      const res = await fetch(`/api/services/${encodeURIComponent(serviceId)}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json().catch(() => ({}))) as Service & { error?: string };
+      if (!res.ok) throw new Error(String(data.error ?? "Failed to update service"));
+
+      setServices((prev) =>
+        prev.map((service) =>
+          service._id === serviceId
+            ? {
+                ...service,
+                ...payload,
+                ...(typeof data === "object" && data ? data : {}),
+              }
+            : service
+        )
+      );
+      setServiceActionSuccess(`Service "${payload.title}" updated.`);
+      setEditingServiceId(null);
+      setEditDraft(null);
+    } catch (error: unknown) {
+      setServiceActionError(getErrorMessage(error, "Failed to update service"));
+    } finally {
+      setSaveServiceLoading(false);
+    }
+  }
+
+  function openDeleteServicePrompt(service: Service) {
+    const serviceId = String(service._id ?? "").trim();
+    if (!serviceId) {
+      setServiceActionError("Missing service id. Refresh and try again.");
+      return;
+    }
+
+    const title = String(service.title ?? "").trim() || "Untitled";
+    setServiceActionError(null);
+    setServiceActionSuccess(null);
+    setEditingServiceId(null);
+    setEditDraft(null);
+    setDeleteTarget({ id: serviceId, title, confirmation: "" });
+  }
+
+  function closeDeleteServicePrompt() {
+    setDeleteTarget(null);
+    setDeleteServiceLoading(false);
+  }
+
+  async function confirmDeleteService() {
+    if (!deleteTarget) return;
+    if (deleteTarget.confirmation !== deleteTarget.title) {
+      setServiceActionError("Type the service title exactly to confirm deletion.");
+      return;
+    }
+
+    setDeleteServiceLoading(true);
+    setServiceActionError(null);
+    setServiceActionSuccess(null);
+    try {
+      const res = await fetch(`/api/services/${encodeURIComponent(deleteTarget.id)}`, {
+        method: "DELETE",
+        credentials: "same-origin",
+      });
+
+      let errorMessage = "Failed to delete service";
+      if (res.status !== 204) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        errorMessage = String(data.error ?? errorMessage);
+      }
+
+      if (!res.ok) throw new Error(errorMessage);
+
+      setServices((prev) => prev.filter((service) => service._id !== deleteTarget.id));
+      setServiceActionSuccess(`Service "${deleteTarget.title}" deleted.`);
+      setDeleteTarget(null);
+    } catch (error: unknown) {
+      setServiceActionError(getErrorMessage(error, "Failed to delete service"));
+    } finally {
+      setDeleteServiceLoading(false);
+    }
+  }
+
   function resetAddServiceForm() {
     setForm({
       serviceType: 0,
@@ -634,42 +889,26 @@ export default function ClientDashboardShell({
   async function submitService() {
     setSubmitError(null);
     setSubmitSuccess(null);
+    setServiceActionError(null);
+    setServiceActionSuccess(null);
 
-    if (!ethers.isAddress(form.providerAddress)) {
-      setSubmitError("Provider address must be a valid wallet address.");
+    const input: ServiceDraftForm = {
+      serviceType: form.serviceType,
+      title: form.title,
+      description: form.description,
+      providerAddress: form.providerAddress,
+      pricing: form.pricing,
+    };
+    const validationError = validateServiceMutationInput(input);
+    if (validationError) {
+      setSubmitError(validationError);
       return;
-    }
-    if (!form.title.trim() || form.title.trim().length < 3) {
-      setSubmitError("Title must be at least 3 characters.");
-      return;
-    }
-    if (!form.description.trim() || form.description.trim().length < 10) {
-      setSubmitError("Description must be at least 10 characters.");
-      return;
-    }
-
-    for (const row of form.pricing) {
-      if (!ethers.isAddress(row.paymentToken)) {
-        setSubmitError("Each payment token must be a valid address.");
-        return;
-      }
-      if (!/^\d+$/.test(row.amountPerUnit) || BigInt(row.amountPerUnit) <= 0n) {
-        setSubmitError("Each amount per unit must be a positive integer.");
-        return;
-      }
     }
 
     setSubmitLoading(true);
     try {
       const payload = {
-        serviceType: form.serviceType,
-        title: form.title.trim(),
-        description: form.description.trim(),
-        providerAddress: form.providerAddress,
-        pricing: form.pricing.map((row) => ({
-          paymentToken: row.paymentToken,
-          amountPerUnit: row.amountPerUnit,
-        })),
+        ...toServiceMutationPayload(input),
         published: form.published,
       };
 
@@ -969,11 +1208,14 @@ export default function ClientDashboardShell({
               <section className="flex h-full min-h-0 flex-col gap-4">
                 {servicesLoading && <div className="rx-card p-5 text-sm">Loading your services...</div>}
                 {servicesError && !servicesLoading && <div className="rx-card p-5 text-sm text-rose-500">{servicesError}</div>}
+                {serviceActionError && !servicesLoading && (
+                  <div className="rx-card p-5 text-sm text-rose-500">{serviceActionError}</div>
+                )}
                 {!servicesLoading && !servicesError && myServices.length === 0 && (
                   <div className="rx-card p-6">
                     <div className="text-lg font-semibold font-display">No services found</div>
                     <div className="rx-muted mt-2 text-sm">
-                      You have no published services for wallet <span className="font-semibold">{shortAddr(walletAddress)}</span>.
+                      You have no services for wallet <span className="font-semibold">{shortAddr(walletAddress)}</span>.
                     </div>
                   </div>
                 )}
@@ -981,51 +1223,77 @@ export default function ClientDashboardShell({
                   <>
                     <div ref={listViewportRef} className="min-h-0 flex-1 overflow-hidden">
                       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-                        {visibleMyServices.map((service, index) => (
-                          <article data-page-card key={service._id ?? `service-${index}`} className="rx-card min-h-[290px] p-5">
-                            <div className="flex items-start justify-between gap-3">
-                              <div>
-                                <div className="text-sm rx-muted">Service</div>
-                                <div className="text-lg font-semibold font-display">{service.title ?? "Untitled"}</div>
-                              </div>
-                              <span className="rx-pill">{serviceTypeLabel(service.serviceType)}</span>
-                            </div>
-                            <div className="rx-muted mt-2 text-sm">{service.description ?? "No description"}</div>
+                        {visibleMyServices.map((service, index) => {
+                          const serviceId = String(service._id ?? "").trim();
+                          const canMutate = Boolean(serviceId);
+                          const modalOpen = Boolean(editingServiceId || deleteTarget);
 
-                            <div className="mt-4 grid grid-cols-1 gap-2">
-                              {(service.pricing ?? []).map((price, rowIndex) => (
-                                (() => {
-                                  const normalizedToken = normalizeTokenAddress(price.paymentToken);
-                                  const tokenMeta = tokenMetaByAddress[normalizedToken];
-                                  const isNative = normalizedToken === ethers.ZeroAddress;
-                                  const tokenLabel =
-                                    tokenMeta?.label ??
-                                    (isNative
-                                      ? nativeTokenLabel
-                                      : ethers.isAddress(normalizedToken)
-                                      ? shortAddr(normalizedToken)
-                                      : normalizedToken || "N/A");
-                                  const formattedAmount = formatAmountPerUnit(
-                                    price.amountPerUnit,
-                                    tokenMeta?.decimals ?? (isNative ? 18 : 18),
-                                    isNative
-                                  );
-                                  return (
-                                    <div
-                                      key={`${service._id ?? index}-price-${rowIndex}`}
-                                      className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3 text-xs"
-                                    >
-                                      <div className="rx-muted">Token</div>
-                                      <div className="mt-1 font-semibold break-all">{tokenLabel}</div>
-                                      <div className="rx-muted mt-2">Amount per unit</div>
-                                      <div className="mt-1 font-semibold">{formattedAmount}</div>
-                                    </div>
-                                  );
-                                })()
-                              ))}
-                            </div>
-                          </article>
-                        ))}
+                          return (
+                            <article data-page-card key={service._id ?? `service-${index}`} className="rx-card min-h-[290px] p-5">
+                              <div className="flex flex-wrap items-start justify-between gap-3">
+                                <div>
+                                  <div className="text-sm rx-muted">Service</div>
+                                  <div className="text-lg font-semibold font-display">{service.title ?? "Untitled"}</div>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="rx-pill">{serviceTypeLabel(service.serviceType)}</span>
+                                  <button
+                                    type="button"
+                                    className="rx-btn rx-btn-ghost px-3 py-1.5 text-xs"
+                                    disabled={!canMutate || modalOpen || saveServiceLoading || deleteServiceLoading}
+                                    onClick={() => startEditingService(service)}
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="rx-btn rx-btn-ghost px-3 py-1.5 text-xs text-rose-500"
+                                    disabled={!canMutate || modalOpen || saveServiceLoading || deleteServiceLoading}
+                                    onClick={() => openDeleteServicePrompt(service)}
+                                  >
+                                    Delete
+                                  </button>
+                                  {service.published === false && <span className="rx-pill text-amber-500">Unpublished</span>}
+                                </div>
+                              </div>
+
+                              <div className="rx-muted mt-3 text-sm">{service.description ?? "No description"}</div>
+
+                              <div className="mt-4 grid grid-cols-1 gap-2">
+                                {(service.pricing ?? []).map((price, rowIndex) => (
+                                  (() => {
+                                    const normalizedToken = normalizeTokenAddress(price.paymentToken);
+                                    const tokenMeta = tokenMetaByAddress[normalizedToken];
+                                    const isNative = normalizedToken === ethers.ZeroAddress;
+                                    const tokenLabel =
+                                      tokenMeta?.label ??
+                                      (isNative
+                                        ? nativeTokenLabel
+                                        : ethers.isAddress(normalizedToken)
+                                        ? shortAddr(normalizedToken)
+                                        : normalizedToken || "N/A");
+                                    const formattedAmount = formatAmountPerUnit(
+                                      price.amountPerUnit,
+                                      tokenMeta?.decimals ?? (isNative ? 18 : 18),
+                                      isNative
+                                    );
+                                    return (
+                                      <div
+                                        key={`${service._id ?? index}-price-${rowIndex}`}
+                                        className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3 text-xs"
+                                      >
+                                        <div className="rx-muted">Token</div>
+                                        <div className="mt-1 font-semibold break-all">{tokenLabel}</div>
+                                        <div className="rx-muted mt-2">Amount per unit</div>
+                                        <div className="mt-1 font-semibold">{formattedAmount}</div>
+                                      </div>
+                                    );
+                                  })()
+                                ))}
+                              </div>
+                            </article>
+                          );
+                        })}
                       </div>
                     </div>
                     {totalPages > 1 && (
@@ -1057,7 +1325,258 @@ export default function ClientDashboardShell({
                         </Link>
                       </div>
                     )}
+
+                    {editingServiceId && editDraft && (
+                      <div
+                        className="fixed inset-0 z-[80] flex items-center justify-center bg-[color:var(--bg)]/55 px-4 py-6 backdrop-blur-md"
+                        onClick={() => {
+                          if (!saveServiceLoading) cancelEditingService();
+                        }}
+                      >
+                        <div
+                          className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)]/88 p-5 shadow-[var(--shadow)] backdrop-blur-xl sm:p-6"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <div className="text-lg font-semibold font-display">Edit service</div>
+                              <div className="rx-muted mt-1 text-sm">
+                                {editingService?.title?.trim() || editDraft.title.trim() || "Untitled service"}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              className="rx-btn rx-btn-ghost px-3 py-2 text-xs"
+                              onClick={cancelEditingService}
+                              disabled={saveServiceLoading}
+                            >
+                              Close
+                            </button>
+                          </div>
+
+                          <div className="mt-4 space-y-3">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                              <label className="text-xs">
+                                <div className="rx-muted mb-1">Service type</div>
+                                <select
+                                  className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 outline-none focus:shadow-[var(--ring)]"
+                                  value={editDraft.serviceType}
+                                  onChange={(event) =>
+                                    setEditDraft((prev) =>
+                                      prev
+                                        ? {
+                                            ...prev,
+                                            serviceType: Number.parseInt(event.target.value, 10),
+                                          }
+                                        : prev
+                                    )
+                                  }
+                                >
+                                  {SERVICE_TYPE_OPTIONS.map((option) => (
+                                    <option key={`edit-service-type-${editingServiceId}-${option.value}`} value={option.value}>
+                                      {option.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+
+                              <label className="text-xs">
+                                <div className="rx-muted mb-1">Provider address</div>
+                                <input
+                                  className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 outline-none focus:shadow-[var(--ring)]"
+                                  value={editDraft.providerAddress}
+                                  onChange={(event) =>
+                                    setEditDraft((prev) => (prev ? { ...prev, providerAddress: event.target.value.trim() } : prev))
+                                  }
+                                  placeholder="0x..."
+                                />
+                              </label>
+                            </div>
+
+                            <label className="text-xs block">
+                              <div className="rx-muted mb-1">Title</div>
+                              <input
+                                className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 outline-none focus:shadow-[var(--ring)]"
+                                value={editDraft.title}
+                                onChange={(event) => setEditDraft((prev) => (prev ? { ...prev, title: event.target.value } : prev))}
+                                placeholder="Service title"
+                              />
+                            </label>
+
+                            <label className="text-xs block">
+                              <div className="rx-muted mb-1">Description</div>
+                              <textarea
+                                className="min-h-24 w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 outline-none focus:shadow-[var(--ring)]"
+                                value={editDraft.description}
+                                onChange={(event) =>
+                                  setEditDraft((prev) => (prev ? { ...prev, description: event.target.value } : prev))
+                                }
+                                placeholder="Minimum 10 characters"
+                              />
+                            </label>
+
+                            <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                              <div className="flex items-center justify-between">
+                                <div className="text-xs font-semibold">Pricing rows</div>
+                                <button
+                                  type="button"
+                                  className="rx-btn rx-btn-ghost px-3 py-2 text-xs"
+                                  onClick={() =>
+                                    setEditDraft((prev) =>
+                                      prev
+                                        ? {
+                                            ...prev,
+                                            pricing: [...prev.pricing, { paymentToken: "", amountPerUnit: "" }],
+                                          }
+                                        : prev
+                                    )
+                                  }
+                                >
+                                  Add row
+                                </button>
+                              </div>
+                              <div className="mt-3 space-y-2">
+                                {editDraft.pricing.map((row, rowIndex) => (
+                                  <div
+                                    key={`${editingServiceId}-edit-pricing-${rowIndex}`}
+                                    className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/35 p-3"
+                                  >
+                                    <input
+                                      className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 text-xs outline-none focus:shadow-[var(--ring)]"
+                                      placeholder="Payment token address (0x...)"
+                                      value={row.paymentToken}
+                                      onChange={(event) =>
+                                        setEditDraft((prev) =>
+                                          prev
+                                            ? {
+                                                ...prev,
+                                                pricing: prev.pricing.map((entry, i) =>
+                                                  i === rowIndex ? { ...entry, paymentToken: event.target.value.trim() } : entry
+                                                ),
+                                              }
+                                            : prev
+                                        )
+                                      }
+                                    />
+                                    <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
+                                      <input
+                                        className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2 text-xs outline-none focus:shadow-[var(--ring)]"
+                                        placeholder="Amount per unit"
+                                        value={row.amountPerUnit}
+                                        onChange={(event) =>
+                                          setEditDraft((prev) =>
+                                            prev
+                                              ? {
+                                                  ...prev,
+                                                  pricing: prev.pricing.map((entry, i) =>
+                                                    i === rowIndex
+                                                      ? { ...entry, amountPerUnit: event.target.value.replace(/[^\d]/g, "") }
+                                                      : entry
+                                                  ),
+                                                }
+                                              : prev
+                                          )
+                                        }
+                                      />
+                                      <button
+                                        type="button"
+                                        className="rx-btn rx-btn-ghost px-3 py-2 text-xs"
+                                        disabled={editDraft.pricing.length <= 1}
+                                        onClick={() =>
+                                          setEditDraft((prev) =>
+                                            prev
+                                              ? {
+                                                  ...prev,
+                                                  pricing: prev.pricing.filter((_, i) => i !== rowIndex),
+                                                }
+                                              : prev
+                                          )
+                                        }
+                                      >
+                                        Remove
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                className="rx-btn rx-btn-primary px-3 py-2 text-xs"
+                                disabled={saveServiceLoading}
+                                onClick={() => void saveEditedService()}
+                              >
+                                {saveServiceLoading ? "Saving..." : "Save changes"}
+                              </button>
+                              <button
+                                type="button"
+                                className="rx-btn rx-btn-ghost px-3 py-2 text-xs"
+                                disabled={saveServiceLoading}
+                                onClick={cancelEditingService}
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {deleteTarget && (
+                      <div
+                        className="fixed inset-0 z-[85] flex items-center justify-center bg-[color:var(--bg)]/60 px-4 py-6 backdrop-blur-md"
+                        onClick={() => {
+                          if (!deleteServiceLoading) closeDeleteServicePrompt();
+                        }}
+                      >
+                        <div
+                          className="w-full max-w-lg rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)]/90 p-5 shadow-[var(--shadow)] backdrop-blur-xl sm:p-6"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          <div className="text-lg font-semibold font-display text-rose-500">Delete service</div>
+                          <div className="rx-muted mt-2 text-sm">
+                            This action cannot be undone. Type <span className="font-semibold">{deleteTarget.title}</span> to confirm.
+                          </div>
+                          <input
+                            className="mt-4 w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/65 px-3 py-2 text-sm outline-none focus:shadow-[var(--ring)]"
+                            value={deleteTarget.confirmation}
+                            onChange={(event) =>
+                              setDeleteTarget((prev) => (prev ? { ...prev, confirmation: event.target.value } : prev))
+                            }
+                            placeholder="Type service title"
+                          />
+                          <div className="mt-4 flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              className="rx-btn rx-btn-primary px-3 py-2 text-xs"
+                              disabled={deleteTarget.confirmation !== deleteTarget.title || deleteServiceLoading}
+                              onClick={() => void confirmDeleteService()}
+                            >
+                              {deleteServiceLoading ? "Deleting..." : "Delete service"}
+                            </button>
+                            <button
+                              type="button"
+                              className="rx-btn rx-btn-ghost px-3 py-2 text-xs"
+                              disabled={deleteServiceLoading}
+                              onClick={closeDeleteServicePrompt}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </>
+                )}
+
+                {serviceActionSuccess && (
+                  <div className="pointer-events-none fixed right-4 top-20 z-[95] sm:right-6 sm:top-24">
+                    <div className="rx-card pointer-events-auto max-w-sm border-emerald-500/35 bg-[color:var(--surface)]/88 p-4 text-sm text-emerald-500 shadow-[var(--shadow)] backdrop-blur-xl">
+                      {serviceActionSuccess}
+                    </div>
+                  </div>
                 )}
               </section>
             )}
@@ -1092,13 +1611,7 @@ export default function ClientDashboardShell({
                                 role="menu"
                                 className="absolute left-0 z-50 mt-2 w-full overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/92 p-1 shadow-[var(--shadow)] backdrop-blur-xl"
                               >
-                                {[
-                                  { value: 0, label: "Buy" },
-                                  { value: 1, label: "Rent (Daily)" },
-                                  { value: 2, label: "Rent (Monthly)" },
-                                  { value: 3, label: "Flights" },
-                                  { value: 4, label: "Activities" },
-                                ].map((option) => (
+                                {SERVICE_TYPE_OPTIONS.map((option) => (
                                   <button
                                     key={`service-type-${option.value}`}
                                     type="button"
