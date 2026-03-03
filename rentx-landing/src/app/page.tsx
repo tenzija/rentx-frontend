@@ -949,19 +949,19 @@ function Testimonials() {
     locale === "sr"
       ? [
           {
-            name: "Partner za nekretnine",
-            role: "Agencija / Vlasnik",
-            text: "UI deluje premium i koraci su jasni - upravo ono sto nam treba za ozbiljne klijente.",
+            name: "standardni paket",
+            role: "investitor / Vlasnik",
+            text: "jedinstvene infomracije (cena, spratnost, kvadratura, rok završetka, parking, depozit/rezervacija, itd.).",
           },
           {
-            name: "Kripto korisnik",
-            role: "Zakupac / Kupac",
-            text: "Konacno tok koji izgleda moderno i ne deluje rizicno. Transparentnost je kljucna.",
+            name: "Media paket",
+            role: "investitor / vlasnik",
+            text: "opcioni, ali za novogradnju preporuka: foto/video/drone + “staging”/edit da izgleda premium,plus veca posecenost uz pomoc nase marketing strategije.",
           },
           {
-            name: "Operater",
-            role: "Back office",
-            text: "Cisto pracenje statusa ubrzava koordinaciju. Manje prepucavanja, vise realizacije.",
+            name: "Vip RCX paket",
+            role: " kljuc u ruke",
+            text: "ova opcija nudi sve iz media paketa plus, nasi agenti u obilasku nekretnine, nasa pravna pomoc u resavanju cele dokumentacije, jos jaci paket reklamiranja preko drugih platformi pored istaknute verzije na nasem sajtu.",
           },
         ]
       : [
@@ -986,11 +986,11 @@ function Testimonials() {
     <section className="rx-container py-20 sm:py-28">
       <SectionHeading
         eyebrow={t(locale, "Social proof", "Drustveni dokaz")}
-        title={t(locale, "Make it easy to trust RealChainX", "Olaksajte poverenje u RealChainX")}
+        title={t(locale, "Make it easy to trust RealChainX", "paketi koje nudi RCX svojim klijentima")}
         desc={t(
           locale,
           "Swap these placeholders for real testimonials and partner logos when you are ready.",
-          "Kada budete spremni, zamenite ove placeholder-e stvarnim utiscima i logotipima partnera."
+          "paketi su jednostavni za koriscenje i mozete da ih menjate u aplikaciji."
         )}
       />
 
@@ -1020,19 +1020,19 @@ function FAQ() {
       ? [
           {
             q: "Da li je RealChainX vec aktivan?",
-            a: "Ovaj landing je spreman za produkciju. Povezite backend, partnere i detalje uskladjenosti kada krenete.",
+            a: "nas sajt i aplikacija su spremni za koriscenje povezani sa pametnim ugovorima i omogucuju sigurnu kupovinu na blokcain tehnologiji.",
           },
           {
             q: "Koja kripto sredstva su podrzana?",
-            a: "Ovde navedite podrzana sredstva (na primer prvo stablecoin-e). Neka bude jednostavno i jasno.",
+            a: "sredstva koja podrzavamo su: eth, btc, usdt, usdc.",
           },
           {
-            q: "Kako izgleda poravnanje?",
-            a: "Objasnite proces kroz korake: rezervacija do dokumenta do potvrde do poravnanja. Izbegnite zargon.",
+            q: "Kako izgleda kupovina?",
+            a: "prijavljivanjem na nas sajt dobijate svoj digitalni novcanik, zatim birate nekrenitnu, klikom na rezervisi unosite iznos depozita i birate kripto sredsrvo koje zelite da koristite, zatim pratite korake do useljenja i zavrsetkva kupovine",
           },
           {
             q: "Koja trzista su prva?",
-            a: "Pocnite u Srbiji, prosirite se na Balkan, zatim na Evropu i dalje uz dosledan UX i operativni kvalitet.",
+            a: "kao sto je nas cilj da budemo dostupni celom svetu uz pomoc kripto nacina placanja, tako i svakom nasem klijentu je otvoren kanal da preko nas moze da kupuje i prodaje nekrenine sirom sveta.",
           },
         ]
       : [
