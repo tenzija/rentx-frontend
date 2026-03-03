@@ -17,12 +17,12 @@ export default async function ContactPage() {
   const channels = [
     {
       icon: Mail,
-      title: locale === "sr" ? "Opste" : "General",
+      title: locale === "sr" ? "Opsti upiti" : "General",
       detail: "hello@realchainx.net",
       href: "mailto:hello@realchainx.net",
       note:
         locale === "sr"
-          ? "Pitanja o proizvodu, detalji lansiranja i pregled platforme."
+          ? "Pitanja o proizvodu, informacije o lansiranju i pregled platforme."
           : "Product questions, launch details, and platform overviews.",
     },
     {
@@ -32,7 +32,7 @@ export default async function ContactPage() {
       href: "mailto:support@realchainx.net",
       note:
         locale === "sr"
-          ? "Problemi sa nalogom, pomoc oko rezervacija i dashboard tokova."
+          ? "Problemi sa nalogom, pomoc pri rezervacijama i dashboard tokovima."
           : "Account issues, booking flow help, and dashboard troubleshooting.",
     },
     {
@@ -42,7 +42,7 @@ export default async function ContactPage() {
       href: "mailto:partners@realchainx.net",
       note:
         locale === "sr"
-          ? "Uvodjenje agencija, integracije i inicijative za sirenje trzista."
+          ? "Onboarding agencija, integracije i inicijative za sirenje trzista."
           : "Agency onboarding, integrations, and market expansion initiatives.",
     },
   ];
@@ -55,7 +55,7 @@ export default async function ContactPage() {
       title={locale === "sr" ? "Kontaktirajte RealChainX tim" : "Reach The RealChainX Team"}
       description={
         locale === "sr"
-          ? "Brzo odgovaramo na operativne, pravne i partnerske zahteve. Izaberite kanal koji najbolje odgovara vasem upitu."
+          ? "Brzo odgovaramo na operativne, pravne i partnerske upite. Izaberite kanal koji najbolje odgovara vasem zahtevu."
           : "We respond quickly to operational, legal, and partnership requests. Use the channel that best matches your request type."
       }
     >
@@ -93,23 +93,23 @@ export default async function ContactPage() {
           </h2>
           <p className="rx-muted mt-3 text-sm leading-relaxed">
             {locale === "sr"
-              ? "Standardno vreme odgovora je do 1 radnog dana za opste upite i podrsku. Partnerski i pravni upiti se uglavnom obradjuju u roku od 2 radna dana."
+              ? "Standardno vreme odgovora je do 1 radnog dana za opste upite i podrsku. Partnerski i pravni upiti se obicno obradjuju u roku od 2 radna dana."
               : "Standard response time is within 1 business day for general and support requests. Partnership and legal inquiries are typically answered within 2 business days."}
           </p>
         </article>
         <article className="rx-card p-6 sm:p-8">
           <h2 className="flex items-center gap-2 text-xl font-semibold font-display">
-            <MessageSquareText size={18} /> {locale === "sr" ? "Pozeljni detalji" : "Preferred Details"}
+            <MessageSquareText size={18} /> {locale === "sr" ? "Preporuceni detalji" : "Preferred Details"}
           </h2>
           <ul className="rx-muted mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
             <li>
               {locale === "sr"
-                ? "Vase puno ime i kompanija (ako je primenjivo)."
+                ? "Vase puno ime i kompanija (ako je primenljivo)."
                 : "Your full name and company (if applicable)."}
             </li>
             <li>
               {locale === "sr"
-                ? "Ruta i funkcionalnost na koju se pozivate."
+                ? "Putanja i funkcionalnost na koju se pozivate."
                 : "The route and feature you are referencing."}
             </li>
             <li>

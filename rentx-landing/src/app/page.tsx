@@ -310,13 +310,13 @@ function Hero() {
                 {t(
                   locale,
                   "Rent and buy property with crypto - built for real-world settlement",
-                  " iznamjite ili kupite nekretninu kriptom ili karticom"
+                  "Iznajmite ili kupite nekretninu kriptom ili karticom, uz tok poravnanja za stvarno trziste"
                 )}
               </span>
             </div>
 
             <h1 className="max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl font-display">
-              {t(locale, "Real estate, reimagined for the", "prodaja nekretnina u")}{" "}
+              {t(locale, "Real estate, reimagined for the", "Nekretnine, osmisljene za")}{" "}
               <span
                 style={{
                   background:
@@ -325,7 +325,7 @@ function Hero() {
                   WebkitTextFillColor: "transparent",
                 }}
               >
-                {t(locale, "onchain era", "blokcain eri")}
+                {t(locale, "onchain era", "onchain eru")}
               </span>
               .
             </h1>
@@ -334,7 +334,7 @@ function Hero() {
               {t(
                 locale,
                 "RealChainX helps users discover listings, reserve with crypto, and settle with streamlined flows designed for modern compliance and premium UX.",
-                "RealChainX pomaze korisnicima da pronadju oglase, rezervisu kriptom i zavrse transakciju kroz pojednostavljen tok uskladjen sa modernim propisima i premium UX pristupom."
+                "RealChainX pomaze korisnicima da pronadju oglase, rezervisu kriptom i zavrse transakciju kroz pojednostavljen tok uskladjen sa modernim propisima i premium korisnickim iskustvom."
               )}
             </p>
 
@@ -343,19 +343,19 @@ function Hero() {
                 {t(locale, "Request access", "Zatrazi pristup")} <ArrowRight size={16} />
               </a>
               <a className="rx-btn rx-btn-ghost" href="#features">
-                {t(locale, "Explore platform", "Istrazi platformu")} <Play size={16} />
+                {t(locale, "Explore platform", "Istrazite platformu")} <Play size={16} />
               </a>
             </div>
 
             <div className="mt-10 grid w-full max-w-3xl grid-cols-1 gap-4 sm:grid-cols-3">
               {[
                 {
-                  k: t(locale, "Instant intent", "Brza namera"),
-                  v: t(locale, "Reserve in minutes", "Rezervisi za nekoliko minuta"),
+                  k: t(locale, "Instant intent", "Brza odluka"),
+                  v: t(locale, "Reserve in minutes", "Rezervisite za nekoliko minuta"),
                 },
                 {
                   k: t(locale, "Global reach", "Globalni domet"),
-                  v: t(locale, "Start local to scale", "Pocni lokalno i siri se"),
+                  v: t(locale, "Start local to scale", "Pocnite lokalno i skalirajte"),
                 },
                 {
                   k: t(locale, "Modern UX", "Moderan UX"),
@@ -390,7 +390,7 @@ function LogoMarquee() {
           {t(
             locale,
             "Designed to integrate with the real world and feel native onchain.",
-            "Dizajnirano da olaksa prodaju i kupovinu, uz sve opcije placanja po najmodernijim standardima."
+            "Dizajnirano za integraciju sa stvarnim trzistem i iskustvo koje je prirodno za onchain okruzenje."
           )}
         </div>
 
@@ -426,11 +426,11 @@ function Features() {
     () => [
       {
         icon: Wallet,
-        title: t(locale, "Crypto-first checkout", "Checkout fokusiran na kripto"),
+        title: t(locale, "Crypto-first checkout", "Kripto checkout na prvom mestu"),
         desc: t(
           locale,
           "Reserve, deposit, and settle with flexible flows designed for speed and clarity.",
-          "Rezervacija, depozit i isplata kroz fleksibilne tokove dizajnirane za brzinu i nizak trosak transakcije."
+          "Rezervisite, uplatite depozit i zavrsite poravnanje kroz fleksibilne tokove dizajnirane za brzinu i jasnocu."
         ),
       },
       {
@@ -448,16 +448,16 @@ function Features() {
         desc: t(
           locale,
           "Wallet-based auth patterns, least-privilege thinking, and auditable integrations.",
-          "Autentikacija preko wallet-a, nivo privilegija i proverljive integracije."
+          "Autentikacija preko wallet-a, princip najmanjih privilegija i proverljive integracije."
         ),
       },
       {
         icon: Globe,
-        title: t(locale, "Start local, scale global", "Pocni lokalno, siri globalno"),
+        title: t(locale, "Start local, scale global", "Pocnite lokalno, skalirajte globalno"),
         desc: t(
           locale,
           "Launch in one region (Serbia to Balkans to EU) and expand with consistent UX.",
-          "Pokreni iz svog regiona, i siri se po celoj planeti uz nasu aplikaciju rcx i jednostavan nacin placanja preko kripta."
+          "Krenite iz jednog regiona i skalirajte globalno uz dosledno korisnicko iskustvo i pouzdane tokove placanja."
         ),
       },
     ],
@@ -471,12 +471,12 @@ function Features() {
         title={t(
           locale,
           "Built to feel premium for users and property partners",
-          "Napravljen da bude premium za korisnike i za partnere RCX-a"
+          "Platforma osmisljena za premium iskustvo korisnika i partnera"
         )}
         desc={t(
           locale,
           "A long-scroll, story-driven landing that communicates trust, clarity, and modern design.",
-          "nema vise dugog skrolovanja, ovde se zavrsava potraga u nekoliko klikova."
+          "Landing stranica vodi korisnika kroz pricu koja gradi poverenje, jasnocu i moderan utisak."
         )}
       />
 
@@ -504,7 +504,7 @@ function Features() {
 
               <div className="mt-5 flex flex-wrap gap-2">
                 {(locale === "sr"
-                  ? ["Brzo", "Jasan UX", "Poverenje", "Mobile-first"]
+                  ? ["Brzo", "Jasan UX", "Poverenje", "Prilagodjeno mobilnim uredjajima"]
                   : ["Fast", "Clear UX", "Trust", "Mobile-first"]
                 ).map((t) => (
                   <span key={t} className="rx-pill">
@@ -523,19 +523,19 @@ function StickyHowItWorks() {
   const locale = useLocale();
   const steps = [
     {
-      title: t(locale, "Discover and qualify", "Pronadji i rezervisi"),
+      title: t(locale, "Discover and qualify", "Pronadjite i kvalifikujte opcije"),
       desc: t(
         locale,
         "Browse curated listings, verify availability, and see clear payment options.",
-        "Pregledaj  oglase, proveri dostupnost i vidi jasne opcije placanja."
+        "Pregledajte odabrane oglase, proverite dostupnost i pogledajte jasne opcije placanja."
       ),
     },
     {
-      title: t(locale, "Reserve with crypto", "Rezervisi kriptom ili karitcom"),
+      title: t(locale, "Reserve with crypto", "Rezervisite kriptom ili karticom"),
       desc: t(
         locale,
         "Lock in intent with a deposit flow designed for reliability and transparency.",
-        "Zakljucaj nameru kroz depozitni tok napravljen za pouzdanost i transparentnost uz pomoc pametnih ugovora."
+        "Zakljucajte nameru kroz depozitni tok dizajniran za pouzdanost i transparentnost."
       ),
     },
     {
@@ -547,11 +547,11 @@ function StickyHowItWorks() {
       ),
     },
     {
-      title: t(locale, "Settle and move in", "prebaci kripto i useli se"),
+      title: t(locale, "Settle and move in", "Poravnajte i uselite se"),
       desc: t(
         locale,
         "Finalize the agreement with a smooth checkout and clear confirmation steps.",
-        "Zavrsi dogovor kroz gladak checkout i jasne korake potvrde."
+        "Finalizujte dogovor kroz jednostavan checkout i jasne korake potvrde."
       ),
     },
   ];
@@ -575,17 +575,17 @@ function StickyHowItWorks() {
       <div className="rx-container">
         <SectionHeading
           eyebrow={t(locale, "How it works", "Kako radi")}
-          title={t(
-            locale,
-            "A modern flow that mirrors real-world settlement",
-            "proces kupovine stana preko RCX-a je napravljen da podseca na tradicionalni, ali sa svim prednostima kripto-digitalnog doba."
-          )}
-          desc={t(
-            locale,
-            "Use this section to explain your product steps with clarity and confidence.",
-            "u daljim koracima cemo objasniti ceo proces."
-          )}
-        />
+        title={t(
+          locale,
+          "A modern flow that mirrors real-world settlement",
+          "Moderan tok koji prati stvarni proces poravnanja"
+        )}
+        desc={t(
+          locale,
+          "Use this section to explain your product steps with clarity and confidence.",
+          "U nastavku su prikazani kljucni koraci od odabira nekretnine do useljenja."
+        )}
+      />
 
         <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-12">
           <motion.div
@@ -597,7 +597,7 @@ function StickyHowItWorks() {
                 {t(locale, "Experience preview", "Pregled iskustva")}
               </div>
               <span className="rx-pill">
-                <Sparkles size={16} /> {t(locale, "Scroll storytelling", "Skrol pripovedanje")}
+                <Sparkles size={16} /> {t(locale, "Scroll storytelling", "Pripovedanje skrolom")}
               </span>
             </div>
 
@@ -616,14 +616,14 @@ function StickyHowItWorks() {
                     {t(
                       locale,
                       "A premium, calm UI built for trust",
-                      "Premium i miran UI izgradjen za poverenje"
+                      "Premium i smiren interfejs izgradjen za poverenje"
                     )}
                   </div>
                   <div className="mt-1 text-xs text-white/80">
                     {t(
                       locale,
                       "Replace with a product demo video later.",
-                      "Kasnije zamenite ovo stvarnim produkt demo videom."
+                      "Vizuelni prikaz premium korisnickog iskustva i toka rezervacije."
                     )}
                   </div>
                 </div>
@@ -646,7 +646,7 @@ function StickyHowItWorks() {
                 {t(
                   locale,
                   "Keep animations subtle, spacing generous, and copy direct. Premium wins on clarity.",
-                  "Drzite animacije suptilnim, razmake velikodusnim, a copy direktnim. Premium pobedjuje kroz jasnocu."
+                  "Animacije neka budu suptilne, razmaci prostrani, a poruke direktne. Premium utisak pocinje jasnocom."
                 )}
               </div>
             </motion.div>
@@ -701,7 +701,7 @@ function ListingsPreview() {
             type: "Stan",
             priceEur: "EUR 1.200/mes",
             priceBtc: "0.028 BTC/mes",
-            tag: "Top lokacija",
+            tag: "Premium lokacija",
             image: "/images/beograd.jpg",
           },
           {
@@ -717,7 +717,7 @@ function ListingsPreview() {
             type: "Loft",
             priceEur: "EUR 1.450/mes",
             priceBtc: "0.034 BTC/mes",
-            tag: "EU sirenje",
+            tag: "EU ekspanzija",
             image: "/images/budapest.jpg",
           },
         ]
@@ -755,12 +755,12 @@ function ListingsPreview() {
         title={t(
           locale,
           "Showcase inventory with a clean, trustable layout",
-          "Prikazi ponudu na najmodrnijem sajtu u evropi napravljenom po svim svetskim standardima"
+          "Prikazite ponudu kroz jasan i pouzdan raspored"
         )}
         desc={t(
           locale,
           "These are UI placeholders - swap with real listings or a live feed later.",
-          "u samo nekoliko klikova objavite vasu nekretninu da ceo svet moze da vidi i rezervise kirptom ili karticom"
+          "Aktuelna ponuda sa jasno prikazanim cenama, dostupnoscu i kripto opcijama."
         )}
       />
 
@@ -821,7 +821,7 @@ function ListingsPreview() {
                 {t(
                   locale,
                   "Add more details here: deposit rules, availability, partner-verified status, etc.",
-                  "Ovde dodajte vise detalja: pravila depozita, dostupnost i partner verifikovan status."
+                  "Depozit prema uslovima oglasa, potvrda dostupnosti u realnom vremenu i verifikovan status partnera."
                 )}
               </div>
 
@@ -840,10 +840,10 @@ function StatsStrip() {
   const stats =
     locale === "sr"
       ? [
-          { k: "krecemo lokalno ", v: "Srbija-balkan" },
-          { k: "Tokovi investitora", v: "Kripto plus partneri spremni za expanziju" },
+          { k: "Pocetno trziste", v: "Srbija i Balkan" },
+          { k: "Tokovi poravnanja", v: "Kripto i partner-ready proces" },
           { k: "UX standard", v: "Premium, mobile-first" },
-          { k: "Skalabilnost nam je prednost", v: "Regionalno do globalnog" },
+          { k: "Skalabilnost", v: "Od regionalnog do globalnog" },
         ]
       : [
           { k: "Target launch", v: "Serbia to Balkans" },
@@ -911,7 +911,7 @@ function Security() {
         desc={t(
           locale,
           "Use this section to communicate safeguards, policies, and operational maturity.",
-          "nema vise setanja sa torbom punom para ili da morate da cekate odobravanja iz banke vec na jedan klik kupujete svoju nekrenitnu."
+          "Ova sekcija jasno komunicira zastitne mehanizme, politike i operativnu zrelost platforme."
         )}
       />
 
@@ -949,19 +949,19 @@ function Testimonials() {
     locale === "sr"
       ? [
           {
-            name: "standardni paket",
-            role: "investitor / Vlasnik",
-            text: "jedinstvene infomracije (cena, spratnost, kvadratura, rok završetka, parking, depozit/rezervacija, itd.).",
+            name: "Partner za nekretnine",
+            role: "Agencija / Vlasnik",
+            text: "Interfejs je premium, a koraci su jasni - upravo ono sto nam treba za ozbiljne klijente.",
           },
           {
-            name: "Media paket",
-            role: "investitor / vlasnik",
-            text: "opcioni, ali za novogradnju preporuka: foto/video/drone + “staging”/edit da izgleda premium,plus veca posecenost uz pomoc nase marketing strategije.",
+            name: "Kripto korisnik",
+            role: "Zakupac / Kupac",
+            text: "Konacno moderan tok koji uliva poverenje. Transparentnost pravi razliku.",
           },
           {
-            name: "Vip RCX paket",
-            role: " kljuc u ruke",
-            text: "ova opcija nudi sve iz media paketa plus, nasi agenti u obilasku nekretnine, nasa pravna pomoc u resavanju cele dokumentacije, jos jaci paket reklamiranja preko drugih platformi pored istaknute verzije na nasem sajtu.",
+            name: "Operativni tim",
+            role: "Back office",
+            text: "Jasno pracenje statusa ubrzava koordinaciju. Manje dopisivanja, vise realizacije.",
           },
         ]
       : [
@@ -985,12 +985,12 @@ function Testimonials() {
   return (
     <section className="rx-container py-20 sm:py-28">
       <SectionHeading
-        eyebrow={t(locale, "Social proof", "Drustveni dokaz")}
-        title={t(locale, "Make it easy to trust RealChainX", "paketi koje nudi RCX svojim klijentima")}
+        eyebrow={t(locale, "Social proof", "Poverenje korisnika")}
+        title={t(locale, "Make it easy to trust RealChainX", "Olaksajte korisnicima da veruju RealChainX-u")}
         desc={t(
           locale,
           "Swap these placeholders for real testimonials and partner logos when you are ready.",
-          "paketi su jednostavni za koriscenje i mozete da ih menjate u aplikaciji."
+          "Iskustva korisnika i partnera potvrdjuju poverenje u transparentan i pouzdan proces."
         )}
       />
 
@@ -1020,19 +1020,19 @@ function FAQ() {
       ? [
           {
             q: "Da li je RealChainX vec aktivan?",
-            a: "nas sajt i aplikacija su spremni za koriscenje povezani sa pametnim ugovorima i omogucuju sigurnu kupovinu na blokcain tehnologiji.",
+            a: "Platforma je spremna za produkciju. Pred lansiranje povezujemo backend, partnere i zahteve uskladjenosti.",
           },
           {
             q: "Koja kripto sredstva su podrzana?",
-            a: "sredstva koja podrzavamo su: eth, btc, usdt, usdc.",
+            a: "Trenutno podrzavamo ETH, BTC, USDT i USDC, uz planirano prosirenje liste podrzanih sredstava.",
           },
           {
             q: "Kako izgleda kupovina?",
-            a: "prijavljivanjem na nas sajt dobijate svoj digitalni novcanik, zatim birate nekrenitnu, klikom na rezervisi unosite iznos depozita i birate kripto sredsrvo koje zelite da koristite, zatim pratite korake do useljenja i zavrsetkva kupovine",
+            a: "Proces je jednostavan: odabir nekretnine, rezervacija i depozit, verifikacija dokumentacije, zatim finalna potvrda i poravnanje.",
           },
           {
             q: "Koja trzista su prva?",
-            a: "kao sto je nas cilj da budemo dostupni celom svetu uz pomoc kripto nacina placanja, tako i svakom nasem klijentu je otvoren kanal da preko nas moze da kupuje i prodaje nekrenine sirom sveta.",
+            a: "Pocinje se od Srbije, zatim slede Balkan i EU trzista uz dosledan UX i operativni standard.",
           },
         ]
       : [
@@ -1096,7 +1096,7 @@ function CTA() {
 
     if (!isValidEmail) {
       setErrorMessage(
-        t(locale, "Enter a valid email address.", "Unesite validnu email adresu.")
+        t(locale, "Enter a valid email address.", "Unesite ispravnu email adresu.")
       );
       return;
     }
@@ -1125,7 +1125,7 @@ function CTA() {
             : t(
                 locale,
                 "Could not join waitlist. Please try again.",
-                "Nije moguce pridruziti se listi cekanja. Pokusajte ponovo."
+                "Nije moguce pridruzivanje listi cekanja. Pokusajte ponovo."
               ));
         setErrorMessage(message);
         return;
@@ -1133,17 +1133,17 @@ function CTA() {
 
       setSuccessMessage(
         data?.alreadyJoined
-          ? t(locale, "You are already on the waitlist.", "Vec ste na listi cekanja.")
+          ? t(locale, "You are already on the waitlist.", "Vec ste prijavljeni na listu cekanja.")
           : t(
               locale,
               "You are in. We will reach out with updates soon.",
-              "Prijavljeni ste. Uskoro vam saljemo novosti."
+              "Uspesno ste prijavljeni. Uskoro vam saljemo novosti."
             )
       );
       setEmail("");
     } catch {
       setErrorMessage(
-        t(locale, "Network error. Please try again.", "Mrezna greska. Pokusajte ponovo.")
+        t(locale, "Network error. Please try again.", "Doslo je do mrezne greske. Pokusajte ponovo.")
       );
     } finally {
       setIsSubmitting(false);
@@ -1169,14 +1169,14 @@ function CTA() {
               {t(
                 locale,
                 "Launch RealChainX with a premium first impression",
-                "Pokrenite RealChainX sa premium prvim utiskom"
+                "Pokrenite RealChainX uz premium prvi utisak"
               )}
             </h3>
             <p className="rx-muted mt-3 max-w-xl text-base">
               {t(
                 locale,
                 "Add your real copy, regulatory notes, partner onboarding, and a product demo video when ready.",
-                "Dodajte stvarni copy, regulatorne napomene, onboarding partnera i produkt demo video kada budete spremni."
+                "Prijavite se za rani pristup i dobijajte novosti o lansiranju, partnerima i novim funkcijama."
               )}
             </p>
 
@@ -1206,7 +1206,7 @@ function CTA() {
                 >
                   {isSubmitting
                     ? t(locale, "Joining...", "Prijavljivanje...")
-                    : t(locale, "Join waitlist", "Pridruzi se listi cekanja")} <ArrowRight size={16} />
+                    : t(locale, "Join waitlist", "Pridruzite se listi cekanja")} <ArrowRight size={16} />
                 </button>
               </div>
               {errorMessage ? (
@@ -1226,9 +1226,9 @@ function CTA() {
               <div className="mt-4 space-y-3 text-sm">
                 {(locale === "sr"
                   ? [
-                      "Premium landing plus sistem tema",
+                      "Premium landing i sistem tema",
                       "Sekcije sa video pozadinom",
-                      "Skrol animacije i pripovedanje",
+                      "Skrol animacije i narativni tok",
                       "Jasne sekcije za podatke o proizvodu",
                     ]
                   : [
@@ -1351,8 +1351,6 @@ export default function Page(): React.ReactElement {
     </LocaleContext.Provider>
   );
 }
-
-
 
 
 

@@ -28,7 +28,7 @@ export default async function PrivacyPage() {
       title: locale === "sr" ? "Namenska upotreba" : "Purpose-bound usage",
       text:
         locale === "sr"
-          ? "Lični podaci se koriste za operacije platforme, prevenciju prevara, pravne obaveze i unapredjenje usluge."
+          ? "Licni podaci se koriste za operacije platforme, prevenciju prevara, pravne obaveze i unapredjenje usluge."
           : "Personal data is used for platform operations, fraud prevention, legal obligations, and service improvements.",
     },
     {
@@ -44,7 +44,7 @@ export default async function PrivacyPage() {
       title: locale === "sr" ? "Transparentni transferi" : "Transparent transfers",
       text:
         locale === "sr"
-          ? "Kada se podaci obradjuju kroz vise regiona, primenjujemo zastite koje zahtevaju odgovarajuci okviri privatnosti."
+          ? "Kada se podaci obradjuju kroz vise regiona, primenjujemo zastite u skladu sa vazecim okvirima privatnosti."
           : "When data is processed across regions, we use safeguards required by applicable privacy frameworks.",
     },
   ];
@@ -57,7 +57,7 @@ export default async function PrivacyPage() {
       title={locale === "sr" ? "Politika privatnosti" : "Privacy Policy"}
       description={
         locale === "sr"
-          ? "Poslednje azuriranje: 27. februar 2026. Ovaj rezime objasnjava nas aktuelni pristup obradi podataka za landing i dashboard."
+          ? "Poslednje azuriranje: 27. februar 2026. Ovaj rezime objasnjava nas aktuelni pristup obradi podataka na landing i dashboard povrsinama."
           : "Last updated: February 27, 2026. This summary explains our current data handling approach for the landing and dashboard surfaces."
       }
     >
@@ -98,7 +98,7 @@ export default async function PrivacyPage() {
           </li>
           <li>
             {locale === "sr"
-              ? "Identifikatori naloga i wallet-a koji se koriste za autentikaciju i integritet platforme."
+              ? "Identifikatori naloga i wallet-a koji se koriste za autentikaciju i zastitu integriteta platforme."
               : "Account and wallet-related identifiers used for authentication and platform integrity."}
           </li>
           <li>
@@ -108,7 +108,7 @@ export default async function PrivacyPage() {
           </li>
           <li>
             {locale === "sr"
-              ? "Evidencije uskladjenosti potrebne za kontrole prevara i obaveze specificne za jurisdikciju."
+              ? "Evidencije uskladjenosti potrebne za kontrole prevara i regulatorne obaveze specificne za jurisdikciju."
               : "Compliance records required for fraud controls and jurisdiction-specific obligations."}
           </li>
         </ul>
@@ -120,7 +120,7 @@ export default async function PrivacyPage() {
         </h2>
         <p className="rx-muted mt-4 text-sm leading-relaxed">
           {locale === "sr"
-            ? "Lične podatke koristimo za isporuku usluga, odrzavanje pouzdanosti platforme, komunikaciju o azuriranjima proizvoda i zastitu korisnika i partnera od zloupotrebe. Ne prodajemo lične podatke. Ako se svrhe obrade znacajno promene, azuriramo ovu stranicu i sva potrebna obavestenja."
+            ? "Licne podatke koristimo za isporuku usluga, odrzavanje pouzdanosti platforme, komunikaciju o azuriranjima proizvoda i zastitu korisnika i partnera od zloupotrebe. Ne prodajemo licne podatke. Ako se svrhe obrade znacajno promene, azuriramo ovu stranicu i sva potrebna obavestenja."
             : "We use personal data to deliver services, maintain platform reliability, communicate product updates, and protect users and partners against abuse. We do not sell personal data. If processing purposes materially change, we update this page and any required notices."}
         </p>
       </section>
@@ -131,7 +131,7 @@ export default async function PrivacyPage() {
         </h2>
         <p className="rx-muted mt-4 text-sm leading-relaxed">
           {locale === "sr"
-            ? "Podaci se cuvaju samo onoliko dugo koliko je potrebno za isporuku usluge, pravnu uskladjenost i resavanje sporova. Mozete zatraziti pristup, ispravku, brisanje ili izvoz podataka gde je to dozvoljeno zakonom. Kontakt "
+            ? "Podaci se cuvaju samo onoliko dugo koliko je potrebno za isporuku usluge, pravnu uskladjenost i resavanje sporova. Mozete zatraziti pristup, ispravku, brisanje ili izvoz podataka gde je to dozvoljeno zakonom. Kontaktirajte "
             : "Data is retained only as long as needed for service delivery, legal compliance, and dispute handling. You may request access, correction, deletion, or export of your data where permitted by law. Contact "}
           <a className="text-[color:var(--gold)] hover:underline" href="mailto:privacy@realchainx.net">
             privacy@realchainx.net

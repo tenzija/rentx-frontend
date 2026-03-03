@@ -20,7 +20,7 @@ export default async function PartnersPage() {
       title: locale === "sr" ? "Alati za operatere nekretnina" : "Property operator toolkit",
       text:
         locale === "sr"
-          ? "Upravljajte inventarom, statusima rezervacija i onboarding-om kroz cist interfejs napravljen za brzinu izvrsavanja."
+          ? "Upravljajte ponudom, statusima rezervacija i onboardingom kroz cist interfejs optimizovan za brzu realizaciju."
           : "Manage inventory, reservation states, and onboarding with a clean interface built for execution speed.",
     },
     {
@@ -28,7 +28,7 @@ export default async function PartnersPage() {
       title: locale === "sr" ? "Poravnanje uz kripto" : "Crypto-enabled settlement",
       text:
         locale === "sr"
-          ? "Podrzite moderne preference placanja uz proces koji ostaje jasan i za mainstream zakupce i kupce."
+          ? "Podrzite moderne preference placanja uz proces koji ostaje jasan i za tradicionalne zakupce i kupce."
           : "Support modern payment preferences while keeping the process understandable for mainstream renters and buyers.",
     },
     {
@@ -44,7 +44,7 @@ export default async function PartnersPage() {
       title: locale === "sr" ? "Od regiona do globalnog" : "Regional to global scale",
       text:
         locale === "sr"
-          ? "Pokrenite u jednom trzistu, zatim ponovite operativne obrasce u novim geografijama bez redizajna tokova."
+          ? "Pokrenite poslovanje na jednom trzistu, zatim ponovite operativne obrasce u novim geografijama bez redizajna tokova."
           : "Launch in one market, then replicate operational patterns across additional geographies without redesigning flows.",
     },
   ];
@@ -68,7 +68,7 @@ export default async function PartnersPage() {
       title: locale === "sr" ? "Integratori servisa" : "Service Integrators",
       description:
         locale === "sr"
-          ? "Najbolje za escrow, compliance i data dobavljace koji se integrisu u RealChainX ciklus transakcija."
+          ? "Najbolje za escrow, compliance i data partnere koji se integrisu u RealChainX ciklus transakcija."
           : "Best for escrow, compliance, and data vendors integrating into the RealChainX transaction lifecycle.",
     },
   ];
@@ -80,12 +80,12 @@ export default async function PartnersPage() {
       eyebrow={locale === "sr" ? "Partnerstva" : "Partnerships"}
       title={
         locale === "sr"
-          ? "Gradite buducnost kripto nekretnina sa nama"
+          ? "Gradite buducnost kripto nekretnina zajedno sa nama"
           : "Build The Future Of Crypto Real Estate With Us"
       }
       description={
         locale === "sr"
-          ? "RealChainX saradjuje sa agencijama, vlasnicima i infrastrukturnim partnerima kako bi isporucio premium iskustva transakcija na razlicitim trzistima."
+          ? "RealChainX saradjuje sa agencijama, vlasnicima i infrastrukturnim partnerima kako bi isporucio premium iskustvo transakcija na razlicitim trzistima."
           : "RealChainX partners with agencies, owners, and infrastructure providers to deliver premium transaction experiences across markets."
       }
     >
@@ -136,12 +136,12 @@ export default async function PartnersPage() {
             </h2>
             <p className="rx-muted mt-2 text-sm leading-relaxed">
               {locale === "sr"
-                ? "Podelite vas portfolio, fokus trzista ili integracione mogucnosti. Uskladicemo scoped onboarding plan sa vasim timom."
+                ? "Podelite svoj portfolio, fokus trzista ili integracione mogucnosti. Uskladicemo onboarding plan sa vasim timom."
                 : "Share your portfolio, market focus, or integration capability. We will coordinate a scoped onboarding path with your team."}
             </p>
           </div>
           <a className="rx-btn rx-btn-primary whitespace-nowrap" href="mailto:partners@realchainx.net">
-            <Handshake size={16} /> {locale === "sr" ? "Kontaktiraj partnerski tim" : "Contact partners team"}
+            <Handshake size={16} /> {locale === "sr" ? "Kontaktirajte partnerski tim" : "Contact partners team"}
           </a>
         </div>
       </section>

@@ -17,10 +17,10 @@ export default async function TermsPage() {
   const highlights = [
     {
       icon: Scale,
-      title: locale === "sr" ? "Koriscenje usluge" : "Use of service",
+      title: locale === "sr" ? "Koriscenje platforme" : "Use of service",
       text:
         locale === "sr"
-          ? "Koriscenjem RealChainX platforme prihvatate zakonitu upotrebu, tacne informacije i uskladjenost sa primenjivim propisima."
+          ? "Koriscenjem RealChainX platforme prihvatate zakonitu upotrebu, tacne informacije i uskladjenost sa vazecim propisima."
           : "Using RealChainX means you agree to lawful use, honest information, and compliance with applicable regulations.",
     },
     {
@@ -28,7 +28,7 @@ export default async function TermsPage() {
       title: locale === "sr" ? "Odgovornost za transakcije" : "Transaction responsibility",
       text:
         locale === "sr"
-          ? "Korisnici ostaju odgovorni za custody wallet-a, network fee i proveru destinacionih adresa pre poravnanja."
+          ? "Korisnici ostaju odgovorni za bezbednost wallet-a, network fee i proveru odredisnih adresa pre poravnanja."
           : "Users remain responsible for wallet custody, network fees, and validating destination addresses before settlement.",
     },
     {
@@ -36,7 +36,7 @@ export default async function TermsPage() {
       title: locale === "sr" ? "Rizici i ogranicenja" : "Risk and limitations",
       text:
         locale === "sr"
-          ? "Vrednosti digitalnih sredstava i uslovi mreze mogu brzo da se menjaju; dostupnost platforme je bez garantovanog uptime-a."
+          ? "Vrednosti digitalnih sredstava i uslovi mreze mogu se brzo menjati; dostupnost platforme ne podrazumeva garantovani uptime."
           : "Digital asset values and network conditions can change rapidly; platform availability is provided without guaranteed uptime.",
     },
     {
@@ -44,7 +44,7 @@ export default async function TermsPage() {
       title: locale === "sr" ? "Standardi partnera" : "Partner standards",
       text:
         locale === "sr"
-          ? "Partneri za nekretnine moraju obezbediti tacne detalje oglasa i odrzavati jasnu komunikaciju tokom toka rezervacije."
+          ? "Partneri za nekretnine moraju obezbediti tacne detalje oglasa i odrzavati jasnu komunikaciju tokom procesa rezervacije."
           : "Property partners must provide accurate listing details and maintain clear communication through the booking flow.",
     },
   ];
@@ -54,10 +54,10 @@ export default async function TermsPage() {
       currentRoute="/terms"
       locale={locale}
       eyebrow={locale === "sr" ? "Pravno" : "Legal"}
-      title={locale === "sr" ? "Uslovi koriscenja" : "Terms of Service"}
+      title={locale === "sr" ? "Uslovi koriscenja platforme" : "Terms of Service"}
       description={
         locale === "sr"
-          ? "Poslednje azuriranje: 27. februar 2026. Ovi uslovi opisuju ocekivanja za naloge, platformu i transakcije korisnika i partnera RealChainX-a."
+          ? "Poslednje azuriranje: 27. februar 2026. Ovi uslovi definisu pravila za naloge, platformu i transakcije korisnika i partnera RealChainX-a."
           : "Last updated: February 27, 2026. These terms outline account, platform, and transactional expectations for RealChainX users and partners."
       }
     >
@@ -93,12 +93,12 @@ export default async function TermsPage() {
         <ul className="rx-muted mt-4 list-disc space-y-2 pl-5 text-sm leading-relaxed">
           <li>
             {locale === "sr"
-              ? "Nalozi moraju biti kreirani sa tacnim informacijama i bezbednim akreditivima."
+              ? "Nalozi moraju biti kreirani sa tacnim informacijama i bezbednim akreditivima za pristup."
               : "Accounts must be created with accurate information and secured credentials."}
           </li>
           <li>
             {locale === "sr"
-              ? "Oglasi i rezervacije podlozni su potvrdi partnera i zahtevima pravne dokumentacije."
+              ? "Oglasi i rezervacije podlezu potvrdi partnera i zahtevima pravne dokumentacije."
               : "Listings and bookings are subject to partner confirmation and legal documentation requirements."}
           </li>
           <li>
@@ -120,7 +120,7 @@ export default async function TermsPage() {
         </h2>
         <p className="rx-muted mt-4 text-sm leading-relaxed">
           {locale === "sr"
-            ? "Sadrzaj na RealChainX platformi je informativne prirode i ne predstavlja pravni, poreski ili investicioni savet. Korisnici treba da potraze nezavisan profesionalni savet pre donosenja odluka velike vrednosti."
+            ? "Sadrzaj na RealChainX platformi je informativne prirode i ne predstavlja pravni, poreski ili investicioni savet. Korisnici treba da potraze nezavisan strucni savet pre donosenja odluka velike vrednosti."
             : "Content on RealChainX is provided for informational purposes and does not constitute legal, tax, or investment advice. Users should obtain independent professional advice before making high-value decisions."}
         </p>
       </section>
@@ -135,7 +135,7 @@ export default async function TermsPage() {
             legal@realchainx.net
           </a>
           {locale === "sr"
-            ? ". Nastavak koriscenja platforme nakon azuriranja politika predstavlja prihvatanje izmenjenih uslova."
+            ? ". Nastavak koriscenja platforme nakon azuriranja predstavlja prihvatanje izmenjenih uslova."
             : ". Continued use of the platform after policy updates constitutes acceptance of revised terms."}
         </p>
       </section>

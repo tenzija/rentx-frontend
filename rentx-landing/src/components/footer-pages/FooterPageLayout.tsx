@@ -108,7 +108,7 @@ export default function FooterPageLayout({
               {description}
             </p>
             <Link href="/" className="rx-btn rx-btn-ghost mt-6">
-              <ArrowLeft size={16} /> {locale === "sr" ? "Nazad na pocetnu" : "Back to home"}
+              <ArrowLeft size={16} /> {locale === "sr" ? "Nazad na pocetnu stranicu" : "Back to home"}
             </Link>
           </div>
           <div className="pointer-events-none absolute right-[-72px] top-[-72px] h-64 w-64 rounded-full border border-[color:var(--border)]/60" />
