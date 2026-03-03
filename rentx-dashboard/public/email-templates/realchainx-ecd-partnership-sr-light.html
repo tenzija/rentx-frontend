@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <title>RealChainX x ECD.rs | Strateska saradnja</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oxanium:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body, table, td, p, a {
+      margin: 0;
+      padding: 0;
+      font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+    }
+
+    img {
+      border: 0;
+      display: block;
+      line-height: 100%;
+      outline: none;
+      text-decoration: none;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .bg {
+      background-color: #ffffff;
+      background-image:
+        radial-gradient(circle at 10% 12%, rgba(242, 201, 76, 0.2) 0, rgba(242, 201, 76, 0) 40%),
+        radial-gradient(circle at 92% 86%, rgba(200, 155, 44, 0.15) 0, rgba(200, 155, 44, 0) 42%);
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 680px;
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #ffffff 0%, #f9fafb 55%, #f3f4f6 100%);
+      border-bottom: 1px solid #d1d5db;
+    }
+
+    .hero-grid {
+      width: 100%;
+    }
+
+    .hero-col-left {
+      width: 100%;
+      vertical-align: middle;
+      padding: 30px;
+    }
+
+    .hero-copy {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(200, 155, 44, 0.38);
+      border-radius: 20px;
+      padding: 24px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(243, 244, 246, 0.98));
+    }
+
+    .hero-bg-art {
+      position: absolute;
+      top: -46px;
+      right: -82px;
+      width: 360px;
+      max-width: none;
+      opacity: 0.12;
+      filter: blur(4px);
+      transform: rotate(-8deg);
+      pointer-events: none;
+    }
+
+    .hero-copy-content {
+      position: relative;
+      z-index: 2;
+      max-width: 74%;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #c89b2c;
+      border: 1px solid rgba(200, 155, 44, 0.45);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-weight: 700;
+      background: rgba(242, 201, 76, 0.12);
+    }
+
+    .title {
+      margin-top: 16px;
+      color: #1f2937;
+      font-size: 30px;
+      line-height: 1.14;
+      font-family: Oxanium, Inter, Segoe UI, Roboto, Arial, sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .subtitle {
+      margin-top: 12px;
+      color: #6b7280;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .content {
+      padding: 30px;
+      color: #1f2937;
+    }
+
+    .content p {
+      color: #374151;
+      font-size: 16px;
+      line-height: 1.7;
+      margin-bottom: 14px;
+    }
+
+    .lead {
+      color: #1f2937;
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .focus-box {
+      margin: 18px 0 20px 0;
+      padding: 16px 18px;
+      border: 1px solid rgba(200, 155, 44, 0.35);
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(242, 201, 76, 0.2), rgba(242, 201, 76, 0.08));
+    }
+
+    .focus-title {
+      color: #c89b2c;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .focus-copy {
+      color: #1f2937;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    .cta-wrap {
+      margin-top: 22px;
+      margin-bottom: 16px;
+    }
+
+    .cta {
+      display: inline-block;
+      text-decoration: none;
+      background: linear-gradient(135deg, #f2c94c 0%, #c89b2c 100%);
+      color: #0a0a0b;
+      font-size: 14px;
+      line-height: 1;
+      font-weight: 800;
+      border-radius: 999px;
+      padding: 14px 22px;
+      box-shadow: 0 6px 16px rgba(200, 155, 44, 0.3);
+    }
+
+    .sig {
+      margin-top: 18px;
+      color: #1f2937;
+      font-weight: 600;
+    }
+
+    .footer {
+      border-top: 1px solid #d1d5db;
+      padding: 18px 30px 24px 30px;
+      color: #9ca3af;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .footer a {
+      color: #c89b2c;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    @media screen and (max-width: 640px) {
+      .shell {
+        border-radius: 0;
+      }
+
+      .hero-col-left,
+      .content,
+      .footer {
+        display: block;
+        width: 100% !important;
+        padding: 22px !important;
+        box-sizing: border-box;
+      }
+
+      .hero-copy {
+        padding: 20px;
+      }
+
+      .hero-bg-art {
+        width: 260px;
+        top: -26px;
+        right: -70px;
+        opacity: 0.16;
+      }
+
+      .hero-copy-content {
+        max-width: 100%;
+      }
+
+      .title {
+        font-size: 24px;
+      }
+
+      .content p {
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+<body class="bg" style="background-color:#ffffff; margin:0; padding:28px 14px;">
+  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" class="bg" style="background-color:#ffffff;">
+    <tr>
+      <td align="center">
+        <table role="presentation" border="0" cellspacing="0" cellpadding="0" class="shell">
+          <tr>
+            <td class="hero">
+              <table role="presentation" border="0" cellspacing="0" cellpadding="0" class="hero-grid">
+                <tr>
+                  <td class="hero-col-left">
+                    <div class="hero-copy">
+                      <!-- <img
+                        src="https://portal.realchainx.net/images/realchainx-nft-universal.svg"
+                        width="360"
+                        alt=""
+                        aria-hidden="true"
+                        class="hero-bg-art"
+                      /> -->
+                      <div class="hero-copy-content">
+                        <span class="eyebrow">RealChainX x ECD.rs</span>
+                        <h1 class="title">Predlog strateske saradnje u okviru RealChainX platforme</h1>
+                        <p class="subtitle">Model integracije kripto transakcija sa fokusom na sigurnost, transparentnost i regulatornu uskladjenost.</p>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="content">
+              <p class="lead">Postovani,</p>
+
+              <p>Obracamo Vam se povodom potencijalne strateske saradnje izmedju naseg projekta RealChainX i platforme ECD.rs.</p>
+
+              <p>RealChainX je u zavrsnoj fazi pripreme platforme koja omogucava kupovinu i rentiranje nekretnina putem kriptovaluta, sa fokusom na trziste Balkana i planiranom ekspanzijom.</p>
+
+              <p>S obzirom na Vasu reputaciju, regulatornu uskladjenost i poverenje koje ste izgradili medju korisnicima, smatramo da postoji snazan prostor za model saradnje koji bi doneo dodatnu vrednost i Vasoj platformi i krajnjim korisnicima.</p>
+
+              <div class="focus-box">
+                <div class="focus-title">Inicijalna ideja saradnje</div>
+                <div class="focus-copy">Kompletan proces konverzije i realizacije kripto transakcija unutar RealChainX sistema odvijao bi se u saradnji sa Vama, kroz integrisani model koji omogucava sigurnu, transparentnu i regulatorno uskladjenu realizaciju svih uplata.</div>
+              </div>
+
+              <p>Verujemo da bi kratki inicijalni sastanak bio najbolji nacin da predstavimo koncept i razmotrimo potencijal sinergije.</p>
+
+              <p>Da li biste bili otvoreni za 20-minutni online sastanak u narednim danima?</p>
+
+              <div class="cta-wrap">
+                <a class="cta" href="mailto:partnerships@realchainx.net?subject=RealChainX%20x%20ECD.rs%20-%20Online%20sastanak">Predlog termina za sastanak</a>
+              </div>
+
+              <p>Radujemo se Vasem odgovoru.</p>
+              <p class="sig">Srdacno,<br />RealChainX tim</p>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="footer">
+              RealChainX | Crypto Real Estate Platform<br />
+              Ako je potrebno, rado saljemo i tehnicki pregled integracije.<br />
+              Kontakt: <a href="mailto:partnerships@realchainx.net">partnerships@realchainx.net</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
