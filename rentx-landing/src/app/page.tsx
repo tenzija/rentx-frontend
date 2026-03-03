@@ -310,13 +310,13 @@ function Hero() {
                 {t(
                   locale,
                   "Rent and buy property with crypto - built for real-world settlement",
-                  "Iznajmite i kupite nekretninu kriptom - napravljeno za stvarna poravnanja"
+                  " iznamjite ili kupite nekretninu kriptom ili karticom"
                 )}
               </span>
             </div>
 
             <h1 className="max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl font-display">
-              {t(locale, "Real estate, reimagined for the", "Nekretnine, osmisljene ponovo za")}{" "}
+              {t(locale, "Real estate, reimagined for the", "prodaja nekretnina u")}{" "}
               <span
                 style={{
                   background:
@@ -325,7 +325,7 @@ function Hero() {
                   WebkitTextFillColor: "transparent",
                 }}
               >
-                {t(locale, "onchain era", "onchain eru")}
+                {t(locale, "onchain era", "blokcain eri")}
               </span>
               .
             </h1>
@@ -390,7 +390,7 @@ function LogoMarquee() {
           {t(
             locale,
             "Designed to integrate with the real world and feel native onchain.",
-            "Dizajnirano da se poveze sa realnim svetom i da deluje prirodno onchain."
+            "Dizajnirano da olaksa prodaju i kupovinu, uz sve opcije placanja po najmodernijim standardima."
           )}
         </div>
 
@@ -430,7 +430,7 @@ function Features() {
         desc: t(
           locale,
           "Reserve, deposit, and settle with flexible flows designed for speed and clarity.",
-          "Rezervacija, depozit i poravnanje kroz fleksibilne tokove dizajnirane za brzinu i jasnocu."
+          "Rezervacija, depozit i isplata kroz fleksibilne tokove dizajnirane za brzinu i nizak trosak transakcije."
         ),
       },
       {
@@ -448,7 +448,7 @@ function Features() {
         desc: t(
           locale,
           "Wallet-based auth patterns, least-privilege thinking, and auditable integrations.",
-          "Autentikacija preko wallet-a, najmanji nivo privilegija i proverljive integracije."
+          "Autentikacija preko wallet-a, nivo privilegija i proverljive integracije."
         ),
       },
       {
@@ -457,7 +457,7 @@ function Features() {
         desc: t(
           locale,
           "Launch in one region (Serbia to Balkans to EU) and expand with consistent UX.",
-          "Pokreni u jednom regionu (Srbija do Balkana do EU) i siri se uz dosledan UX."
+          "Pokreni iz svog regiona, i siri se po celoj planeti uz nasu aplikaciju rcx i jednostavan nacin placanja preko kripta."
         ),
       },
     ],
@@ -471,12 +471,12 @@ function Features() {
         title={t(
           locale,
           "Built to feel premium for users and property partners",
-          "Napravljen da deluje premium i za korisnike i za partnere"
+          "Napravljen da bude premium za korisnike i za partnere RCX-a"
         )}
         desc={t(
           locale,
           "A long-scroll, story-driven landing that communicates trust, clarity, and modern design.",
-          "Landing strana sa dugim skrolom i jasnom pricom koja gradi poverenje i moderni identitet."
+          "nema vise dugog skrolovanja, ovde se zavrsava potraga u nekoliko klikova."
         )}
       />
 
@@ -523,19 +523,19 @@ function StickyHowItWorks() {
   const locale = useLocale();
   const steps = [
     {
-      title: t(locale, "Discover and qualify", "Pronadji i kvalifikuj"),
+      title: t(locale, "Discover and qualify", "Pronadji i rezervisi"),
       desc: t(
         locale,
         "Browse curated listings, verify availability, and see clear payment options.",
-        "Pregledaj kurirane oglase, proveri dostupnost i vidi jasne opcije placanja."
+        "Pregledaj  oglase, proveri dostupnost i vidi jasne opcije placanja."
       ),
     },
     {
-      title: t(locale, "Reserve with crypto", "Rezervisi kriptom"),
+      title: t(locale, "Reserve with crypto", "Rezervisi kriptom ili karitcom"),
       desc: t(
         locale,
         "Lock in intent with a deposit flow designed for reliability and transparency.",
-        "Zakljucaj nameru kroz depozitni tok napravljen za pouzdanost i transparentnost."
+        "Zakljucaj nameru kroz depozitni tok napravljen za pouzdanost i transparentnost uz pomoc pametnih ugovora."
       ),
     },
     {
@@ -547,7 +547,7 @@ function StickyHowItWorks() {
       ),
     },
     {
-      title: t(locale, "Settle and move in", "Poravnaj i useli se"),
+      title: t(locale, "Settle and move in", "prebaci kripto i useli se"),
       desc: t(
         locale,
         "Finalize the agreement with a smooth checkout and clear confirmation steps.",
@@ -578,12 +578,12 @@ function StickyHowItWorks() {
           title={t(
             locale,
             "A modern flow that mirrors real-world settlement",
-            "Moderan tok koji prati realna poravnanja"
+            "proces kupovine stana preko RCX-a je napravljen da podseca na tradicionalni, ali sa svim prednostima kripto-digitalnog doba."
           )}
           desc={t(
             locale,
             "Use this section to explain your product steps with clarity and confidence.",
-            "Koristite ovu sekciju da jasno i samouvereno objasnite korake proizvoda."
+            "u daljim koracima cemo objasniti ceo proces."
           )}
         />
 
@@ -755,12 +755,12 @@ function ListingsPreview() {
         title={t(
           locale,
           "Showcase inventory with a clean, trustable layout",
-          "Prikazi ponudu kroz cist i pouzdan raspored"
+          "Prikazi ponudu na najmodrnijem sajtu u evropi napravljenom po svim svetskim standardima"
         )}
         desc={t(
           locale,
           "These are UI placeholders - swap with real listings or a live feed later.",
-          "Ovo su UI placeholder-i. Kasnije ih zamenite stvarnim oglasima ili live feed-om."
+          "u samo nekoliko klikova objavite vasu nekretninu da ceo svet moze da vidi i rezervise kirptom ili karticom"
         )}
       />
 
@@ -840,10 +840,10 @@ function StatsStrip() {
   const stats =
     locale === "sr"
       ? [
-          { k: "Cilj lansiranja", v: "Srbija do Balkana" },
-          { k: "Tokovi poravnanja", v: "Kripto plus partner spremno" },
+          { k: "krecemo lokalno ", v: "Srbija-balkan" },
+          { k: "Tokovi investitora", v: "Kripto plus partneri spremni za expanziju" },
           { k: "UX standard", v: "Premium, mobile-first" },
-          { k: "Skalabilnost", v: "Regionalno do globalno" },
+          { k: "Skalabilnost nam je prednost", v: "Regionalno do globalnog" },
         ]
       : [
           { k: "Target launch", v: "Serbia to Balkans" },
@@ -911,7 +911,7 @@ function Security() {
         desc={t(
           locale,
           "Use this section to communicate safeguards, policies, and operational maturity.",
-          "Koristite ovu sekciju da prikazete zastite, politike i operativnu zrelost."
+          "nema vise setanja sa torbom punom para ili da morate da cekate odobravanja iz banke vec na jedan klik kupujete svoju nekrenitnu."
         )}
       />
 
