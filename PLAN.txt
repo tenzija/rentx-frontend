@@ -1,0 +1,88 @@
+PLAN:
+
+- Napraviti draft sajt
+- Pogledati druge sajtove domace i strane
+- Analizrati prikupljene podatke
+- Poceti sa implementacijom
+
+Podaci:
+- Ime (privremeno): `RentX`
+- Travala: Videli smo da mozemo ubaciti letove + aktivnosti + mesecni rental objekata i imamo semu za basic UI
+-propy: Dobar sled animacija na landing page, `Deeds onchain` (planine eth), Welcome to the future of Closings (kako se ide prosto objasnjeno), cene ponuda napisane u dolarima i btc (mi cemo eure i btc), What our clients say (review sekcija), bridge od landing page do dashboard (izaberite rent or buy => globus)
+- Video pozadina za landing ili dashboard (bg, Zlatibor, ns, itd.)
+- web3auth (kripto i kartice - web3 i web2)
+- https://dyson.finance/
+ 
+treba da ubacimo reklamu naseg sajta na oglasi.rs i na tako tim sajtovima kupujem prodajem...itd
+
+Diskusovati za vikend o verzi jama aplikacije (v0.0 / v1.0 / v2.0)
+
+Baza podataka: RealChainX_DB | ON7gK6JdVDYGHbgP
+
+TODO:
+- Smart contracts:
+	- make them more secure (withdraw method on the marketplace contract)
+	- make them more efficient (currency is sent to the service provider and fee recipient once it's booked)
+	- on refund booking status update return the currency to the user who paid it (make sure this routes with the `Request refund` backend flow)
+	- make sure to test everything
+
+- UI:
+	- adjust landing page:
+		- prevod:
+			- `uz tok poravnanja za stvarno trziste` > nestoi bolje
+			- `rezervisu kriptom i zavrse` > dodati "karticom"
+			- `Kripto checkout na prvom mestu` > "Kripto ili kartica"
+			- `i zavrsite poravnanje kroz fleksibilne tokove` -> sta je "poravnanje"
+			- `Autentikacija preko wallet-a, princip najmanjih privilegija i proverljive integracije.` > ispraviti skroz
+			- `Brzo Jasan UX Poverenje Prilagodjeno mobilnim uredjajima` > ispraviti ove pillove da imaju smisla
+			- `Premium i smiren interfejs izgradjen za poverenje` > ispraviti celu ovu sekciju
+			- `KYC spremno Pracenje statusa Partner UX` > ispraviti ove pillove da imaju smisla
+			- `koristite integracije sa najmanjim privilegijama i proverljive tokove.` > ispraviti
+			- `Dodajte verifikovane bedzeve partnera, tokove sporova i checkliste dokumenata po potrebi.` > ispraviti ceo card
+			- `Olaksajte korisnicima da veruju RealChainX-u` > promeniti ovu sekciju
+			- `Trenutno podrzavamo ETH, BTC, USDT i USDC, uz planirano prosirenje liste podrzanih sredstava.` > promeniti
+			- `Proces je jednostavan: odabir nekretnine, rezervacija i depozit, verifikacija dokumentacije, zatim finalna potvrda i poravnanje.` > promeniti
+			- `Pocinje se od Srbije, zatim slede Balkan i EU trzista uz dosledan UX i operativni standard.` > promeniti
+			- `Sta dobijate` > izmeni celu skeciju
+			- `Podaci koje prikupljamo` > proveriti koliko ima smisla
+			- `privacy@realchainx.net`, `legal@realchainx.net`, `hello@realchainx.net`, `support@realchainx.net` > kreiraj mailove
+			- `partners@realchainx.net` > ispravi u `partnerships@realchainx.net`
+			- `Korisnici ostaju odgovorni za bezbednost wallet-a, network fee i proveru odredisnih adresa pre poravnanja.` > izmeni
+			- `Poravnanje uz kripto` > izmeni
+			- `Kontaktirajte partnerski tim` > proveri koji mail otvara dugme
+
+		- add more animations
+		- change Egypt video
+		- adjust request access main button
+		- adjust packet (which we offer to clients) logic
+		- implement simple `privacy`, `terms`, `partners` and `contact` pages [X]
+			- make sure these pages have proper content (all info on them is correct)
+	- adjust dashboard:
+		- configure resend [X]
+			- make sure sender image is configured [propagation in progress]
+		- allow users to upload images on the `/client-dashboard/add-services` page
+
+- Posalji formatirani email ECD-u (partnerships)
+- payment metod pored kripta da se osposobi kartica (stripe)
+- da se kod klijenta ubaci opcija da vidi koliko je zaradio (posebno preko kartice posebno kripto)
+- dodati kod buy opcije (sidebar) da moze da se kupi u gradnji i gotov stan (submenu kao za rent; pogledaj kako se klasifikuju stanovi sa AI)
+- da se ubace paketi kod klijenta koji hoce da koriste od ponudjene 3 opcije (1. FREE UBACIIVANJE)(2. MONTAZA SNIMCI IZALZAK MEDJU PRVIM U SEARCH) (3. KLJUC U RUKE I MI SVE ZAVRSAVAMO)
+- uradi filtere za search (vip opcija + ostali filteri (videti na drugim sajtovima))
+- NAPRAVITI DA SU PRVA STRANICA VIP I DA TU SAMO PLACENE VERZIJE STOJE NAPRAVITI SADA SAMO PILOT I UBACITI DA VIDIME KAKO CE TO IZGLEDATI.
+- NAPRAVITI TRANSALTE SRSKI ENGLESKI I RUSKI ZAPOCETAK
+
+
+
+IMPORTANT FOR FUTURE:
+G4) “What should the backend do” for lifecycle?
+You typically want:
+Backend stores a booking record keyed by tokenId (or offchainRef)
+When on-chain mint occurs, backend marks booking as PENDING
+Later, your ops/admin actions call:
+setStatus(tokenId, CONFIRMED|CANCELLED|FULFILLED|REFUNDED)
+Backend should enforce transition rules, e.g.:
+PENDING → CONFIRMED|CANCELLED
+CONFIRMED → FULFILLED|REFUNDED
+CANCELLED/REFUNDED/FULFILLED terminal
+The contract does not enforce these (by design), so your backend becomes the state machine.
+
