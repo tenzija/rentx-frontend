@@ -343,11 +343,15 @@ export default function ClientDashboardShell({
   const [serviceActionSuccess, setServiceActionSuccess] = React.useState<string | null>(null);
   const [editingServiceId, setEditingServiceId] = React.useState<string | null>(null);
   const [editDraft, setEditDraft] = React.useState<ServiceDraftForm | null>(null);
+  const [editImageRefs, setEditImageRefs] = React.useState<string[]>([]);
+  const [editPendingImages, setEditPendingImages] = React.useState<PendingServiceImage[]>([]);
+  const [editImageError, setEditImageError] = React.useState<string | null>(null);
   const [saveServiceLoading, setSaveServiceLoading] = React.useState(false);
   const [deleteTarget, setDeleteTarget] = React.useState<DeleteServiceTarget | null>(null);
   const [deleteServiceLoading, setDeleteServiceLoading] = React.useState(false);
   const listViewportRef = React.useRef<HTMLDivElement | null>(null);
   const pendingImagesRef = React.useRef<PendingServiceImage[]>([]);
+  const editPendingImagesRef = React.useRef<PendingServiceImage[]>([]);
   const [itemsPerPage, setItemsPerPage] = React.useState(1);
   const prevItemsPerPageRef = React.useRef(1);
   const pendingSidebarLayoutRemapRef = React.useRef(false);
@@ -435,10 +439,16 @@ export default function ClientDashboardShell({
   React.useEffect(() => {
     pendingImagesRef.current = pendingImages;
   }, [pendingImages]);
+  React.useEffect(() => {
+    editPendingImagesRef.current = editPendingImages;
+  }, [editPendingImages]);
 
   React.useEffect(() => {
     return () => {
       for (const image of pendingImagesRef.current) {
+        URL.revokeObjectURL(image.previewUrl);
+      }
+      for (const image of editPendingImagesRef.current) {
         URL.revokeObjectURL(image.previewUrl);
       }
     };
@@ -510,6 +520,14 @@ export default function ClientDashboardShell({
   React.useEffect(() => {
     if (!editingServiceId) return;
     if (myServices.some((service) => service._id === editingServiceId)) return;
+    setEditImageRefs([]);
+    setEditPendingImages((prev) => {
+      for (const image of prev) {
+        URL.revokeObjectURL(image.previewUrl);
+      }
+      return [];
+    });
+    setEditImageError(null);
     setEditingServiceId(null);
     setEditDraft(null);
     setSaveServiceLoading(false);
@@ -524,6 +542,14 @@ export default function ClientDashboardShell({
 
   React.useEffect(() => {
     if (activeTab === "my-services") return;
+    setEditImageRefs([]);
+    setEditPendingImages((prev) => {
+      for (const image of prev) {
+        URL.revokeObjectURL(image.previewUrl);
+      }
+      return [];
+    });
+    setEditImageError(null);
     setEditingServiceId(null);
     setEditDraft(null);
     setDeleteTarget(null);
@@ -813,6 +839,103 @@ export default function ClientDashboardShell({
     };
   }
 
+  function toServiceEditImageRefs(service: Service): string[] {
+    const refs = Array.isArray(service.images) && service.images.length > 0
+      ? service.images
+      : Array.isArray(service.imageKeys)
+      ? service.imageKeys
+      : [];
+
+    return refs
+      .map((value) => String(value ?? "").trim())
+      .filter(Boolean)
+      .slice(0, MAX_SERVICE_IMAGES);
+  }
+
+  function clearEditPendingImages() {
+    setEditPendingImages((prev) => {
+      for (const image of prev) {
+        URL.revokeObjectURL(image.previewUrl);
+      }
+      return [];
+    });
+  }
+
+  function resetEditImageDraft() {
+    setEditImageRefs([]);
+    clearEditPendingImages();
+    setEditImageError(null);
+  }
+
+  function removeEditExistingImage(index: number) {
+    setEditImageRefs((prev) => prev.filter((_, i) => i !== index));
+    setEditImageError(null);
+  }
+
+  function removeEditPendingImage(imageId: string) {
+    setEditPendingImages((prev) => {
+      const next = prev.filter((image) => image.id !== imageId);
+      if (next.length !== prev.length) {
+        const removed = prev.find((image) => image.id === imageId);
+        if (removed) URL.revokeObjectURL(removed.previewUrl);
+      }
+      return next;
+    });
+    setEditImageError(null);
+  }
+
+  function handleEditImageInputChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const selectedFiles = Array.from(event.target.files ?? []);
+    event.currentTarget.value = "";
+    if (selectedFiles.length === 0) return;
+
+    setServiceActionError(null);
+    setServiceActionSuccess(null);
+    setEditImageError(null);
+
+    const existingSignatures = new Set(
+      editPendingImages.map((image) => `${image.file.name}-${image.file.size}-${image.file.lastModified}`)
+    );
+    const totalCurrentImages = editImageRefs.length + editPendingImages.length;
+    const freeSlots = Math.max(0, MAX_SERVICE_IMAGES - totalCurrentImages);
+
+    let hasUnsupportedType = false;
+    const dedupedAccepted: File[] = [];
+    const localSignatures = new Set<string>();
+    for (const file of selectedFiles) {
+      if (!SERVICE_IMAGE_CONTENT_TYPES.has(file.type)) {
+        hasUnsupportedType = true;
+        continue;
+      }
+      const signature = `${file.name}-${file.size}-${file.lastModified}`;
+      if (existingSignatures.has(signature) || localSignatures.has(signature)) {
+        continue;
+      }
+      localSignatures.add(signature);
+      dedupedAccepted.push(file);
+    }
+
+    const filesToAdd = dedupedAccepted.slice(0, freeSlots);
+    if (filesToAdd.length > 0) {
+      setEditPendingImages((prev) => [
+        ...prev,
+        ...filesToAdd.map((file) => ({
+          id: createPendingServiceImageId(),
+          file,
+          previewUrl: URL.createObjectURL(file),
+        })),
+      ]);
+    }
+
+    if (dedupedAccepted.length > freeSlots || freeSlots === 0) {
+      setEditImageError(`You can upload up to ${MAX_SERVICE_IMAGES} images per service.`);
+      return;
+    }
+    if (hasUnsupportedType) {
+      setEditImageError("Only JPG, PNG, and WEBP images are allowed.");
+    }
+  }
+
   function startEditingService(service: Service) {
     const serviceId = String(service._id ?? "").trim();
     if (!serviceId) {
@@ -825,11 +948,15 @@ export default function ClientDashboardShell({
     setDeleteTarget(null);
     setDeleteServiceLoading(false);
     setOpenEditServiceTypeMenu(false);
+    clearEditPendingImages();
+    setEditImageError(null);
+    setEditImageRefs(toServiceEditImageRefs(service));
     setEditingServiceId(serviceId);
     setEditDraft(toServiceDraftForm(service));
   }
 
   function cancelEditingService() {
+    resetEditImageDraft();
     setEditingServiceId(null);
     setEditDraft(null);
     setSaveServiceLoading(false);
@@ -840,9 +967,14 @@ export default function ClientDashboardShell({
     const serviceId = String(editingServiceId ?? "").trim();
     if (!serviceId || !editDraft) return;
 
+    setEditImageError(null);
     const validationError = validateServiceMutationInput(editDraft);
     if (validationError) {
       setServiceActionError(validationError);
+      return;
+    }
+    if (editImageRefs.length + editPendingImages.length > MAX_SERVICE_IMAGES) {
+      setEditImageError(`You can upload up to ${MAX_SERVICE_IMAGES} images per service.`);
       return;
     }
 
@@ -850,7 +982,12 @@ export default function ClientDashboardShell({
     setServiceActionError(null);
     setServiceActionSuccess(null);
     try {
-      const payload = toServiceMutationPayload(editDraft);
+      const uploadedImageKeys = editPendingImages.length > 0 ? await uploadServiceImages(editPendingImages) : [];
+      const nextImageRefs = [...editImageRefs, ...uploadedImageKeys].slice(0, MAX_SERVICE_IMAGES);
+      const payload = {
+        ...toServiceMutationPayload(editDraft),
+        imageKeys: nextImageRefs,
+      };
       const res = await fetch(`/api/services/${encodeURIComponent(serviceId)}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
@@ -872,6 +1009,7 @@ export default function ClientDashboardShell({
         )
       );
       setServiceActionSuccess(`Service "${payload.title}" updated.`);
+      resetEditImageDraft();
       setEditingServiceId(null);
       setEditDraft(null);
       setOpenEditServiceTypeMenu(false);
@@ -892,6 +1030,7 @@ export default function ClientDashboardShell({
     const title = String(service.title ?? "").trim() || "Untitled";
     setServiceActionError(null);
     setServiceActionSuccess(null);
+    resetEditImageDraft();
     setEditingServiceId(null);
     setEditDraft(null);
     setDeleteTarget({ id: serviceId, title, confirmation: "" });
@@ -1614,6 +1753,94 @@ export default function ClientDashboardShell({
                                 placeholder="Minimum 10 characters"
                               />
                             </label>
+
+                            <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3 text-xs">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                  <div className="text-xs font-semibold">Service images</div>
+                                  <div className="rx-muted mt-1">
+                                    Up to {MAX_SERVICE_IMAGES} images (JPG, PNG, WEBP).
+                                  </div>
+                                </div>
+                                <label className="rx-btn rx-btn-ghost cursor-pointer px-3 py-2 text-xs">
+                                  <input
+                                    type="file"
+                                    className="sr-only"
+                                    accept={SERVICE_IMAGE_ACCEPT}
+                                    multiple
+                                    disabled={saveServiceLoading || editImageRefs.length + editPendingImages.length >= MAX_SERVICE_IMAGES}
+                                    onChange={handleEditImageInputChange}
+                                  />
+                                  Add images
+                                </label>
+                              </div>
+
+                              {editImageRefs.length === 0 && editPendingImages.length === 0 && (
+                                <div className="rx-muted mt-3 rounded-xl border border-dashed border-[color:var(--border)] bg-[color:var(--bg)]/35 p-3">
+                                  No images selected for this service.
+                                </div>
+                              )}
+
+                              {(editImageRefs.length > 0 || editPendingImages.length > 0) && (
+                                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                  {editImageRefs.map((imageRef, imageIndex) => (
+                                    <div
+                                      key={`edit-existing-image-${imageIndex}-${imageRef}`}
+                                      className="overflow-hidden rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/35"
+                                    >
+                                      <div className="aspect-[4/3] bg-[color:var(--bg)]/55">
+                                        {/^https?:\/\//i.test(imageRef) ? (
+                                          // eslint-disable-next-line @next/next/no-img-element
+                                          <img src={imageRef} alt={`Service image ${imageIndex + 1}`} className="h-full w-full object-cover" />
+                                        ) : (
+                                          <div className="rx-muted grid h-full w-full place-items-center px-2 text-center text-[10px] break-all">
+                                            {imageRef}
+                                          </div>
+                                        )}
+                                      </div>
+                                      <div className="p-2">
+                                        <div className="rx-muted truncate text-[10px]">Current image</div>
+                                        <button
+                                          type="button"
+                                          className="mt-1 text-[11px] text-rose-500 hover:underline disabled:cursor-not-allowed disabled:opacity-70"
+                                          onClick={() => removeEditExistingImage(imageIndex)}
+                                          disabled={saveServiceLoading}
+                                        >
+                                          Remove
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ))}
+
+                                  {editPendingImages.map((image) => (
+                                    <div
+                                      key={`edit-pending-image-${image.id}`}
+                                      className="overflow-hidden rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/35"
+                                    >
+                                      <div className="aspect-[4/3] bg-[color:var(--bg)]/55">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img src={image.previewUrl} alt={image.file.name} className="h-full w-full object-cover" />
+                                      </div>
+                                      <div className="p-2">
+                                        <div className="truncate text-[10px]" title={image.file.name}>
+                                          {image.file.name}
+                                        </div>
+                                        <button
+                                          type="button"
+                                          className="mt-1 text-[11px] text-rose-500 hover:underline disabled:cursor-not-allowed disabled:opacity-70"
+                                          onClick={() => removeEditPendingImage(image.id)}
+                                          disabled={saveServiceLoading}
+                                        >
+                                          Remove
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+
+                              {editImageError && <div className="mt-3 text-xs text-rose-500">{editImageError}</div>}
+                            </div>
 
                             <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
                               <div className="flex items-center justify-between">
