@@ -36,6 +36,8 @@ type Service = {
   providerAddress?: string;
   pricing?: ServicePricingRow[];
   published?: boolean;
+  imageKeys?: string[];
+  images?: string[];
 };
 
 type Booking = {
@@ -86,6 +88,12 @@ type TokenMeta = {
   symbol: string;
   decimals: number;
   exists: boolean;
+};
+
+type PendingServiceImage = {
+  id: string;
+  file: File;
+  previewUrl: string;
 };
 
 const MARKETPLACE_READ_ABI = [
@@ -139,6 +147,9 @@ const SERVICE_TYPE_OPTIONS = [
   { value: 3, label: "Flights" },
   { value: 4, label: "Activities" },
 ] as const;
+const MAX_SERVICE_IMAGES = 5;
+const SERVICE_IMAGE_ACCEPT = "image/jpeg,image/png,image/webp";
+const SERVICE_IMAGE_CONTENT_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 function shortAddr(value?: string | null) {
   if (!value || !value.startsWith("0x") || value.length < 10) return value ?? "N/A";
@@ -220,6 +231,13 @@ function normalizePricingRows(rows?: ServicePricingRow[]) {
     amountPerUnit: String(row.amountPerUnit ?? "").trim().replace(/[^\d]/g, ""),
   }));
   return normalized.length > 0 ? normalized : [{ paymentToken: "", amountPerUnit: "" }];
+}
+
+function createPendingServiceImageId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
 function validateServiceMutationInput(input: ServiceDraftForm) {
@@ -316,6 +334,8 @@ export default function ClientDashboardShell({
     published: true,
     pricing: [{ paymentToken: "", amountPerUnit: "" }],
   });
+  const [pendingImages, setPendingImages] = React.useState<PendingServiceImage[]>([]);
+  const [imageError, setImageError] = React.useState<string | null>(null);
   const [submitLoading, setSubmitLoading] = React.useState(false);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = React.useState<string | null>(null);
@@ -327,6 +347,7 @@ export default function ClientDashboardShell({
   const [deleteTarget, setDeleteTarget] = React.useState<DeleteServiceTarget | null>(null);
   const [deleteServiceLoading, setDeleteServiceLoading] = React.useState(false);
   const listViewportRef = React.useRef<HTMLDivElement | null>(null);
+  const pendingImagesRef = React.useRef<PendingServiceImage[]>([]);
   const [itemsPerPage, setItemsPerPage] = React.useState(1);
   const prevItemsPerPageRef = React.useRef(1);
   const pendingSidebarLayoutRemapRef = React.useRef(false);
@@ -410,6 +431,18 @@ export default function ClientDashboardShell({
     },
     []
   );
+
+  React.useEffect(() => {
+    pendingImagesRef.current = pendingImages;
+  }, [pendingImages]);
+
+  React.useEffect(() => {
+    return () => {
+      for (const image of pendingImagesRef.current) {
+        URL.revokeObjectURL(image.previewUrl);
+      }
+    };
+  }, []);
 
   React.useEffect(() => setMounted(true), []);
   React.useLayoutEffect(() => {
@@ -903,7 +936,112 @@ export default function ClientDashboardShell({
     }
   }
 
+  function clearPendingImages() {
+    setPendingImages((prev) => {
+      for (const image of prev) {
+        URL.revokeObjectURL(image.previewUrl);
+      }
+      return [];
+    });
+  }
+
+  function removePendingImage(imageId: string) {
+    setPendingImages((prev) => {
+      const next = prev.filter((image) => image.id !== imageId);
+      if (next.length !== prev.length) {
+        const removed = prev.find((image) => image.id === imageId);
+        if (removed) URL.revokeObjectURL(removed.previewUrl);
+      }
+      return next;
+    });
+    setImageError(null);
+  }
+
+  function handleImageInputChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const selectedFiles = Array.from(event.target.files ?? []);
+    event.currentTarget.value = "";
+    if (selectedFiles.length === 0) return;
+
+    setSubmitError(null);
+    setSubmitSuccess(null);
+    setImageError(null);
+
+    const existingSignatures = new Set(
+      pendingImages.map((image) => `${image.file.name}-${image.file.size}-${image.file.lastModified}`)
+    );
+    const freeSlots = Math.max(0, MAX_SERVICE_IMAGES - pendingImages.length);
+
+    let hasUnsupportedType = false;
+    const dedupedAccepted: File[] = [];
+    const localSignatures = new Set<string>();
+    for (const file of selectedFiles) {
+      if (!SERVICE_IMAGE_CONTENT_TYPES.has(file.type)) {
+        hasUnsupportedType = true;
+        continue;
+      }
+      const signature = `${file.name}-${file.size}-${file.lastModified}`;
+      if (existingSignatures.has(signature) || localSignatures.has(signature)) {
+        continue;
+      }
+      localSignatures.add(signature);
+      dedupedAccepted.push(file);
+    }
+
+    const filesToAdd = dedupedAccepted.slice(0, freeSlots);
+    if (filesToAdd.length > 0) {
+      setPendingImages((prev) => [
+        ...prev,
+        ...filesToAdd.map((file) => ({
+          id: createPendingServiceImageId(),
+          file,
+          previewUrl: URL.createObjectURL(file),
+        })),
+      ]);
+    }
+
+    if (dedupedAccepted.length > freeSlots || freeSlots === 0) {
+      setImageError(`You can upload up to ${MAX_SERVICE_IMAGES} images per service.`);
+      return;
+    }
+    if (hasUnsupportedType) {
+      setImageError("Only JPG, PNG, and WEBP images are allowed.");
+    }
+  }
+
+  async function uploadServiceImages(imagesToUpload: PendingServiceImage[]) {
+    const keys: string[] = [];
+
+    for (const image of imagesToUpload) {
+      const formData = new FormData();
+      formData.set("file", image.file, image.file.name);
+
+      const uploadRes = await fetch("/api/services/uploads/upload", {
+        method: "POST",
+        credentials: "same-origin",
+        body: formData,
+      });
+      const uploadData = (await uploadRes.json().catch(() => ({}))) as {
+        key?: string;
+        error?: string;
+      };
+
+      if (!uploadRes.ok) {
+        throw new Error(String(uploadData.error ?? `Image upload failed for "${image.file.name}"`));
+      }
+
+      const key = String(uploadData.key ?? "").trim();
+      if (!key) {
+        throw new Error(`Upload key is missing for "${image.file.name}"`);
+      }
+      keys.push(key);
+    }
+
+    return keys;
+  }
+
   function resetAddServiceForm() {
+    clearPendingImages();
+    setImageError(null);
     setForm({
       serviceType: 0,
       title: "",
@@ -919,6 +1057,7 @@ export default function ClientDashboardShell({
     setSubmitSuccess(null);
     setServiceActionError(null);
     setServiceActionSuccess(null);
+    setImageError(null);
 
     const input: ServiceDraftForm = {
       serviceType: form.serviceType,
@@ -932,12 +1071,18 @@ export default function ClientDashboardShell({
       setSubmitError(validationError);
       return;
     }
+    if (pendingImages.length > MAX_SERVICE_IMAGES) {
+      setImageError(`You can upload up to ${MAX_SERVICE_IMAGES} images per service.`);
+      return;
+    }
 
     setSubmitLoading(true);
     try {
+      const imageKeys = pendingImages.length > 0 ? await uploadServiceImages(pendingImages) : [];
       const payload = {
         ...toServiceMutationPayload(input),
         published: form.published,
+        ...(imageKeys.length > 0 ? { imageKeys } : {}),
       };
 
       const res = await fetch("/api/services", {
@@ -1717,6 +1862,68 @@ export default function ClientDashboardShell({
                           placeholder="Minimum 10 characters"
                         />
                       </label>
+
+                      <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/35 p-4 text-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="text-sm font-semibold">Service images</div>
+                            <div className="rx-muted mt-1 text-xs">Up to {MAX_SERVICE_IMAGES} images (JPG, PNG, WEBP).</div>
+                          </div>
+                          <label className="rx-btn rx-btn-ghost cursor-pointer px-3 py-2 text-xs">
+                            <input
+                              type="file"
+                              className="sr-only"
+                              accept={SERVICE_IMAGE_ACCEPT}
+                              multiple
+                              disabled={submitLoading || pendingImages.length >= MAX_SERVICE_IMAGES}
+                              onChange={handleImageInputChange}
+                            />
+                            Add images
+                          </label>
+                        </div>
+
+                        {pendingImages.length === 0 && (
+                          <div className="rx-muted mt-3 rounded-xl border border-dashed border-[color:var(--border)] bg-[color:var(--bg)]/45 p-4 text-xs">
+                            No images selected yet.
+                          </div>
+                        )}
+
+                        {pendingImages.length > 0 && (
+                          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                            {pendingImages.map((image) => (
+                              <div
+                                key={image.id}
+                                className="overflow-hidden rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45"
+                              >
+                                <div className="aspect-[4/3] bg-[color:var(--bg)]/55">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={image.previewUrl}
+                                    alt={image.file.name}
+                                    className="h-full w-full object-cover"
+                                    loading="lazy"
+                                  />
+                                </div>
+                                <div className="p-2">
+                                  <div className="truncate text-xs" title={image.file.name}>
+                                    {image.file.name}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    className="mt-1 text-xs text-rose-500 hover:underline disabled:cursor-not-allowed disabled:opacity-70"
+                                    onClick={() => removePendingImage(image.id)}
+                                    disabled={submitLoading}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {imageError && <div className="mt-3 text-xs text-rose-500">{imageError}</div>}
+                      </div>
                     </div>
 
                     <div className="flex min-h-0 flex-col rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/35 p-4">
@@ -1817,7 +2024,15 @@ export default function ClientDashboardShell({
                         <button type="button" className="rx-btn rx-btn-primary" disabled={submitLoading} onClick={submitService}>
                           {submitLoading ? "Creating..." : "Create service"}
                         </button>
-                        <button type="button" className="rx-btn rx-btn-ghost" onClick={resetAddServiceForm}>
+                        <button
+                          type="button"
+                          className="rx-btn rx-btn-ghost"
+                          onClick={() => {
+                            setSubmitError(null);
+                            setSubmitSuccess(null);
+                            resetAddServiceForm();
+                          }}
+                        >
                           Reset
                         </button>
                       </div>
