@@ -54,6 +54,8 @@ const ERC20_META_ABI = [
   "function name() view returns (string)",
   "function decimals() view returns (uint8)",
 ] as const;
+const IMAGE_VIEW_URL_REFRESH_INTERVAL_MS = 8 * 60 * 1000;
+const IMAGE_ERROR_REFRESH_THROTTLE_MS = 30 * 1000;
 
 function tabForServiceType(serviceType?: number): TabKey | null {
   switch (serviceType) {
@@ -209,13 +211,27 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
   const [remoteItems, setRemoteItems] = React.useState<CatalogItem[]>([]);
   const [servicesLoading, setServicesLoading] = React.useState(true);
   const tokenMetaCacheRef = React.useRef<Record<string, TokenMeta>>({});
+  const mountedRef = React.useRef(true);
+  const servicesRefreshInFlightRef = React.useRef(false);
+  const lastImageErrorRefreshAtRef = React.useRef(0);
 
   React.useEffect(() => {
-    let cancelled = false;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
-    async function load() {
+  const loadServices = React.useCallback(
+    async (options?: { showLoading?: boolean; clearOnError?: boolean }) => {
+      const showLoading = Boolean(options?.showLoading);
+      const clearOnError = options?.clearOnError !== false;
+
+      if (servicesRefreshInFlightRef.current) return;
+      servicesRefreshInFlightRef.current = true;
+
       try {
-        if (!cancelled) setServicesLoading(true);
+        if (showLoading && mountedRef.current) setServicesLoading(true);
+
         const r = await fetch("/api/services", { cache: "no-store" });
         const j = await r.json().catch(() => ({}));
 
@@ -297,19 +313,58 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
           };
         });
 
-        if (!cancelled) {
+        if (mountedRef.current) {
           setRemoteItems(mapped);
         }
       } catch {
-        if (!cancelled) setRemoteItems([]);
+        if (mountedRef.current && clearOnError) {
+          setRemoteItems([]);
+        }
       } finally {
-        if (!cancelled) setServicesLoading(false);
+        if (mountedRef.current && showLoading) {
+          setServicesLoading(false);
+        }
+        servicesRefreshInFlightRef.current = false;
+      }
+    },
+    []
+  );
+
+  const refreshImageUrls = React.useCallback(() => {
+    const now = Date.now();
+    if (now - lastImageErrorRefreshAtRef.current < IMAGE_ERROR_REFRESH_THROTTLE_MS) {
+      return;
+    }
+    lastImageErrorRefreshAtRef.current = now;
+    void loadServices({ showLoading: false, clearOnError: false });
+  }, [loadServices]);
+
+  React.useEffect(() => {
+    void loadServices({ showLoading: true, clearOnError: true });
+
+    const intervalId = window.setInterval(() => {
+      void loadServices({ showLoading: false, clearOnError: false });
+    }, IMAGE_VIEW_URL_REFRESH_INTERVAL_MS);
+
+    function onVisible() {
+      if (document.visibilityState === "visible") {
+        void loadServices({ showLoading: false, clearOnError: false });
       }
     }
 
-    void load();
-    return () => { cancelled = true; };
-  }, []);
+    function onFocus() {
+      void loadServices({ showLoading: false, clearOnError: false });
+    }
+
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [loadServices]);
 
   const baseItems = React.useMemo(() => remoteItems.filter((item) => item.kind === active), [remoteItems, active]);
 
@@ -803,6 +858,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                         fill
                         sizes="(max-width: 768px) 100vw, 33vw"
                         className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                        onError={() => refreshImageUrls()}
                       />
 
                       <div
