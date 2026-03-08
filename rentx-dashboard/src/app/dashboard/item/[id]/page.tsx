@@ -1,11 +1,11 @@
 import Link from "next/link";
-import Image from "next/image";
 import { redirect } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, MapPin, Shield, Sparkles, Wallet } from "lucide-react";
 
 import { isAuthedServer } from "@/lib/auth-server";
 import { CATALOG, TabKey } from "@/lib/catalog";
 import ReserveWidget from "@/components/booking/ReserveWidget";
+import ServiceImageCarousel from "@/components/dashboard/ServiceImageCarousel";
 
 function isMongoId(id: string) {
   return /^[a-fA-F0-9]{24}$/.test(id);
@@ -51,9 +51,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const location = svc ? `Provider ${String(svc.providerAddress ?? "").slice(0, 6)}…` : demo!.location;
   const subtitle = svc ? String(svc.description ?? "").slice(0, 40) + "…" : demo!.subtitle;
 
-  const image =
-    svc?.images?.[0] ??
-    (demo ? demo.image : "/images/beograd.jpg");
+  const images = Array.isArray(svc?.images) && svc.images.length > 0
+    ? svc.images.map((value: unknown) => String(value ?? "")).filter((value) => value.trim().length > 0)
+    : [demo ? demo.image : "/images/beograd.jpg"];
 
   return (
     <div className="min-h-screen bg-[color:var(--bg)]">
@@ -94,14 +94,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         {/* Hero card */}
         <div className="rx-card mt-6 overflow-hidden">
           <div className="relative aspect-[16/8] md:aspect-[16/6] overflow-hidden">
-            <Image
-              src={image}
-              alt={title}
-              fill
-              priority
-              sizes="(max-width: 768px) 100vw, 80vw"
-              className="object-cover"
-            />
+            <ServiceImageCarousel images={images} alt={title} />
 
             <div
               className="absolute inset-0"
