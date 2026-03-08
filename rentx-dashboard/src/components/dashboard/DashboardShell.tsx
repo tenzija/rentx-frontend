@@ -216,6 +216,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
   const lastImageErrorRefreshAtRef = React.useRef(0);
 
   React.useEffect(() => {
+    mountedRef.current = true;
     return () => {
       mountedRef.current = false;
     };
