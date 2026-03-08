@@ -3,7 +3,7 @@ PLAN:
 - Napraviti draft sajt
 - Pogledati druge sajtove domace i strane
 - Analizrati prikupljene podatke
-- Poceti sa implementacijom
+- Poceti sa implementacijom 
 
 Podaci:
 - Ime (privremeno): `RentX`
