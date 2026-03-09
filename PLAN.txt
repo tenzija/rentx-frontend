@@ -8,7 +8,7 @@ PLAN:
 Podaci:
 - Ime (privremeno): `RentX`
 - Travala: Videli smo da mozemo ubaciti letove + aktivnosti + mesecni rental objekata i imamo semu za basic UI
--propy: Dobar sled animacija na landing page, `Deeds onchain` (planine eth), Welcome to the future of Closings (kako se ide prosto objasnjeno), cene ponuda napisane u dolarima i btc (mi cemo eure i btc), What our clients say (review sekcija), bridge od landing page do dashboard (izaberite rent or buy => globus)
+- Propy: Dobar sled animacija na landing page, `Deeds onchain` (planine eth), Welcome to the future of Closings (kako se ide prosto objasnjeno), cene ponuda napisane u dolarima i btc (mi cemo eure i btc), What our clients say (review sekcija), bridge od landing page do dashboard (izaberite rent or buy => globus)
 - Video pozadina za landing ili dashboard (bg, Zlatibor, ns, itd.)
 - web3auth (kripto i kartice - web3 i web2)
 - https://dyson.finance/
