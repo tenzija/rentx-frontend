@@ -1,6 +1,6 @@
 PLAN:
 
-- Napraviti draft sajt 
+- Napraviti draft sajt
 - Pogledati druge sajtove domace i strane
 - Analizrati prikupljene podatke
 - Poceti sa implementacijom 
