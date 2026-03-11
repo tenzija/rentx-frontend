@@ -38,8 +38,8 @@ export default async function ContactPage() {
     {
       icon: Users,
       title: locale === "sr" ? "Partnerstva" : "Partnerships",
-      detail: "partners@realchainx.net",
-      href: "mailto:partners@realchainx.net",
+      detail: "partnerships@realchainx.net",
+      href: "mailto:partnerships@realchainx.net",
       note:
         locale === "sr"
           ? "Uvodjenje agencija, integracije i inicijative za sirenje trzista."

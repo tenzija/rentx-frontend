@@ -28,7 +28,7 @@ export default async function TermsPage() {
       title: locale === "sr" ? "Odgovornost za transakcije" : "Transaction responsibility",
       text:
         locale === "sr"
-          ? "Korisnici ostaju odgovorni za custody wallet-a, network fee i proveru destinacionih adresa pre poravnanja."
+          ? "Korisnici ostaju odgovorni za bezbednost wallet-a, network fee i proveru odredisnih adresa pre zavrsetka transakcije."
           : "Users remain responsible for wallet custody, network fees, and validating destination addresses before settlement.",
     },
     {
