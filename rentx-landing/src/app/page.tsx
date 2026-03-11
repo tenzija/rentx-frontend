@@ -571,36 +571,56 @@ function StickyHowItWorks() {
   const locale = useLocale();
   const steps = [
     {
-      title: t(locale, "Discover and qualify", "Pronadji i kvalifikuj"),
+      title: t(locale, "Discover and qualify", "Pronadji i proceni"),
       desc: t(
         locale,
         "Browse curated listings, verify availability, and see clear payment options.",
         "Pregledaj kurirane oglase, proveri dostupnost i vidi jasne opcije placanja."
       ),
+      pills:
+        locale === "sr"
+          ? ["Kurirani oglasi", "Jasna dostupnost", "Opcije placanja"]
+          : ["Curated listings", "Clear availability", "Payment options"],
     },
     {
       title: t(locale, "Reserve with crypto", "Rezervisi kriptom"),
       desc: t(
         locale,
         "Lock in intent with a deposit flow designed for reliability and transparency.",
-        "Zakljucaj nameru kroz depozitni tok napravljen za pouzdanost i transparentnost."
+        "Potvrdi rezervaciju ili kupovinu kroz depozitni tok koji je brz, transparentan i jednostavan za pracenje."
       ),
+      pills:
+        locale === "sr"
+          ? ["Sigurna rezervacija", "Transparentan depozit", "Jasan status"]
+          : ["Secure reservation", "Transparent deposit", "Clear status"],
     },
     {
       title: t(locale, "Partner coordination", "Koordinacija partnera"),
       desc: t(
         locale,
         "Agents and owners can track progress and required docs in a clean timeline view.",
-        "Agenti i vlasnici mogu da prate napredak i potrebnu dokumentaciju kroz cistu vremensku liniju."
+        "Agenti i vlasnici prate napredak, dokumentaciju i sledece korake kroz preglednu vremensku liniju."
       ),
+      pills:
+        locale === "sr"
+          ? [
+              "Pracenje napretka",
+              "Dokumentacija na jednom mestu",
+              "Partner pregled",
+            ]
+          : ["Progress tracking", "Documentation in one place", "Partner view"],
     },
     {
-      title: t(locale, "Settle and move in", "Poravnaj i useli se"),
+      title: t(locale, "Settle and move in", "Finalizuj transakciju i useli se"),
       desc: t(
         locale,
         "Finalize the agreement with a smooth checkout and clear confirmation steps.",
-        "Zavrsi dogovor kroz gladak checkout i jasne korake potvrde."
+        "Zavrsi proces kroz jednostavan checkout i jasne korake koje vode do useljenja."
       ),
+      pills:
+        locale === "sr"
+          ? ["Jasan checkout", "Potvrda koraka", "Spremno za useljenje"]
+          : ["Clear checkout", "Step confirmation", "Ready to move in"],
     },
   ];
 
@@ -712,10 +732,7 @@ function StickyHowItWorks() {
                       <div className="text-lg font-semibold">{s.title}</div>
                       <div className="rx-muted mt-1 text-sm">{s.desc}</div>
                       <div className="mt-4 flex flex-wrap gap-2">
-                        {(locale === "sr"
-                          ? ["KYC spremno", "Pracenje statusa", "Partner UX"]
-                          : ["KYC-ready", "Status tracking", "Partner UX"]
-                        ).map((t) => (
+                        {s.pills.map((t) => (
                           <span key={`${s.title}-${t}`} className="rx-pill">
                             <Check size={16} /> {t}
                           </span>
@@ -926,16 +943,16 @@ function Security() {
       desc: t(
         locale,
         "Minimize sensitive exposure, use least-privilege integrations, keep flows auditable.",
-        "Smanjite izlozenost osetljivih podataka, koristite integracije sa najmanjim privilegijama i proverljive tokove."
+        "Smanjite izlozenost osetljivih podataka, oslonite se na integracije sa strogo kontrolisanim pristupom i proverljive tokove."
       ),
     },
     {
       icon: Check,
-      title: t(locale, "Partner controls", "Kontrole partnera"),
+      title: t(locale, "Partner controls", "Podrska za partnere"),
       desc: t(
         locale,
         "Add verified partner badges, dispute flows, and document checklists as needed.",
-        "Dodajte verifikovane bedzeve partnera, tokove sporova i checkliste dokumenata po potrebi."
+        "Omogucite verifikovane profile partnera, resavanje sporova i pregled potrebne dokumentacije."
       ),
     },
   ];
@@ -990,19 +1007,22 @@ function Testimonials() {
     locale === "sr"
       ? [
           {
-            name: "Partner za nekretnine",
+            name: "Pregledan tok za korisnike i partnere",
             role: "Agencija / Vlasnik",
-            text: "UI deluje premium i koraci su jasni - upravo ono sto nam treba za ozbiljne klijente.",
+            text: "Jasni koraci od pocetka do kraja",
+            badge: "Jasna struktura",
           },
           {
-            name: "Kripto korisnik",
+            name: "Sigurnije iskustvo za kupce i zakupce",
             role: "Zakupac / Kupac",
-            text: "Konacno tok koji izgleda moderno i ne deluje rizicno. Transparentnost je kljucna.",
+            text: "Transparentan proces bez nejasnih koraka",
+            badge: "Transparentan status",
           },
           {
-            name: "Operater",
+            name: "Statusi, dokumentacija i sledeci koraci na jednom mestu",
             role: "Back office",
-            text: "Cisto pracenje statusa ubrzava koordinaciju. Manje prepucavanja, vise realizacije.",
+            text: "Koordinacija koja drzi sve strane u toku",
+            badge: "Partner pregled",
           },
         ]
       : [
@@ -1010,42 +1030,45 @@ function Testimonials() {
             name: "Property Partner",
             role: "Agency / Owner",
             text: "The UI feels premium and the steps are clear - exactly what we need for serious clients.",
+            badge: "Clear structure",
           },
           {
             name: "Crypto User",
             role: "Tenant / Buyer",
             text: "Finally a flow that looks modern and does not feel risky. Transparency matters.",
+            badge: "Transparent status",
           },
           {
             name: "Operator",
             role: "Back office",
             text: "Clean status tracking makes coordination faster. Less back-and-forth, more execution.",
+            badge: "Partner overview",
           },
         ];
 
   return (
     <section className="rx-container py-20 sm:py-28">
       <SectionHeading
-        eyebrow={t(locale, "Social proof", "Drustveni dokaz")}
-        title={t(locale, "Make it easy to trust RealChainX", "Olaksajte poverenje u RealChainX")}
+        eyebrow={t(locale, "Social proof", "Poverenje u svakom koraku")}
+        title={t(locale, "Make it easy to trust RealChainX", "RealChainX je osmisljen da svaka faza procesa deluje jasno, sigurno i profesionalno.")}
         desc={t(
           locale,
           "Swap these placeholders for real testimonials and partner logos when you are ready.",
-          "Kada budete spremni, zamenite ove placeholder-e stvarnim utiscima i logotipima partnera."
+          "Ova sekcija istice elemente koji RealChainX cine sigurnim, preglednim i spremnim za ozbiljne transakcije."
         )}
       />
 
       <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
         {quotes.map((q, i) => (
           <FadeIn key={q.name} delay={i * 0.06} className="rx-card p-6">
-            <div className="text-sm leading-relaxed">&quot;{q.text}&quot;</div>
+            <div className="text-sm leading-relaxed">{q.text}</div>
             <div className="mt-5 flex items-center justify-between">
               <div>
                 <div className="text-sm font-semibold">{q.name}</div>
                 <div className="rx-muted text-xs">{q.role}</div>
               </div>
-              <span className="rx-pill">
-                <Sparkles size={16} /> {t(locale, "Verified", "Verifikovano")}
+              <span className="rx-pill ml-1">
+                <Sparkles size={16} /> {q.badge}
               </span>
             </div>
           </FadeIn>
@@ -1061,19 +1084,19 @@ function FAQ() {
       ? [
           {
             q: "Da li je RealChainX vec aktivan?",
-            a: "Ovaj landing je spreman za produkciju. Povezite backend, partnere i detalje uskladjenosti kada krenete.",
+            a: "RealChainX je spreman za sledeci korak, a trenutno okupljamo partnere za lansiranje.",
           },
           {
             q: "Koja kripto sredstva su podrzana?",
-            a: "Ovde navedite podrzana sredstva (na primer prvo stablecoin-e). Neka bude jednostavno i jasno.",
+            a: "Podrzana su odabrana sredstva prilagodjena jednostavnom, preglednom i pouzdanom iskustvu placanja.",
           },
           {
-            q: "Kako izgleda poravnanje?",
-            a: "Objasnite proces kroz korake: rezervacija do dokumenta do potvrde do poravnanja. Izbegnite zargon.",
+            q: "Kako izgleda proces kupovine?",
+            a: "Proces vodi korisnika od rezervacije i potvrde uslova, preko potrebne dokumentacije, do finalizacije transakcije kroz jasan i transparentan tok.",
           },
           {
-            q: "Koja trzista su prva?",
-            a: "Pocnite u Srbiji, prosirite se na Balkan, zatim na Evropu i dalje uz dosledan UX i operativni kvalitet.",
+            q: "Koja trzista su prioritet?",
+            a: "Platforma je postavljena da pocne na lokalnom trzistu, a zatim da se siri regionalno i medjunarodno bez promene kvaliteta iskustva.",
           },
         ]
       : [
@@ -1099,11 +1122,11 @@ function FAQ() {
     <section id="faq" className="rx-container py-20 sm:py-28">
       <SectionHeading
         eyebrow="FAQ"
-        title={t(locale, "Answer the questions that block trust", "Odgovorite na pitanja koja blokiraju poverenje")}
+        title={t(locale, "Answer the questions that block trust", "Otklonite nedoumice koje usporavaju odluku")}
         desc={t(
           locale,
           "Keep the tone calm, direct, and transparent. High-value products win on clarity.",
-          "Neka ton bude miran, direktan i transparentan. Proizvodi velike vrednosti pobedjuju kroz jasnocu."
+          "Neka komunikacija bude direktna, smirena i transparentna. Jasnoca gradi poverenje tamo gde je ono najvaznije."
         )}
       />
 
@@ -1210,14 +1233,14 @@ function CTA() {
               {t(
                 locale,
                 "Launch RealChainX with a premium first impression",
-                "Pokrenite RealChainX sa premium prvim utiskom"
+                "Budite medju prvima koji ce iskusiti RealChainX"
               )}
             </h3>
             <p className="rx-muted mt-3 max-w-xl text-base">
               {t(
                 locale,
                 "Add your real copy, regulatory notes, partner onboarding, and a product demo video when ready.",
-                "Dodajte stvarni copy, regulatorne napomene, onboarding partnera i produkt demo video kada budete spremni."
+                "Prijavite se da dobijete novosti o lansiranju, pristupu platformi i narednim koracima za korisnike i partnere."
               )}
             </p>
 
@@ -1233,10 +1256,10 @@ function CTA() {
                       ? "border-red-500/80"
                       : "border-[color:var(--border)]"
                   )}
-                  placeholder={t(locale, "Email for early access", "Email za rani pristup")}
+                  placeholder={t(locale, "Email for early access", "Unesite email")}
                   autoComplete="email"
                   inputMode="email"
-                  aria-label={t(locale, "Email for early access", "Email za rani pristup")}
+                  aria-label={t(locale, "Email for early access", "Unesite email")}
                   aria-invalid={Boolean(errorMessage)}
                   disabled={isSubmitting}
                 />
@@ -1262,15 +1285,15 @@ function CTA() {
           <div className="md:col-span-5">
             <div className="rx-card p-6">
               <div className="text-sm font-semibold">
-                {t(locale, "What you get", "Sta dobijate")}
+                {t(locale, "What you get", "Sta mozete da ocekujete")}
               </div>
               <div className="mt-4 space-y-3 text-sm">
                 {(locale === "sr"
                   ? [
-                      "Premium landing plus sistem tema",
-                      "Sekcije sa video pozadinom",
-                      "Skrol animacije i pripovedanje",
-                      "Jasne sekcije za podatke o proizvodu",
+                      "Rani pristup platformi i novim funkcijama",
+                      "Novosti o lansiranju i razvoju proizvoda",
+                      "Uvid u tok rezervacije, kupovine i partner koordinacije",
+                      "Informacije o podrzanim trzistima, partnerima i narednim koracima",
                     ]
                   : [
                       "Premium landing plus theme system",

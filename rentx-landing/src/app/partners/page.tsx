@@ -25,7 +25,7 @@ export default async function PartnersPage() {
     },
     {
       icon: Wallet,
-      title: locale === "sr" ? "Poravnanje uz kripto" : "Crypto-enabled settlement",
+      title: locale === "sr" ? "Finaliziranje transakcija uz kripto" : "Crypto-enabled settlement",
       text:
         locale === "sr"
           ? "Podrzite moderne preference placanja uz proces koji ostaje jasan i za mainstream zakupce i kupce."
@@ -140,7 +140,7 @@ export default async function PartnersPage() {
                 : "Share your portfolio, market focus, or integration capability. We will coordinate a scoped onboarding path with your team."}
             </p>
           </div>
-          <a className="rx-btn rx-btn-primary whitespace-nowrap" href="mailto:partners@realchainx.net">
+          <a className="rx-btn rx-btn-primary whitespace-nowrap" href="mailto:partnerships@realchainx.net">
             <Handshake size={16} /> {locale === "sr" ? "Kontaktiraj partnerski tim" : "Contact partners team"}
           </a>
         </div>
