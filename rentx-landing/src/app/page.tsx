@@ -310,7 +310,7 @@ function Hero() {
                 {t(
                   locale,
                   "Rent and buy property with crypto - built for real-world settlement",
-                  "Iznajmite i kupite nekretninu kriptom - napravljeno za stvarna poravnanja"
+                  "Iznajmite i kupite nekretninu kriptom - dizajnirano za brzinu i efikasnost"
                 )}
               </span>
             </div>
@@ -334,7 +334,7 @@ function Hero() {
               {t(
                 locale,
                 "RealChainX helps users discover listings, reserve with crypto, and settle with streamlined flows designed for modern compliance and premium UX.",
-                "RealChainX pomaze korisnicima da pronadju oglase, rezervisu kriptom i zavrse transakciju kroz pojednostavljen tok uskladjen sa modernim propisima i premium UX pristupom."
+                "RealChainX pomaze korisnicima da pronadju oglase, rezervisu nekretninu kriptom i zavrse transakciju kroz pojednostavljen proces uskladjen sa modernim propisima i premium korisnickim iskustvom."
               )}
             </p>
 
@@ -350,16 +350,16 @@ function Hero() {
             <div className="mt-10 grid w-full max-w-3xl grid-cols-1 gap-4 sm:grid-cols-3">
               {[
                 {
-                  k: t(locale, "Instant intent", "Brza namera"),
-                  v: t(locale, "Reserve in minutes", "Rezervisi za nekoliko minuta"),
+                  k: t(locale, "Instant intent", "Direktno i brzo"),
+                  v: t(locale, "Reserve in minutes", "Rezervisi ili kupi za nekoliko minuta"),
                 },
                 {
-                  k: t(locale, "Global reach", "Globalni domet"),
+                  k: t(locale, "Global reach", "Bez granica"),
                   v: t(locale, "Start local to scale", "Pocni lokalno i siri se"),
                 },
                 {
-                  k: t(locale, "Modern UX", "Moderan UX"),
-                  v: t(locale, "Mobile-first flows", "Tokovi prilagodjeni mobilnim uredjajima"),
+                  k: t(locale, "Modern UX", "Moderan i intuitivan dizajn"),
+                  v: t(locale, "Mobile-first flows", "Optimizovano za mobilnu i desktop upotrebu"),
                 },
               ].map((s) => (
                 <div key={s.k} className="rx-card p-5 backdrop-blur-xl">
@@ -430,8 +430,17 @@ function Features() {
         desc: t(
           locale,
           "Reserve, deposit, and settle with flexible flows designed for speed and clarity.",
-          "Rezervacija, depozit i poravnanje kroz fleksibilne tokove dizajnirane za brzinu i jasnocu."
+          "Fleksibilan proces dizajniran da svaku fazu ucini brzom, jasnom i jednostavnom."
         ),
+        pills:
+          locale === "sr"
+            ? [
+                "Brza rezervacija",
+                "Jasan tok",
+                "Fleksibilno placanje",
+                "Kripto-first",
+              ]
+            : ["Fast booking", "Clear flow", "Flexible payment", "Crypto-first"],
       },
       {
         icon: Lock,
@@ -441,6 +450,20 @@ function Features() {
           "Built to support escrow-like steps and transparent status tracking for both sides.",
           "Podrska za escrow korake i transparentno pracenje statusa za obe strane."
         ),
+        pills:
+          locale === "sr"
+            ? [
+                "Escrow-ready",
+                "Jasni statusi",
+                "Obe strane pokrivene",
+                "Transparentan proces",
+              ]
+            : [
+                "Escrow-ready",
+                "Clear statuses",
+                "Both sides covered",
+                "Transparent process",
+              ],
       },
       {
         icon: Shield,
@@ -448,8 +471,22 @@ function Features() {
         desc: t(
           locale,
           "Wallet-based auth patterns, least-privilege thinking, and auditable integrations.",
-          "Autentikacija preko wallet-a, najmanji nivo privilegija i proverljive integracije."
+          "Sigurna prijava, kontrolisan pristup i integracije kojima moze da se veruje."
         ),
+        pills:
+          locale === "sr"
+            ? [
+                "Sigurna prijava",
+                "Kontrolisan pristup",
+                "Pouzdane integracije",
+                "Ugradjena zastita",
+              ]
+            : [
+                "Secure sign-in",
+                "Controlled access",
+                "Trusted integrations",
+                "Built-in protection",
+              ],
       },
       {
         icon: Globe,
@@ -459,6 +496,20 @@ function Features() {
           "Launch in one region (Serbia to Balkans to EU) and expand with consistent UX.",
           "Pokreni u jednom regionu (Srbija do Balkana do EU) i siri se uz dosledan UX."
         ),
+        pills:
+          locale === "sr"
+            ? [
+                "Lokalni start",
+                "Globalno sirenje",
+                "Dosledan UX",
+                "Skalabilan model",
+              ]
+            : [
+                "Local launch",
+                "Global expansion",
+                "Consistent UX",
+                "Scalable model",
+              ],
       },
     ],
     [locale]
@@ -471,12 +522,12 @@ function Features() {
         title={t(
           locale,
           "Built to feel premium for users and property partners",
-          "Napravljen da deluje premium i za korisnike i za partnere"
+          "Premium iskustvo za korisnike i partnere"
         )}
         desc={t(
           locale,
           "A long-scroll, story-driven landing that communicates trust, clarity, and modern design.",
-          "Landing strana sa dugim skrolom i jasnom pricom koja gradi poverenje i moderni identitet."
+          "Landing strana sa modernim identitetom i jasnom naracijom kroz svaki deo stranice."
         )}
       />
 
@@ -503,10 +554,7 @@ function Features() {
               </div>
 
               <div className="mt-5 flex flex-wrap gap-2">
-                {(locale === "sr"
-                  ? ["Brzo", "Jasan UX", "Poverenje", "Mobile-first"]
-                  : ["Fast", "Clear UX", "Trust", "Mobile-first"]
-                ).map((t) => (
+                {f.pills.map((t) => (
                   <span key={t} className="rx-pill">
                     <Check size={16} /> {t}
                   </span>
@@ -574,16 +622,16 @@ function StickyHowItWorks() {
     <section id="how" ref={ref} className="relative py-20 sm:py-28">
       <div className="rx-container">
         <SectionHeading
-          eyebrow={t(locale, "How it works", "Kako radi")}
+          eyebrow={t(locale, "How it works", "Kako platforma funkcionise")}
           title={t(
             locale,
             "A modern flow that mirrors real-world settlement",
-            "Moderan tok koji prati realna poravnanja"
+            "Moderan tok za stvarne nekretninske transakcije"
           )}
           desc={t(
             locale,
             "Use this section to explain your product steps with clarity and confidence.",
-            "Koristite ovu sekciju da jasno i samouvereno objasnite korake proizvoda."
+            "Jasan pregled svakog koraka, od pronalaska oglasa do rezervacije ili kupovine, koordinacije i finalnog prenosa sredstava."
           )}
         />
 
@@ -594,10 +642,10 @@ function StickyHowItWorks() {
           >
             <div className="flex items-center justify-between">
               <div className="text-sm font-semibold">
-                {t(locale, "Experience preview", "Pregled iskustva")}
+                {t(locale, "Experience preview", "Pregled proizvoda")}
               </div>
               <span className="rx-pill">
-                <Sparkles size={16} /> {t(locale, "Scroll storytelling", "Skrol pripovedanje")}
+                <Sparkles size={16} /> {t(locale, "Scroll storytelling", "Vodjena prica kroz kljucne korake")}
               </span>
             </div>
 
@@ -616,14 +664,14 @@ function StickyHowItWorks() {
                     {t(
                       locale,
                       "A premium, calm UI built for trust",
-                      "Premium i miran UI izgradjen za poverenje"
+                      "Premium UI izgradjen za da uliva poverenje"
                     )}
                   </div>
                   <div className="mt-1 text-xs text-white/80">
                     {t(
                       locale,
                       "Replace with a product demo video later.",
-                      "Kasnije zamenite ovo stvarnim produkt demo videom."
+                      "Prikaz platforme kroz stvarni produkt demo."
                     )}
                   </div>
                 </div>
