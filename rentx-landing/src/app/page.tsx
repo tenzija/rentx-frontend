@@ -605,17 +605,11 @@ function StickyHowItWorks() {
   ];
 
   const ref = React.useRef<HTMLElement | null>(null);
-  const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "end start"],
   });
 
-  const leftY = useTransform(
-    scrollYProgress,
-    [0, 1],
-    [reduce ? 0 : 40, reduce ? 0 : -40]
-  );
   const glow = useTransform(scrollYProgress, [0, 1], [0.1, 0.25]);
 
   return (
@@ -637,7 +631,6 @@ function StickyHowItWorks() {
 
         <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-12">
           <motion.div
-            style={{ y: leftY }}
             className="rx-card md:col-span-5 p-6 md:sticky md:top-24 md:h-fit"
           >
             <div className="flex items-center justify-between">
@@ -683,18 +676,18 @@ function StickyHowItWorks() {
               style={{
                 boxShadow: "var(--shadow)",
                 background:
-                  "color-mix(in srgb, var(--surface) 70%, transparent)",
+                  "color-mix(in srgb, var(--surface))",
                 opacity: glow,
               }}
             >
               <div className="text-xs font-semibold">
-                {t(locale, "Design note", "Dizajn napomena")}
+                {t(locale, "Design note", "Kako je iskustvo oblikovano")}
               </div>
               <div className="rx-muted mt-1 text-xs">
                 {t(
                   locale,
                   "Keep animations subtle, spacing generous, and copy direct. Premium wins on clarity.",
-                  "Drzite animacije suptilnim, razmake velikodusnim, a copy direktnim. Premium pobedjuje kroz jasnocu."
+                  "Iskustvo je dizajnirano da vodi korisnika jasno kroz svaki korak procesa."
                 )}
               </div>
             </motion.div>
