@@ -340,7 +340,7 @@ function Hero() {
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <a className="rx-btn rx-btn-primary" href="#cta">
-                {t(locale, "Request access", "Zatrazi pristup")} <ArrowRight size={16} />
+                {t(locale, "Get in touch", "Kontaktiraj nas")} <ArrowRight size={16} />
               </a>
               <a className="rx-btn rx-btn-ghost" href="#features">
                 {t(locale, "Explore platform", "Istrazi platformu")} <Play size={16} />
