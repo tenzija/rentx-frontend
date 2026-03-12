@@ -115,45 +115,45 @@ function FeatureScrollTile({
   progress: MotionValue<number>;
   reduce: boolean;
 }) {
-  const col = index % 12;
-  const row = Math.floor(index / 12);
-  const phase = ((row * 7 + col * 11) % 18) / 26;
-  const mid = phase + 0.16;
-  const end = phase + 0.34;
+  const seed = ((index * 37 + 17) % 101) / 101;
+  const phase = seed * 0.72;
+  const mid = phase + 0.11;
+  const end = phase + 0.27;
 
   const opacity = useTransform(
     progress,
     [0, phase, mid, end, 1],
-    [0.05, 0.1, 0.56, 0.18, 0.07]
+    [0.04, 0.08, 0.34, 0.12, 0.05]
   );
-  const scale = useTransform(progress, [0, mid, 1], [1, reduce ? 1 : 1.06, 1]);
+  const scale = useTransform(progress, [0, mid, 1], [1, reduce ? 1 : 1.03, 1]);
   const background = useTransform(
     progress,
     [0, mid, 1],
     [
-      "color-mix(in srgb, var(--surface) 80%, transparent)",
-      "color-mix(in srgb, var(--gold) 56%, transparent)",
-      "color-mix(in srgb, var(--gold2) 38%, transparent)",
+      "color-mix(in srgb, var(--surface) 84%, transparent)",
+      "color-mix(in srgb, var(--gold) 50%, transparent)",
+      "color-mix(in srgb, var(--gold2) 34%, transparent)",
     ]
   );
   const borderTint = useTransform(
     progress,
     [0, mid, 1],
     [
-      "color-mix(in srgb, var(--border) 72%, transparent)",
-      "color-mix(in srgb, var(--gold2) 55%, transparent)",
-      "color-mix(in srgb, var(--border) 70%, transparent)",
+      "color-mix(in srgb, var(--border) 76%, transparent)",
+      "color-mix(in srgb, var(--gold2) 56%, transparent)",
+      "color-mix(in srgb, var(--border) 74%, transparent)",
     ]
   );
 
   return (
     <motion.div
-      className="h-full rounded-[0.28rem] border"
+      className="h-full rounded-[0.24rem] border"
       style={{
         opacity,
         scale,
         background,
         borderColor: borderTint,
+        borderWidth: 1,
       }}
     />
   );
@@ -489,24 +489,15 @@ function Features() {
     mass: 0.34,
   });
   const tileFieldY = useTransform(progress, [0, 1], [reduce ? 0 : 28, reduce ? 0 : -24]);
-  const tileFieldRotate = useTransform(
-    progress,
-    [0, 1],
-    [reduce ? 0 : -1.8, reduce ? 0 : 1.8]
-  );
-  const sweepX = useTransform(progress, [0, 1], [reduce ? 0 : -240, reduce ? 0 : 220]);
-  const sweepOpacity = useTransform(progress, [0, 0.5, 1], [0.12, 0.34, 0.14]);
-  const glowX = useTransform(
-    progress,
-    [0, 1],
-    [reduce ? "50%" : "14%", reduce ? "50%" : "86%"]
-  );
+  const sweepY = useTransform(progress, [0, 1], [reduce ? 0 : -120, reduce ? 0 : 220]);
+  const sweepOpacity = useTransform(progress, [0, 0.5, 1], [0.06, 0.18, 0.08]);
+  const blurVeilOpacity = useTransform(progress, [0, 0.5, 1], [0.55, 0.72, 0.58]);
   const glowY = useTransform(
     progress,
     [0, 1],
-    [reduce ? "46%" : "18%", reduce ? "46%" : "78%"]
+    [reduce ? "46%" : "16%", reduce ? "46%" : "82%"]
   );
-  const glow = useMotionTemplate`radial-gradient(880px circle at ${glowX} ${glowY}, color-mix(in srgb, var(--gold) 30%, transparent), transparent 70%)`;
+  const glow = useMotionTemplate`radial-gradient(900px circle at 50% ${glowY}, color-mix(in srgb, var(--gold) 24%, transparent), transparent 72%)`;
   const tiles = React.useMemo(() => Array.from({ length: 144 }, (_, i) => i), []);
 
   const features = React.useMemo(
@@ -618,7 +609,6 @@ function Features() {
             className="absolute inset-0 p-3 sm:p-4"
             style={{
               y: tileFieldY,
-              rotate: tileFieldRotate,
             }}
           >
             <div className="grid h-full auto-rows-fr grid-cols-8 gap-1.5 opacity-95 sm:grid-cols-10 sm:gap-2 lg:grid-cols-12">
@@ -634,12 +624,23 @@ function Features() {
           </motion.div>
 
           <motion.div
-            className="absolute inset-y-0 left-[-26%] w-[34%] blur-3xl"
+            className="absolute inset-0"
             style={{
-              x: sweepX,
+              opacity: blurVeilOpacity,
+              backdropFilter: "blur(1.8px)",
+              WebkitBackdropFilter: "blur(1.8px)",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--surface) 22%, transparent), transparent 32%, color-mix(in srgb, var(--surface) 16%, transparent))",
+            }}
+          />
+
+          <motion.div
+            className="absolute -inset-x-12 top-[-28%] h-[42%] blur-3xl"
+            style={{
+              y: sweepY,
               opacity: sweepOpacity,
               background:
-                "linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--gold) 56%, transparent) 50%, transparent 100%)",
+                "linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--gold) 42%, transparent) 52%, transparent 100%)",
             }}
           />
         </div>
