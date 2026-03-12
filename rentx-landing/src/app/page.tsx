@@ -5,6 +5,7 @@ import Image from "next/image";
 import * as React from "react";
 import {
   motion,
+  type MotionValue,
   useMotionTemplate,
   useReducedMotion,
   useScroll,
@@ -102,6 +103,59 @@ function SectionHeading({ eyebrow, title, desc }: SectionHeadingProps) {
       </h2>
       <p className="rx-muted mt-3 text-base sm:text-lg">{desc}</p>
     </div>
+  );
+}
+
+function FeatureScrollTile({
+  index,
+  progress,
+  reduce,
+}: {
+  index: number;
+  progress: MotionValue<number>;
+  reduce: boolean;
+}) {
+  const col = index % 12;
+  const row = Math.floor(index / 12);
+  const phase = ((row * 7 + col * 11) % 18) / 26;
+  const mid = phase + 0.16;
+  const end = phase + 0.34;
+
+  const opacity = useTransform(
+    progress,
+    [0, phase, mid, end, 1],
+    [0.05, 0.1, 0.56, 0.18, 0.07]
+  );
+  const scale = useTransform(progress, [0, mid, 1], [1, reduce ? 1 : 1.06, 1]);
+  const background = useTransform(
+    progress,
+    [0, mid, 1],
+    [
+      "color-mix(in srgb, var(--surface) 80%, transparent)",
+      "color-mix(in srgb, var(--gold) 56%, transparent)",
+      "color-mix(in srgb, var(--gold2) 38%, transparent)",
+    ]
+  );
+  const borderTint = useTransform(
+    progress,
+    [0, mid, 1],
+    [
+      "color-mix(in srgb, var(--border) 72%, transparent)",
+      "color-mix(in srgb, var(--gold2) 55%, transparent)",
+      "color-mix(in srgb, var(--border) 70%, transparent)",
+    ]
+  );
+
+  return (
+    <motion.div
+      className="h-full rounded-[0.28rem] border"
+      style={{
+        opacity,
+        scale,
+        background,
+        borderColor: borderTint,
+      }}
+    />
   );
 }
 
@@ -423,6 +477,38 @@ function LogoMarquee() {
 }
 function Features() {
   const locale = useLocale();
+  const ref = React.useRef<HTMLElement | null>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start 90%", "end 10%"],
+  });
+  const progress = useSpring(scrollYProgress, {
+    stiffness: 145,
+    damping: 30,
+    mass: 0.34,
+  });
+  const tileFieldY = useTransform(progress, [0, 1], [reduce ? 0 : 28, reduce ? 0 : -24]);
+  const tileFieldRotate = useTransform(
+    progress,
+    [0, 1],
+    [reduce ? 0 : -1.8, reduce ? 0 : 1.8]
+  );
+  const sweepX = useTransform(progress, [0, 1], [reduce ? 0 : -240, reduce ? 0 : 220]);
+  const sweepOpacity = useTransform(progress, [0, 0.5, 1], [0.12, 0.34, 0.14]);
+  const glowX = useTransform(
+    progress,
+    [0, 1],
+    [reduce ? "50%" : "14%", reduce ? "50%" : "86%"]
+  );
+  const glowY = useTransform(
+    progress,
+    [0, 1],
+    [reduce ? "46%" : "18%", reduce ? "46%" : "78%"]
+  );
+  const glow = useMotionTemplate`radial-gradient(880px circle at ${glowX} ${glowY}, color-mix(in srgb, var(--gold) 30%, transparent), transparent 70%)`;
+  const tiles = React.useMemo(() => Array.from({ length: 144 }, (_, i) => i), []);
+
   const features = React.useMemo(
     () => [
       {
@@ -517,53 +603,110 @@ function Features() {
   );
 
   return (
-    <section id="features" className="rx-container py-20 sm:py-28">
-      <SectionHeading
-        eyebrow={t(locale, "Platform", "Platforma")}
-        title={t(
-          locale,
-          "Built to feel premium for users and property partners",
-          "Premium iskustvo za korisnike i partnere"
-        )}
-        desc={t(
-          locale,
-          "A landing page with a modern identity and clear storytelling through each section.",
-          "Landing strana sa modernim identitetom i jasnom naracijom kroz svaki deo stranice."
-        )}
-      />
+    <section id="features" ref={ref} className="rx-container py-20 sm:py-28">
+      <div
+        className="relative overflow-hidden rounded-[2rem] border border-[color:var(--border)] px-5 py-10 sm:px-10 sm:py-14"
+        style={{
+          background:
+            "linear-gradient(160deg, color-mix(in srgb, var(--surface) 90%, transparent), color-mix(in srgb, var(--surface) 74%, transparent))",
+        }}
+      >
+        <div className="pointer-events-none absolute inset-0">
+          <motion.div className="absolute inset-0" style={{ background: glow }} />
 
-      <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
-        {features.map((f, idx) => {
-          const Icon = f.icon;
-          return (
-            <FadeIn key={f.title} delay={idx * 0.06} className="rx-card p-6">
-              <div className="flex items-start gap-4">
-                <div
-                  className="grid h-11 w-11 place-items-center rounded-2xl"
-                  style={{
-                    background:
-                      "linear-gradient(135deg, var(--gold), var(--gold2))",
-                    color: "#0A0A0B",
-                  }}
+          <motion.div
+            className="absolute inset-0 p-3 sm:p-4"
+            style={{
+              y: tileFieldY,
+              rotate: tileFieldRotate,
+            }}
+          >
+            <div className="grid h-full auto-rows-fr grid-cols-8 gap-1.5 opacity-95 sm:grid-cols-10 sm:gap-2 lg:grid-cols-12">
+              {tiles.map((index) => (
+                <FeatureScrollTile
+                  key={index}
+                  index={index}
+                  progress={progress}
+                  reduce={Boolean(reduce)}
+                />
+              ))}
+            </div>
+          </motion.div>
+
+          <motion.div
+            className="absolute inset-y-0 left-[-26%] w-[34%] blur-3xl"
+            style={{
+              x: sweepX,
+              opacity: sweepOpacity,
+              background:
+                "linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--gold) 56%, transparent) 50%, transparent 100%)",
+            }}
+          />
+        </div>
+
+        <div className="relative z-10">
+          <SectionHeading
+            eyebrow={t(locale, "Platform", "Platforma")}
+            title={t(
+              locale,
+              "Built to feel premium for users and property partners",
+              "Premium iskustvo za korisnike i partnere"
+            )}
+            desc={t(
+              locale,
+              "A landing page with a modern identity and clear storytelling through each section.",
+              "Landing strana sa modernim identitetom i jasnom naracijom kroz svaki deo stranice."
+            )}
+          />
+
+          <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
+            {features.map((f, idx) => {
+              const Icon = f.icon;
+              return (
+                <FadeIn
+                  key={f.title}
+                  delay={idx * 0.06}
+                  className="rx-card group relative overflow-hidden p-6 backdrop-blur-sm"
                 >
-                  <Icon size={20} />
-                </div>
-                <div>
-                  <div className="text-lg font-semibold">{f.title}</div>
-                  <div className="rx-muted mt-1 text-sm">{f.desc}</div>
-                </div>
-              </div>
+                  <div
+                    className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                    style={{
+                      background:
+                        "linear-gradient(130deg, color-mix(in srgb, var(--gold) 14%, transparent), transparent 60%)",
+                    }}
+                  />
 
-              <div className="mt-5 flex flex-wrap gap-2">
-                {f.pills.map((t) => (
-                  <span key={t} className="rx-pill">
-                    <Check size={16} /> {t}
-                  </span>
-                ))}
-              </div>
-            </FadeIn>
-          );
-        })}
+                  <div className="relative z-10">
+                    <div className="flex items-start gap-4">
+                      <div
+                        className="grid h-11 w-11 place-items-center rounded-2xl"
+                        style={{
+                          background:
+                            "linear-gradient(135deg, var(--gold), var(--gold2))",
+                          color: "#0A0A0B",
+                        }}
+                      >
+                        <Icon size={20} />
+                      </div>
+                      <div>
+                        <div className="text-lg font-semibold">{f.title}</div>
+                        <div className="rx-muted mt-1 text-sm">{f.desc}</div>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      {f.pills.map((t) => (
+                        <span key={t} className="rx-pill">
+                          <Check size={16} /> {t}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </FadeIn>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </section>
   );
