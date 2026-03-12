@@ -821,7 +821,14 @@ function StickyHowItWorks() {
               <div className="relative aspect-[16/10]">
                 <VideoBackdrop src="/videos/city.mp4" overlay={false} />
                 <div
-                  className="absolute inset-0"
+                  className="absolute inset-0 md:hidden"
+                  style={{
+                    background:
+                      "linear-gradient(to top, rgba(0,0,0,0.22), rgba(0,0,0,0.02))",
+                  }}
+                />
+                <div
+                  className="absolute inset-0 hidden md:block"
                   style={{
                     background:
                       "linear-gradient(to top, rgba(0,0,0,0.55), rgba(0,0,0,0.08))",
