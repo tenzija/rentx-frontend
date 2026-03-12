@@ -5,6 +5,7 @@ import Image from "next/image";
 import * as React from "react";
 import {
   motion,
+  useMotionTemplate,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -929,6 +930,73 @@ function StatsStrip() {
 }
 function Security() {
   const locale = useLocale();
+  const ref = React.useRef<HTMLElement | null>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start 95%", "end 5%"],
+  });
+  const progress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 28,
+    mass: 0.35,
+  });
+
+  const orbLeftX = useTransform(
+    progress,
+    [0, 1],
+    [reduce ? 0 : -140, reduce ? 0 : 180]
+  );
+  const orbLeftY = useTransform(
+    progress,
+    [0, 1],
+    [reduce ? 0 : -90, reduce ? 0 : 150]
+  );
+  const orbRightX = useTransform(
+    progress,
+    [0, 1],
+    [reduce ? 0 : 170, reduce ? 0 : -200]
+  );
+  const orbRightY = useTransform(
+    progress,
+    [0, 1],
+    [reduce ? 0 : 140, reduce ? 0 : -120]
+  );
+  const meshX = useTransform(
+    progress,
+    [0, 1],
+    [reduce ? 0 : -50, reduce ? 0 : 56]
+  );
+  const meshY = useTransform(
+    progress,
+    [0, 1],
+    [reduce ? 0 : -90, reduce ? 0 : 110]
+  );
+  const meshRotate = useTransform(
+    progress,
+    [0, 1],
+    [reduce ? 0 : -4, reduce ? 0 : 4]
+  );
+  const meshOpacity = useTransform(progress, [0, 0.5, 1], [0.14, 0.42, 0.18]);
+  const beamX = useTransform(progress, [0, 1], [reduce ? 0 : -140, reduce ? 0 : 84]);
+  const beamY = useTransform(progress, [0, 1], [reduce ? 0 : -110, reduce ? 0 : 120]);
+  const beamOpacity = useTransform(progress, [0, 0.5, 1], [0.08, 0.45, 0.14]);
+  const particleY = useTransform(progress, [0, 1], [reduce ? 0 : 140, reduce ? 0 : -140]);
+  const particleOpacity = useTransform(progress, [0, 0.5, 1], [0.06, 0.26, 0.08]);
+  const scanY = useTransform(progress, [0, 1], [reduce ? 0 : -140, reduce ? 0 : 460]);
+  const shellRotate = useTransform(progress, [0, 1], [reduce ? 0 : -0.7, reduce ? 0 : 0.7]);
+  const spotlightX = useTransform(
+    progress,
+    [0, 1],
+    [reduce ? "50%" : "12%", reduce ? "50%" : "86%"]
+  );
+  const spotlightY = useTransform(
+    progress,
+    [0, 1],
+    [reduce ? "48%" : "16%", reduce ? "48%" : "72%"]
+  );
+  const spotlight = useMotionTemplate`radial-gradient(820px circle at ${spotlightX} ${spotlightY}, color-mix(in srgb, var(--gold) 32%, transparent), transparent 64%)`;
+
   const items = [
     {
       icon: Shield,
@@ -960,45 +1028,171 @@ function Security() {
   ];
 
   return (
-    <section id="security" className="rx-container py-20 sm:py-28">
-      <SectionHeading
-        eyebrow={t(locale, "Security", "Bezbednost")}
-        title={t(
-          locale,
-          "Designed for trust in high-value transactions",
-          "Dizajnirano za poverenje u transakcijama visoke vrednosti"
-        )}
-        desc={t(
-          locale,
-          "Use this section to communicate safeguards, policies, and operational maturity.",
-          "Koristite ovu sekciju da prikazete zastite, politike i operativnu zrelost."
-        )}
-      />
+    <section id="security" ref={ref} className="rx-container py-20 sm:py-28">
+      <div
+        className="relative overflow-hidden rounded-[2rem] border border-[color:var(--border)] px-5 py-10 sm:px-10 sm:py-14"
+        style={{
+          background:
+            "linear-gradient(160deg, color-mix(in srgb, var(--surface) 88%, transparent), color-mix(in srgb, var(--surface) 74%, transparent))",
+        }}
+      >
+        <div className="pointer-events-none absolute inset-0">
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(1050px circle at 12% 10%, color-mix(in srgb, var(--gold) 28%, transparent), transparent 60%), radial-gradient(960px circle at 90% 18%, color-mix(in srgb, var(--gold2) 22%, transparent), transparent 62%)",
+            }}
+          />
+          <motion.div
+            className="absolute inset-0"
+            style={{ rotate: shellRotate, background: spotlight }}
+          />
 
-      <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
-        {items.map((it, i) => {
-          const Icon = it.icon;
-          return (
-            <FadeIn key={it.title} delay={i * 0.06} className="rx-card p-6">
-              <div className="flex items-start gap-4">
-                <div
-                  className="grid h-11 w-11 place-items-center rounded-2xl"
-                  style={{
-                    background:
-                      "linear-gradient(135deg, var(--gold), var(--gold2))",
-                    color: "#0A0A0B",
-                  }}
+          <motion.div
+            className="absolute -left-20 -top-16 h-52 w-52 rounded-full blur-3xl sm:h-72 sm:w-72"
+            style={{
+              x: orbLeftX,
+              y: orbLeftY,
+              background:
+                "radial-gradient(circle at 45% 45%, color-mix(in srgb, var(--gold) 52%, transparent), transparent 72%)",
+              opacity: 0.64,
+            }}
+            animate={
+              reduce ? undefined : { scale: [1, 1.08, 1], rotate: [0, 7, 0] }
+            }
+            transition={
+              reduce
+                ? undefined
+                : { duration: 10, repeat: Infinity, ease: "easeInOut" }
+            }
+          />
+
+          <motion.div
+            className="absolute -bottom-20 -right-20 h-56 w-56 rounded-full blur-3xl sm:h-80 sm:w-80"
+            style={{
+              x: orbRightX,
+              y: orbRightY,
+              background:
+                "radial-gradient(circle at 55% 40%, color-mix(in srgb, var(--gold2) 55%, transparent), transparent 72%)",
+              opacity: 0.56,
+            }}
+            animate={
+              reduce ? undefined : { scale: [1, 1.1, 1], rotate: [0, -6, 0] }
+            }
+            transition={
+              reduce
+                ? undefined
+                : { duration: 12, repeat: Infinity, ease: "easeInOut" }
+            }
+          />
+
+          <motion.div
+            className="absolute inset-0"
+            style={{
+              x: meshX,
+              y: meshY,
+              rotate: meshRotate,
+              opacity: meshOpacity,
+              backgroundImage:
+                "repeating-linear-gradient(0deg, color-mix(in srgb, var(--border) 45%, transparent) 0 1px, transparent 1px 34px), repeating-linear-gradient(90deg, color-mix(in srgb, var(--border) 35%, transparent) 0 1px, transparent 1px 34px)",
+              maskImage:
+                "linear-gradient(to bottom, transparent, black 18%, black 82%, transparent)",
+              WebkitMaskImage:
+                "linear-gradient(to bottom, transparent, black 18%, black 82%, transparent)",
+            }}
+          />
+
+          <motion.div
+            className="absolute inset-0"
+            style={{
+              y: particleY,
+              opacity: particleOpacity,
+              backgroundImage:
+                "radial-gradient(color-mix(in srgb, var(--gold) 36%, transparent) 1.4px, transparent 1.4px)",
+              backgroundSize: "28px 28px",
+              maskImage:
+                "linear-gradient(to bottom, transparent, black 12%, black 88%, transparent)",
+              WebkitMaskImage:
+                "linear-gradient(to bottom, transparent, black 12%, black 88%, transparent)",
+            }}
+          />
+
+          <motion.div
+            className="absolute -left-[24%] -top-8 h-72 w-[170%] blur-3xl sm:h-96"
+            style={{
+              x: beamX,
+              y: beamY,
+              opacity: beamOpacity,
+              background:
+                "linear-gradient(100deg, transparent 6%, color-mix(in srgb, var(--gold) 36%, transparent) 48%, transparent 88%)",
+              rotate: -10,
+            }}
+          />
+
+          <motion.div
+            className="absolute left-0 right-0 h-24"
+            style={{
+              y: scanY,
+              opacity: beamOpacity,
+              background:
+                "linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--gold2) 42%, transparent) 50%, transparent 100%)",
+            }}
+          />
+        </div>
+
+        <div className="relative z-10">
+          <SectionHeading
+            eyebrow={t(locale, "Security", "Bezbednost")}
+            title={t(
+              locale,
+              "Designed for trust in high-value transactions",
+              "Dizajnirano za poverenje u transakcijama visoke vrednosti"
+            )}
+            desc={t(
+              locale,
+              "Use this section to communicate safeguards, policies, and operational maturity.",
+              "Koristite ovu sekciju da prikazete zastite, politike i operativnu zrelost."
+            )}
+          />
+
+          <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
+            {items.map((it, i) => {
+              const Icon = it.icon;
+              return (
+                <FadeIn
+                  key={it.title}
+                  delay={i * 0.06}
+                  className="rx-card group relative overflow-hidden p-6 backdrop-blur-sm"
                 >
-                  <Icon size={20} />
-                </div>
-                <div>
-                  <div className="text-lg font-semibold">{it.title}</div>
-                  <div className="rx-muted mt-1 text-sm">{it.desc}</div>
-                </div>
-              </div>
-            </FadeIn>
-          );
-        })}
+                  <div
+                    className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                    style={{
+                      background:
+                        "linear-gradient(130deg, color-mix(in srgb, var(--gold) 14%, transparent), transparent 60%)",
+                    }}
+                  />
+                  <div className="relative z-10 flex items-start gap-4">
+                    <div
+                      className="grid h-11 w-11 place-items-center rounded-2xl"
+                      style={{
+                        background:
+                          "linear-gradient(135deg, var(--gold), var(--gold2))",
+                        color: "#0A0A0B",
+                      }}
+                    >
+                      <Icon size={20} />
+                    </div>
+                    <div>
+                      <div className="text-lg font-semibold">{it.title}</div>
+                      <div className="rx-muted mt-1 text-sm">{it.desc}</div>
+                    </div>
+                  </div>
+                </FadeIn>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -1417,9 +1611,6 @@ export default function Page(): React.ReactElement {
     </LocaleContext.Provider>
   );
 }
-
-
-
 
 
 
