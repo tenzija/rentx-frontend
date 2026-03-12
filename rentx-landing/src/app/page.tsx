@@ -193,7 +193,7 @@ type VideoBackdropProps = {
 
 function VideoBackdrop({ src, overlay = true }: VideoBackdropProps) {
   return (
-    <div className="absolute inset-0 -z-10 overflow-hidden">
+    <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
       <video
         className="h-full w-full object-cover"
         src={src}
