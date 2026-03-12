@@ -52,7 +52,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const subtitle = svc ? String(svc.description ?? "").slice(0, 40) + "…" : demo!.subtitle;
 
   const images = Array.isArray(svc?.images) && svc.images.length > 0
-    ? svc.images.map((value: unknown) => String(value ?? "")).filter((value) => value.trim().length > 0)
+    ? svc.images.map((value: unknown) => String(value ?? "")).filter((value: string) => value.trim().length > 0)
     : [demo ? demo.image : "/images/beograd.jpg"];
 
   return (
