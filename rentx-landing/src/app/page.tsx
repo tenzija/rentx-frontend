@@ -814,34 +814,30 @@ function ListingsPreview() {
     offset: ["start 90%", "end 10%"],
   });
   const progress = useSpring(scrollYProgress, {
-    stiffness: 150,
-    damping: 26,
+    stiffness: 138,
+    damping: 28,
     mass: 0.32,
   });
 
-  const ribbonOneX = useTransform(progress, [0, 1], [reduce ? 0 : -165, reduce ? 0 : 130]);
-  const ribbonOneY = useTransform(progress, [0, 1], [reduce ? 0 : 84, reduce ? 0 : -74]);
-  const ribbonOneRotate = useTransform(progress, [0, 1], [reduce ? 0 : -8, reduce ? 0 : 10]);
-  const ribbonOneScale = useTransform(progress, [0, 1], [reduce ? 1 : 0.96, reduce ? 1 : 1.08]);
-  const ribbonTwoX = useTransform(progress, [0, 1], [reduce ? 0 : 122, reduce ? 0 : -148]);
-  const ribbonTwoY = useTransform(progress, [0, 1], [reduce ? 0 : -66, reduce ? 0 : 96]);
-  const ribbonTwoRotate = useTransform(progress, [0, 1], [reduce ? 0 : 8, reduce ? 0 : -7]);
-  const ribbonTwoScale = useTransform(progress, [0, 1], [reduce ? 1 : 1.08, reduce ? 1 : 0.95]);
-  const streakY = useTransform(progress, [0, 1], [reduce ? 0 : -90, reduce ? 0 : 180]);
-  const streakOpacity = useTransform(progress, [0, 0.5, 1], [0.1, 0.3, 0.12]);
-  const flashX = useTransform(progress, [0, 1], [reduce ? 0 : -250, reduce ? 0 : 250]);
-  const flashOpacity = useTransform(progress, [0, 0.5, 1], [0.08, 0.24, 0.1]);
+  const ribbonOneX = useTransform(progress, [0, 1], [reduce ? 0 : -130, reduce ? 0 : 105]);
+  const ribbonOneY = useTransform(progress, [0, 1], [reduce ? 0 : 70, reduce ? 0 : -58]);
+  const ribbonOneRotate = useTransform(progress, [0, 1], [reduce ? 0 : -6, reduce ? 0 : 8]);
+  const ribbonTwoX = useTransform(progress, [0, 1], [reduce ? 0 : 102, reduce ? 0 : -126]);
+  const ribbonTwoY = useTransform(progress, [0, 1], [reduce ? 0 : -56, reduce ? 0 : 78]);
+  const ribbonTwoRotate = useTransform(progress, [0, 1], [reduce ? 0 : 7, reduce ? 0 : -6]);
+  const streakY = useTransform(progress, [0, 1], [reduce ? 0 : -32, reduce ? 0 : 76]);
+  const streakOpacity = useTransform(progress, [0, 0.5, 1], [0.04, 0.12, 0.05]);
   const accentX = useTransform(
     progress,
     [0, 1],
-    [reduce ? "50%" : "15%", reduce ? "50%" : "86%"]
+    [reduce ? "50%" : "22%", reduce ? "50%" : "78%"]
   );
   const accentY = useTransform(
     progress,
     [0, 1],
-    [reduce ? "44%" : "20%", reduce ? "44%" : "74%"]
+    [reduce ? "44%" : "24%", reduce ? "44%" : "68%"]
   );
-  const accent = useMotionTemplate`radial-gradient(760px circle at ${accentX} ${accentY}, color-mix(in srgb, var(--gold) 28%, transparent), transparent 66%)`;
+  const accent = useMotionTemplate`radial-gradient(760px circle at ${accentX} ${accentY}, color-mix(in srgb, var(--gold) 23%, transparent), transparent 69%)`;
 
   return (
     <section id="listings" ref={ref} className="rx-container py-20 sm:py-28">
@@ -857,7 +853,7 @@ function ListingsPreview() {
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(160deg, color-mix(in srgb, var(--surface) 94%, transparent), color-mix(in srgb, var(--surface) 70%, transparent))",
+                "linear-gradient(160deg, color-mix(in srgb, var(--surface) 94%, transparent), color-mix(in srgb, var(--surface) 74%, transparent))",
             }}
           />
 
@@ -869,10 +865,9 @@ function ListingsPreview() {
               x: ribbonOneX,
               y: ribbonOneY,
               rotate: ribbonOneRotate,
-              scale: ribbonOneScale,
-              opacity: 0.42,
+              opacity: 0.3,
               background:
-                "linear-gradient(100deg, transparent 6%, color-mix(in srgb, var(--gold) 52%, transparent) 46%, transparent 88%)",
+                "linear-gradient(100deg, transparent 8%, color-mix(in srgb, var(--gold) 42%, transparent) 46%, transparent 90%)",
             }}
           />
 
@@ -882,10 +877,9 @@ function ListingsPreview() {
               x: ribbonTwoX,
               y: ribbonTwoY,
               rotate: ribbonTwoRotate,
-              scale: ribbonTwoScale,
-              opacity: 0.36,
+              opacity: 0.25,
               background:
-                "linear-gradient(84deg, transparent 10%, color-mix(in srgb, var(--gold2) 46%, transparent) 50%, transparent 90%)",
+                "linear-gradient(84deg, transparent 12%, color-mix(in srgb, var(--gold2) 38%, transparent) 50%, transparent 92%)",
             }}
           />
 
@@ -896,16 +890,6 @@ function ListingsPreview() {
               opacity: streakOpacity,
               background:
                 "linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--border) 46%, transparent) 48%, transparent 100%)",
-            }}
-          />
-
-          <motion.div
-            className="absolute inset-y-0 left-[-22%] w-[30%] blur-2xl"
-            style={{
-              x: flashX,
-              opacity: flashOpacity,
-              background:
-                "linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--gold) 58%, transparent) 50%, transparent 100%)",
             }}
           />
         </div>
@@ -1717,4 +1701,3 @@ export default function Page(): React.ReactElement {
     </LocaleContext.Provider>
   );
 }
-
