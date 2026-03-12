@@ -189,14 +189,16 @@ function ScrollProgress() {
 type VideoBackdropProps = {
   src: string;
   overlay?: boolean;
+  zoom?: number;
 };
 
-function VideoBackdrop({ src, overlay = true }: VideoBackdropProps) {
+function VideoBackdrop({ src, overlay = true, zoom = 1 }: VideoBackdropProps) {
   return (
     <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
       <video
         className="h-full w-full object-cover"
         src={src}
+        style={{ transform: `scale(${zoom})`, transformOrigin: "center" }}
         autoPlay
         muted
         loop
@@ -838,7 +840,12 @@ function StickyHowItWorks() {
 
             <div className="mt-5 overflow-hidden rounded-2xl border border-[color:var(--border)]">
               <div className="relative aspect-[16/10]">
-                <VideoBackdrop key={previewVideoSrc} src={previewVideoSrc} overlay={false} />
+                <VideoBackdrop
+                  key={previewVideoSrc}
+                  src={previewVideoSrc}
+                  overlay={false}
+                  zoom={1.05}
+                />
                 <div
                   className="absolute inset-0 md:hidden"
                   style={{
