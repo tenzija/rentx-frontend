@@ -738,6 +738,11 @@ function Features() {
 }
 function StickyHowItWorks() {
   const locale = useLocale();
+  const { resolvedTheme } = useTheme();
+  const previewVideoSrc =
+    resolvedTheme === "dark"
+      ? "/videos/dark_demo.webm"
+      : "/videos/light_demo.webm";
   const steps = [
     {
       title: t(locale, "Discover and qualify", "Pronadji i proceni"),
@@ -833,7 +838,7 @@ function StickyHowItWorks() {
 
             <div className="mt-5 overflow-hidden rounded-2xl border border-[color:var(--border)]">
               <div className="relative aspect-[16/10]">
-                <VideoBackdrop src="/videos/city.mp4" overlay={false} />
+                <VideoBackdrop key={previewVideoSrc} src={previewVideoSrc} overlay={false} />
                 <div
                   className="absolute inset-0 md:hidden"
                   style={{
@@ -867,7 +872,7 @@ function StickyHowItWorks() {
               </div>
             </div>
 
-            <motion.div
+            {/* <motion.div
               className="mt-6 rounded-2xl border border-[color:var(--border)] p-4"
               style={{
                 boxShadow: "var(--shadow)",
@@ -886,7 +891,7 @@ function StickyHowItWorks() {
                   "Iskustvo je dizajnirano da vodi korisnika jasno kroz svaki korak procesa."
                 )}
               </div>
-            </motion.div>
+            </motion.div> */}
           </motion.div>
 
           <div className="md:col-span-7">
