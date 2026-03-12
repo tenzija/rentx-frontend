@@ -491,14 +491,14 @@ function Features() {
   const tileFieldY = useTransform(progress, [0, 1], [reduce ? 0 : 28, reduce ? 0 : -24]);
   const sweepY = useTransform(progress, [0, 1], [reduce ? 0 : -120, reduce ? 0 : 220]);
   const sweepOpacity = useTransform(progress, [0, 0.5, 1], [0.06, 0.18, 0.08]);
-  const blurVeilOpacity = useTransform(progress, [0, 0.5, 1], [0.62, 0.82, 0.66]);
+  const blurVeilOpacity = useTransform(progress, [0, 0.5, 1], [0.68, 0.88, 0.72]);
   const glowY = useTransform(
     progress,
     [0, 1],
     [reduce ? "46%" : "16%", reduce ? "46%" : "82%"]
   );
   const glow = useMotionTemplate`radial-gradient(900px circle at 50% ${glowY}, color-mix(in srgb, var(--gold) 24%, transparent), transparent 72%)`;
-  const tiles = React.useMemo(() => Array.from({ length: 144 }, (_, i) => i), []);
+  const tiles = React.useMemo(() => Array.from({ length: 96 }, (_, i) => i), []);
 
   const features = React.useMemo(
     () => [
@@ -611,7 +611,7 @@ function Features() {
               y: tileFieldY,
             }}
           >
-            <div className="grid h-full auto-rows-fr grid-cols-8 gap-1 opacity-95 sm:grid-cols-10 sm:gap-1.5 lg:grid-cols-12">
+            <div className="grid h-full auto-rows-fr grid-cols-6 gap-1.5 opacity-95 sm:grid-cols-8 sm:gap-2 lg:grid-cols-10">
               {tiles.map((index) => (
                 <FeatureScrollTile
                   key={index}
@@ -627,8 +627,8 @@ function Features() {
             className="absolute -inset-y-4 inset-x-0"
             style={{
               opacity: blurVeilOpacity,
-              backdropFilter: "blur(3.4px)",
-              WebkitBackdropFilter: "blur(3.4px)",
+              backdropFilter: "blur(4.8px)",
+              WebkitBackdropFilter: "blur(4.8px)",
               background:
                 "linear-gradient(180deg, color-mix(in srgb, var(--surface) 22%, transparent), transparent 32%, color-mix(in srgb, var(--surface) 16%, transparent))",
             }}
