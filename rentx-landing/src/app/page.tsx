@@ -491,7 +491,7 @@ function Features() {
   const tileFieldY = useTransform(progress, [0, 1], [reduce ? 0 : 28, reduce ? 0 : -24]);
   const sweepY = useTransform(progress, [0, 1], [reduce ? 0 : -120, reduce ? 0 : 220]);
   const sweepOpacity = useTransform(progress, [0, 0.5, 1], [0.06, 0.18, 0.08]);
-  const blurVeilOpacity = useTransform(progress, [0, 0.5, 1], [0.55, 0.72, 0.58]);
+  const blurVeilOpacity = useTransform(progress, [0, 0.5, 1], [0.62, 0.82, 0.66]);
   const glowY = useTransform(
     progress,
     [0, 1],
@@ -606,12 +606,12 @@ function Features() {
           <motion.div className="absolute inset-0" style={{ background: glow }} />
 
           <motion.div
-            className="absolute inset-0 p-3 sm:p-4"
+            className="absolute -inset-x-1 -top-6 -bottom-6 p-1 sm:p-1.5"
             style={{
               y: tileFieldY,
             }}
           >
-            <div className="grid h-full auto-rows-fr grid-cols-8 gap-1.5 opacity-95 sm:grid-cols-10 sm:gap-2 lg:grid-cols-12">
+            <div className="grid h-full auto-rows-fr grid-cols-8 gap-1 opacity-95 sm:grid-cols-10 sm:gap-1.5 lg:grid-cols-12">
               {tiles.map((index) => (
                 <FeatureScrollTile
                   key={index}
@@ -624,18 +624,18 @@ function Features() {
           </motion.div>
 
           <motion.div
-            className="absolute inset-0"
+            className="absolute -inset-y-4 inset-x-0"
             style={{
               opacity: blurVeilOpacity,
-              backdropFilter: "blur(1.8px)",
-              WebkitBackdropFilter: "blur(1.8px)",
+              backdropFilter: "blur(3.4px)",
+              WebkitBackdropFilter: "blur(3.4px)",
               background:
                 "linear-gradient(180deg, color-mix(in srgb, var(--surface) 22%, transparent), transparent 32%, color-mix(in srgb, var(--surface) 16%, transparent))",
             }}
           />
 
           <motion.div
-            className="absolute -inset-x-12 top-[-28%] h-[42%] blur-3xl"
+            className="absolute -inset-x-12 top-[-34%] h-[52%] blur-3xl"
             style={{
               y: sweepY,
               opacity: sweepOpacity,
