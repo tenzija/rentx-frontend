@@ -430,34 +430,31 @@ function Features() {
     offset: ["start 90%", "end 10%"],
   });
   const progress = useSpring(scrollYProgress, {
-    stiffness: 192,
-    damping: 22,
+    stiffness: 156,
+    damping: 27,
     mass: 0.34,
   });
-  const panelTopY = useTransform(progress, [0, 1], [reduce ? 0 : 158, reduce ? 0 : -186]);
-  const panelBottomY = useTransform(progress, [0, 1], [reduce ? 0 : -164, reduce ? 0 : 214]);
-  const panelTopOpacity = useTransform(progress, [0, 0.5, 1], [0.18, 0.44, 0.2]);
-  const panelBottomOpacity = useTransform(progress, [0, 0.5, 1], [0.16, 0.4, 0.18]);
-  const latticeY = useTransform(progress, [0, 1], [reduce ? 0 : 96, reduce ? 0 : -122]);
-  const latticeOpacity = useTransform(progress, [0, 0.5, 1], [0.12, 0.3, 0.14]);
-  const dustY = useTransform(progress, [0, 1], [reduce ? 0 : -62, reduce ? 0 : 122]);
-  const dustOpacity = useTransform(progress, [0, 0.5, 1], [0.08, 0.18, 0.1]);
-  const sweepY = useTransform(progress, [0, 1], [reduce ? 0 : -240, reduce ? 0 : 430]);
-  const sweepOpacity = useTransform(progress, [0, 0.5, 1], [0.1, 0.34, 0.14]);
-  const blurVeilOpacity = useTransform(progress, [0, 0.5, 1], [0.18, 0.3, 0.22]);
-  const blurOverlayOpacity = useTransform(progress, [0, 0.5, 1], [0.18, 0.32, 0.22]);
-  const glowPrimaryY = useTransform(
+  const coreX = useTransform(
     progress,
     [0, 1],
-    [reduce ? "46%" : "18%", reduce ? "46%" : "76%"]
+    [reduce ? "50%" : "20%", reduce ? "50%" : "80%"]
   );
-  const glowSecondaryY = useTransform(
+  const coreY = useTransform(
     progress,
     [0, 1],
-    [reduce ? "54%" : "84%", reduce ? "54%" : "22%"]
+    [reduce ? "48%" : "72%", reduce ? "48%" : "28%"]
   );
-  const glowPrimary = useMotionTemplate`radial-gradient(980px circle at 26% ${glowPrimaryY}, color-mix(in srgb, var(--gold) 40%, transparent), transparent 72%)`;
-  const glowSecondary = useMotionTemplate`radial-gradient(920px circle at 74% ${glowSecondaryY}, color-mix(in srgb, var(--gold2) 32%, transparent), transparent 74%)`;
+  const coreGlow = useMotionTemplate`radial-gradient(860px circle at ${coreX} ${coreY}, color-mix(in srgb, var(--gold) 44%, transparent), transparent 68%)`;
+  const coneRotate = useTransform(progress, [0, 1], [reduce ? 0 : -10, reduce ? 0 : 18]);
+  const coneOpacity = useTransform(progress, [0, 0.5, 1], [0.12, 0.34, 0.14]);
+  const laneShiftX = useTransform(progress, [0, 1], [reduce ? 0 : -54, reduce ? 0 : 62]);
+  const laneOpacity = useTransform(progress, [0, 0.5, 1], [0.14, 0.32, 0.16]);
+  const shardOneY = useTransform(progress, [0, 1], [reduce ? 0 : 140, reduce ? 0 : -180]);
+  const shardTwoY = useTransform(progress, [0, 1], [reduce ? 0 : -160, reduce ? 0 : 200]);
+  const shardOpacity = useTransform(progress, [0, 0.5, 1], [0.16, 0.46, 0.2]);
+  const sweepX = useTransform(progress, [0, 1], [reduce ? 0 : -220, reduce ? 0 : 320]);
+  const sweepOpacity = useTransform(progress, [0, 0.5, 1], [0.1, 0.36, 0.14]);
+  const blurVeilOpacity = useTransform(progress, [0, 0.5, 1], [0.2, 0.3, 0.22]);
 
   const features = React.useMemo(
     () => [
@@ -566,119 +563,94 @@ function Features() {
             className="absolute inset-0"
             style={{
               background:
-                "radial-gradient(1020px circle at 14% 16%, color-mix(in srgb, var(--gold) 32%, transparent), transparent 66%), radial-gradient(980px circle at 86% 80%, color-mix(in srgb, var(--gold2) 28%, transparent), transparent 68%)",
+                "radial-gradient(1080px circle at 14% 14%, color-mix(in srgb, var(--gold) 30%, transparent), transparent 62%), radial-gradient(1020px circle at 88% 84%, color-mix(in srgb, var(--gold2) 24%, transparent), transparent 64%)",
             }}
           />
 
-          <motion.div className="absolute inset-0" style={{ background: glowPrimary }} />
-          <motion.div className="absolute inset-0" style={{ background: glowSecondary }} />
+          <motion.div className="absolute inset-0" style={{ background: coreGlow }} />
 
           <motion.div
-            className="absolute -inset-x-16 -inset-y-6"
+            className="absolute -inset-[22%]"
             style={{
-              y: latticeY,
-              opacity: latticeOpacity,
-              backgroundImage:
-                "repeating-linear-gradient(118deg, color-mix(in srgb, var(--gold) 14%, var(--border)) 0 1px, transparent 1px 46px), repeating-linear-gradient(62deg, color-mix(in srgb, var(--gold2) 12%, var(--border)) 0 1px, transparent 1px 46px)",
+              rotate: coneRotate,
+              opacity: coneOpacity,
+              background:
+                "conic-gradient(from 175deg at 50% 50%, transparent 0deg, color-mix(in srgb, var(--gold) 34%, transparent) 52deg, transparent 112deg, color-mix(in srgb, var(--gold2) 30%, transparent) 206deg, transparent 274deg, transparent 360deg)",
               maskImage:
-                "linear-gradient(to bottom, transparent, black 14%, black 86%, transparent)",
+                "radial-gradient(circle at 50% 50%, transparent 0%, black 22%, black 76%, transparent 94%)",
               WebkitMaskImage:
-                "linear-gradient(to bottom, transparent, black 14%, black 86%, transparent)",
+                "radial-gradient(circle at 50% 50%, transparent 0%, black 22%, black 76%, transparent 94%)",
             }}
-            animate={reduce ? undefined : { x: [0, 18, 0] }}
+          />
+
+          <motion.div
+            className="absolute -inset-x-20 inset-y-0"
+            style={{
+              x: laneShiftX,
+              opacity: laneOpacity,
+              backgroundImage:
+                "repeating-linear-gradient(116deg, color-mix(in srgb, var(--gold) 18%, var(--border)) 0 1px, transparent 1px 54px)",
+              maskImage:
+                "linear-gradient(to right, transparent, black 10%, black 90%, transparent)",
+              WebkitMaskImage:
+                "linear-gradient(to right, transparent, black 10%, black 90%, transparent)",
+            }}
+          />
+
+          <motion.div
+            className="absolute -left-[26%] top-[-20%] h-[86%] w-[96%] blur-3xl sm:blur-[88px]"
+            style={{
+              y: shardOneY,
+              opacity: shardOpacity,
+              background:
+                "linear-gradient(128deg, transparent 8%, color-mix(in srgb, var(--gold) 64%, transparent) 48%, transparent 92%)",
+              rotate: -16,
+              clipPath: "polygon(0 0, 78% 0, 100% 100%, 18% 100%)",
+            }}
+            animate={reduce ? undefined : { scale: [1, 1.05, 1] }}
             transition={
               reduce
                 ? undefined
-                : { duration: 9, repeat: Infinity, ease: "easeInOut" }
+                : { duration: 11, repeat: Infinity, ease: "easeInOut" }
             }
           />
 
           <motion.div
-            className="absolute -left-[26%] top-[-34%] h-[84%] w-[160%] blur-3xl sm:blur-[96px]"
+            className="absolute -right-[28%] -bottom-[24%] h-[88%] w-[98%] blur-3xl sm:blur-[92px]"
             style={{
-              y: panelTopY,
-              opacity: panelTopOpacity,
+              y: shardTwoY,
+              opacity: shardOpacity,
               background:
-                "linear-gradient(128deg, transparent 10%, color-mix(in srgb, var(--gold) 56%, transparent) 48%, transparent 90%)",
-              rotate: -13,
-              clipPath: "polygon(0 0, 86% 0, 100% 100%, 14% 100%)",
+                "linear-gradient(52deg, transparent 10%, color-mix(in srgb, var(--gold2) 58%, transparent) 52%, transparent 92%)",
+              rotate: 14,
+              clipPath: "polygon(12% 0, 100% 0, 84% 100%, 0 100%)",
             }}
-            animate={reduce ? undefined : { scale: [1, 1.11, 1], x: [0, 22, 0] }}
+            animate={reduce ? undefined : { scale: [1, 1.07, 1] }}
             transition={
               reduce
                 ? undefined
-                : { duration: 8.5, repeat: Infinity, ease: "easeInOut" }
+                : { duration: 12.5, repeat: Infinity, ease: "easeInOut" }
             }
           />
 
           <motion.div
-            className="absolute -right-[28%] -bottom-[32%] h-[84%] w-[156%] blur-3xl sm:blur-[96px]"
+            className="absolute -inset-y-10 left-[-28%] w-[46%] blur-3xl sm:blur-[86px]"
             style={{
-              y: panelBottomY,
-              opacity: panelBottomOpacity,
+              x: sweepX,
+              opacity: sweepOpacity,
               background:
-                "linear-gradient(52deg, transparent 12%, color-mix(in srgb, var(--gold2) 52%, transparent) 52%, transparent 92%)",
-              rotate: 12,
-              clipPath: "polygon(10% 0, 100% 0, 88% 100%, 0 100%)",
+                "linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--gold) 50%, transparent) 50%, transparent 100%)",
             }}
-            animate={reduce ? undefined : { scale: [1, 1.12, 1], x: [0, -20, 0] }}
-            transition={
-              reduce
-                ? undefined
-                : { duration: 9.5, repeat: Infinity, ease: "easeInOut" }
-            }
           />
 
           <motion.div
             className="absolute inset-0"
             style={{
-              y: dustY,
-              opacity: dustOpacity,
-              backgroundImage:
-                "radial-gradient(color-mix(in srgb, var(--gold) 30%, transparent) 1.1px, transparent 1.1px)",
-              backgroundSize: "24px 24px",
-              maskImage:
-                "linear-gradient(to bottom, transparent, black 16%, black 84%, transparent)",
-              WebkitMaskImage:
-                "linear-gradient(to bottom, transparent, black 16%, black 84%, transparent)",
-            }}
-          />
-
-          <motion.div
-            className="absolute -inset-x-10 top-[-28%] h-[46%] blur-3xl"
-            style={{
-              y: sweepY,
-              opacity: sweepOpacity,
-              background:
-                "linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--gold) 46%, transparent) 52%, transparent 100%)",
-            }}
-            animate={reduce ? undefined : { scale: [1, 1.1, 1], x: [0, 30, 0] }}
-            transition={
-              reduce
-                ? undefined
-                : { duration: 7.5, repeat: Infinity, ease: "easeInOut" }
-            }
-          />
-
-          <motion.div
-            className="absolute -inset-y-8 inset-x-0"
-            style={{
               opacity: blurVeilOpacity,
-              backdropFilter: "blur(1.2px)",
-              WebkitBackdropFilter: "blur(1.2px)",
+              backdropFilter: "blur(1.8px)",
+              WebkitBackdropFilter: "blur(1.8px)",
               background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--surface) 20%, transparent), transparent 34%, color-mix(in srgb, var(--surface) 14%, transparent))",
-            }}
-          />
-
-          <motion.div
-            className="absolute -inset-x-8 -inset-y-12"
-            style={{
-              opacity: blurOverlayOpacity,
-              backdropFilter: "blur(3.8px)",
-              WebkitBackdropFilter: "blur(3.8px)",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--surface) 18%, transparent), transparent 36%, color-mix(in srgb, var(--surface) 14%, transparent))",
+                "linear-gradient(180deg, color-mix(in srgb, var(--surface) 18%, transparent), transparent 38%, color-mix(in srgb, var(--surface) 14%, transparent))",
             }}
           />
         </div>
@@ -1618,31 +1590,34 @@ function CTA() {
     offset: ["start 92%", "end 8%"],
   });
   const progress = useSpring(scrollYProgress, {
-    stiffness: 156,
-    damping: 27,
+    stiffness: 192,
+    damping: 22,
     mass: 0.34,
   });
-  const coreX = useTransform(
+  const panelTopY = useTransform(progress, [0, 1], [reduce ? 0 : 158, reduce ? 0 : -186]);
+  const panelBottomY = useTransform(progress, [0, 1], [reduce ? 0 : -164, reduce ? 0 : 214]);
+  const panelTopOpacity = useTransform(progress, [0, 0.5, 1], [0.18, 0.44, 0.2]);
+  const panelBottomOpacity = useTransform(progress, [0, 0.5, 1], [0.16, 0.4, 0.18]);
+  const latticeY = useTransform(progress, [0, 1], [reduce ? 0 : 96, reduce ? 0 : -122]);
+  const latticeOpacity = useTransform(progress, [0, 0.5, 1], [0.12, 0.3, 0.14]);
+  const dustY = useTransform(progress, [0, 1], [reduce ? 0 : -62, reduce ? 0 : 122]);
+  const dustOpacity = useTransform(progress, [0, 0.5, 1], [0.08, 0.18, 0.1]);
+  const sweepY = useTransform(progress, [0, 1], [reduce ? 0 : -240, reduce ? 0 : 430]);
+  const sweepOpacity = useTransform(progress, [0, 0.5, 1], [0.1, 0.34, 0.14]);
+  const blurVeilOpacity = useTransform(progress, [0, 0.5, 1], [0.18, 0.3, 0.22]);
+  const blurOverlayOpacity = useTransform(progress, [0, 0.5, 1], [0.18, 0.32, 0.22]);
+  const glowPrimaryY = useTransform(
     progress,
     [0, 1],
-    [reduce ? "50%" : "20%", reduce ? "50%" : "80%"]
+    [reduce ? "46%" : "18%", reduce ? "46%" : "76%"]
   );
-  const coreY = useTransform(
+  const glowSecondaryY = useTransform(
     progress,
     [0, 1],
-    [reduce ? "48%" : "72%", reduce ? "48%" : "28%"]
+    [reduce ? "54%" : "84%", reduce ? "54%" : "22%"]
   );
-  const coreGlow = useMotionTemplate`radial-gradient(860px circle at ${coreX} ${coreY}, color-mix(in srgb, var(--gold) 44%, transparent), transparent 68%)`;
-  const coneRotate = useTransform(progress, [0, 1], [reduce ? 0 : -10, reduce ? 0 : 18]);
-  const coneOpacity = useTransform(progress, [0, 0.5, 1], [0.12, 0.34, 0.14]);
-  const laneShiftX = useTransform(progress, [0, 1], [reduce ? 0 : -54, reduce ? 0 : 62]);
-  const laneOpacity = useTransform(progress, [0, 0.5, 1], [0.14, 0.32, 0.16]);
-  const shardOneY = useTransform(progress, [0, 1], [reduce ? 0 : 140, reduce ? 0 : -180]);
-  const shardTwoY = useTransform(progress, [0, 1], [reduce ? 0 : -160, reduce ? 0 : 200]);
-  const shardOpacity = useTransform(progress, [0, 0.5, 1], [0.16, 0.46, 0.2]);
-  const sweepX = useTransform(progress, [0, 1], [reduce ? 0 : -220, reduce ? 0 : 320]);
-  const sweepOpacity = useTransform(progress, [0, 0.5, 1], [0.1, 0.36, 0.14]);
-  const blurVeilOpacity = useTransform(progress, [0, 0.5, 1], [0.2, 0.3, 0.22]);
+  const glowPrimary = useMotionTemplate`radial-gradient(980px circle at 26% ${glowPrimaryY}, color-mix(in srgb, var(--gold) 40%, transparent), transparent 72%)`;
+  const glowSecondary = useMotionTemplate`radial-gradient(920px circle at 74% ${glowSecondaryY}, color-mix(in srgb, var(--gold2) 32%, transparent), transparent 74%)`;
 
   const [email, setEmail] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -1729,94 +1704,119 @@ function CTA() {
             className="absolute inset-0"
             style={{
               background:
-                "radial-gradient(1080px circle at 14% 14%, color-mix(in srgb, var(--gold) 30%, transparent), transparent 62%), radial-gradient(1020px circle at 88% 84%, color-mix(in srgb, var(--gold2) 24%, transparent), transparent 64%)",
+                "radial-gradient(1020px circle at 14% 16%, color-mix(in srgb, var(--gold) 32%, transparent), transparent 66%), radial-gradient(980px circle at 86% 80%, color-mix(in srgb, var(--gold2) 28%, transparent), transparent 68%)",
             }}
           />
 
-          <motion.div className="absolute inset-0" style={{ background: coreGlow }} />
+          <motion.div className="absolute inset-0" style={{ background: glowPrimary }} />
+          <motion.div className="absolute inset-0" style={{ background: glowSecondary }} />
 
           <motion.div
-            className="absolute -inset-[22%]"
+            className="absolute -inset-x-16 -inset-y-6"
             style={{
-              rotate: coneRotate,
-              opacity: coneOpacity,
-              background:
-                "conic-gradient(from 175deg at 50% 50%, transparent 0deg, color-mix(in srgb, var(--gold) 34%, transparent) 52deg, transparent 112deg, color-mix(in srgb, var(--gold2) 30%, transparent) 206deg, transparent 274deg, transparent 360deg)",
-              maskImage:
-                "radial-gradient(circle at 50% 50%, transparent 0%, black 22%, black 76%, transparent 94%)",
-              WebkitMaskImage:
-                "radial-gradient(circle at 50% 50%, transparent 0%, black 22%, black 76%, transparent 94%)",
-            }}
-          />
-
-          <motion.div
-            className="absolute -inset-x-20 inset-y-0"
-            style={{
-              x: laneShiftX,
-              opacity: laneOpacity,
+              y: latticeY,
+              opacity: latticeOpacity,
               backgroundImage:
-                "repeating-linear-gradient(116deg, color-mix(in srgb, var(--gold) 18%, var(--border)) 0 1px, transparent 1px 54px)",
+                "repeating-linear-gradient(118deg, color-mix(in srgb, var(--gold) 14%, var(--border)) 0 1px, transparent 1px 46px), repeating-linear-gradient(62deg, color-mix(in srgb, var(--gold2) 12%, var(--border)) 0 1px, transparent 1px 46px)",
               maskImage:
-                "linear-gradient(to right, transparent, black 10%, black 90%, transparent)",
+                "linear-gradient(to bottom, transparent, black 14%, black 86%, transparent)",
               WebkitMaskImage:
-                "linear-gradient(to right, transparent, black 10%, black 90%, transparent)",
+                "linear-gradient(to bottom, transparent, black 14%, black 86%, transparent)",
             }}
-          />
-
-          <motion.div
-            className="absolute -left-[26%] top-[-20%] h-[86%] w-[96%] blur-3xl sm:blur-[88px]"
-            style={{
-              y: shardOneY,
-              opacity: shardOpacity,
-              background:
-                "linear-gradient(128deg, transparent 8%, color-mix(in srgb, var(--gold) 64%, transparent) 48%, transparent 92%)",
-              rotate: -16,
-              clipPath: "polygon(0 0, 78% 0, 100% 100%, 18% 100%)",
-            }}
-            animate={reduce ? undefined : { scale: [1, 1.05, 1] }}
+            animate={reduce ? undefined : { x: [0, 18, 0] }}
             transition={
               reduce
                 ? undefined
-                : { duration: 11, repeat: Infinity, ease: "easeInOut" }
+                : { duration: 9, repeat: Infinity, ease: "easeInOut" }
             }
           />
 
           <motion.div
-            className="absolute -right-[28%] -bottom-[24%] h-[88%] w-[98%] blur-3xl sm:blur-[92px]"
+            className="absolute -left-[26%] top-[-34%] h-[84%] w-[160%] blur-3xl sm:blur-[96px]"
             style={{
-              y: shardTwoY,
-              opacity: shardOpacity,
+              y: panelTopY,
+              opacity: panelTopOpacity,
               background:
-                "linear-gradient(52deg, transparent 10%, color-mix(in srgb, var(--gold2) 58%, transparent) 52%, transparent 92%)",
-              rotate: 14,
-              clipPath: "polygon(12% 0, 100% 0, 84% 100%, 0 100%)",
+                "linear-gradient(128deg, transparent 10%, color-mix(in srgb, var(--gold) 56%, transparent) 48%, transparent 90%)",
+              rotate: -13,
+              clipPath: "polygon(0 0, 86% 0, 100% 100%, 14% 100%)",
             }}
-            animate={reduce ? undefined : { scale: [1, 1.07, 1] }}
+            animate={reduce ? undefined : { scale: [1, 1.11, 1], x: [0, 22, 0] }}
             transition={
               reduce
                 ? undefined
-                : { duration: 12.5, repeat: Infinity, ease: "easeInOut" }
+                : { duration: 8.5, repeat: Infinity, ease: "easeInOut" }
             }
           />
 
           <motion.div
-            className="absolute -inset-y-10 left-[-28%] w-[46%] blur-3xl sm:blur-[86px]"
+            className="absolute -right-[28%] -bottom-[32%] h-[84%] w-[156%] blur-3xl sm:blur-[96px]"
             style={{
-              x: sweepX,
-              opacity: sweepOpacity,
+              y: panelBottomY,
+              opacity: panelBottomOpacity,
               background:
-                "linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--gold) 50%, transparent) 50%, transparent 100%)",
+                "linear-gradient(52deg, transparent 12%, color-mix(in srgb, var(--gold2) 52%, transparent) 52%, transparent 92%)",
+              rotate: 12,
+              clipPath: "polygon(10% 0, 100% 0, 88% 100%, 0 100%)",
             }}
+            animate={reduce ? undefined : { scale: [1, 1.12, 1], x: [0, -20, 0] }}
+            transition={
+              reduce
+                ? undefined
+                : { duration: 9.5, repeat: Infinity, ease: "easeInOut" }
+            }
           />
 
           <motion.div
             className="absolute inset-0"
             style={{
-              opacity: blurVeilOpacity,
-              backdropFilter: "blur(1.8px)",
-              WebkitBackdropFilter: "blur(1.8px)",
+              y: dustY,
+              opacity: dustOpacity,
+              backgroundImage:
+                "radial-gradient(color-mix(in srgb, var(--gold) 30%, transparent) 1.1px, transparent 1.1px)",
+              backgroundSize: "24px 24px",
+              maskImage:
+                "linear-gradient(to bottom, transparent, black 16%, black 84%, transparent)",
+              WebkitMaskImage:
+                "linear-gradient(to bottom, transparent, black 16%, black 84%, transparent)",
+            }}
+          />
+
+          <motion.div
+            className="absolute -inset-x-10 top-[-28%] h-[46%] blur-3xl"
+            style={{
+              y: sweepY,
+              opacity: sweepOpacity,
               background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--surface) 18%, transparent), transparent 38%, color-mix(in srgb, var(--surface) 14%, transparent))",
+                "linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--gold) 46%, transparent) 52%, transparent 100%)",
+            }}
+            animate={reduce ? undefined : { scale: [1, 1.1, 1], x: [0, 30, 0] }}
+            transition={
+              reduce
+                ? undefined
+                : { duration: 7.5, repeat: Infinity, ease: "easeInOut" }
+            }
+          />
+
+          <motion.div
+            className="absolute -inset-y-8 inset-x-0"
+            style={{
+              opacity: blurVeilOpacity,
+              backdropFilter: "blur(1.2px)",
+              WebkitBackdropFilter: "blur(1.2px)",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--surface) 20%, transparent), transparent 34%, color-mix(in srgb, var(--surface) 14%, transparent))",
+            }}
+          />
+
+          <motion.div
+            className="absolute -inset-x-8 -inset-y-12"
+            style={{
+              opacity: blurOverlayOpacity,
+              backdropFilter: "blur(3.8px)",
+              WebkitBackdropFilter: "blur(3.8px)",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--surface) 18%, transparent), transparent 36%, color-mix(in srgb, var(--surface) 14%, transparent))",
             }}
           />
         </div>
