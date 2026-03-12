@@ -852,7 +852,9 @@ function ListingsPreview() {
               </div>
 
               <div className="absolute bottom-4 left-4 right-4">
-                <div className="text-lg font-semibold">{l.city}</div>
+                <div className="text-lg font-semibold text-[color:var(--text)] hover:text-white dark:text-[color:var(--text)]">
+                  {l.city}
+                </div>
 
                 <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                   <span className="rx-muted">{l.type}</span>
