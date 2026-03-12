@@ -1573,6 +1573,35 @@ function FAQ() {
 }
 function CTA() {
   const locale = useLocale();
+  const ref = React.useRef<HTMLElement | null>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start 92%", "end 8%"],
+  });
+  const progress = useSpring(scrollYProgress, {
+    stiffness: 140,
+    damping: 30,
+    mass: 0.34,
+  });
+  const glowX = useTransform(
+    progress,
+    [0, 1],
+    [reduce ? "50%" : "18%", reduce ? "50%" : "82%"]
+  );
+  const glowY = useTransform(
+    progress,
+    [0, 1],
+    [reduce ? "44%" : "20%", reduce ? "44%" : "76%"]
+  );
+  const glow = useMotionTemplate`radial-gradient(900px circle at ${glowX} ${glowY}, color-mix(in srgb, var(--gold) 30%, transparent), transparent 66%)`;
+  const meshY = useTransform(progress, [0, 1], [reduce ? 0 : 20, reduce ? 0 : -26]);
+  const meshOpacity = useTransform(progress, [0, 0.5, 1], [0.08, 0.22, 0.1]);
+  const topSweepY = useTransform(progress, [0, 1], [reduce ? 0 : -90, reduce ? 0 : 180]);
+  const bottomSweepY = useTransform(progress, [0, 1], [reduce ? 0 : 80, reduce ? 0 : -140]);
+  const sweepOpacity = useTransform(progress, [0, 0.5, 1], [0.08, 0.24, 0.1]);
+  const blurVeilOpacity = useTransform(progress, [0, 0.5, 1], [0.52, 0.72, 0.56]);
+
   const [email, setEmail] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
@@ -1645,112 +1674,171 @@ function CTA() {
   }
 
   return (
-    <section id="cta" className="rx-container py-20 sm:py-28">
+    <section id="cta" ref={ref} className="rx-container py-20 sm:py-28">
       <div
         className="rx-card relative overflow-hidden p-8 sm:p-12"
         style={{
           background:
-            "radial-gradient(900px circle at 20% 20%, rgba(242,201,76,0.18), transparent 55%), radial-gradient(900px circle at 80% 30%, rgba(200,155,44,0.14), transparent 60%), color-mix(in srgb, var(--surface) 75%, transparent)",
+            "linear-gradient(160deg, color-mix(in srgb, var(--surface) 88%, transparent), color-mix(in srgb, var(--surface) 72%, transparent))",
         }}
       >
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
-          <div className="md:col-span-7">
-            <div className="rx-pill w-fit">
-              <Sparkles size={16} />
-              <span>{t(locale, "Early access", "Rani pristup")}</span>
+        <div className="pointer-events-none absolute inset-0">
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(920px circle at 16% 18%, color-mix(in srgb, var(--gold) 24%, transparent), transparent 62%), radial-gradient(980px circle at 88% 26%, color-mix(in srgb, var(--gold2) 20%, transparent), transparent 64%)",
+            }}
+          />
+
+          <motion.div className="absolute inset-0" style={{ background: glow }} />
+
+          <motion.div
+            className="absolute inset-0"
+            style={{
+              y: meshY,
+              opacity: meshOpacity,
+              backgroundImage:
+                "repeating-linear-gradient(0deg, color-mix(in srgb, var(--border) 42%, transparent) 0 1px, transparent 1px 34px), repeating-linear-gradient(90deg, color-mix(in srgb, var(--border) 34%, transparent) 0 1px, transparent 1px 34px)",
+              maskImage:
+                "linear-gradient(to bottom, transparent, black 16%, black 84%, transparent)",
+              WebkitMaskImage:
+                "linear-gradient(to bottom, transparent, black 16%, black 84%, transparent)",
+            }}
+          />
+
+          <motion.div
+            className="absolute -inset-x-10 top-[-32%] h-[52%] blur-3xl"
+            style={{
+              y: topSweepY,
+              opacity: sweepOpacity,
+              background:
+                "linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--gold) 42%, transparent) 52%, transparent 100%)",
+            }}
+          />
+
+          <motion.div
+            className="absolute -inset-x-10 bottom-[-36%] h-[52%] blur-3xl"
+            style={{
+              y: bottomSweepY,
+              opacity: sweepOpacity,
+              background:
+                "linear-gradient(0deg, transparent 0%, color-mix(in srgb, var(--gold2) 36%, transparent) 52%, transparent 100%)",
+            }}
+          />
+
+          <motion.div
+            className="absolute inset-0"
+            style={{
+              opacity: blurVeilOpacity,
+              backdropFilter: "blur(2.6px)",
+              WebkitBackdropFilter: "blur(2.6px)",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--surface) 20%, transparent), transparent 38%, color-mix(in srgb, var(--surface) 16%, transparent))",
+            }}
+          />
+        </div>
+
+        <div className="relative z-10">
+          <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
+            <div className="md:col-span-7">
+              <div className="rx-pill w-fit">
+                <Sparkles size={16} />
+                <span>{t(locale, "Early access", "Rani pristup")}</span>
+              </div>
+              <h3 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl font-display">
+                {t(
+                  locale,
+                  "Be among the first to experience RealChainX",
+                  "Budite medju prvima koji ce iskusiti RealChainX"
+                )}
+              </h3>
+              <p className="rx-muted mt-3 max-w-xl text-base">
+                {t(
+                  locale,
+                  "Sign up to receive launch updates, platform access information, and next steps for users and partners.",
+                  "Prijavite se da dobijete novosti o lansiranju, pristupu platformi i narednim koracima za korisnike i partnere."
+                )}
+              </p>
+
+              <form className="mt-6" onSubmit={onJoinWaitlist} noValidate>
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className={cx(
+                      "w-full rounded-full border bg-[color:var(--bg)]/60 px-5 py-3 text-sm outline-none focus:shadow-[var(--ring)]",
+                      errorMessage
+                        ? "border-red-500/80"
+                        : "border-[color:var(--border)]"
+                    )}
+                    placeholder={t(locale, "Email for early access", "Unesite email")}
+                    autoComplete="email"
+                    inputMode="email"
+                    aria-label={t(locale, "Email for early access", "Unesite email")}
+                    aria-invalid={Boolean(errorMessage)}
+                    disabled={isSubmitting}
+                  />
+                  <button
+                    className="rx-btn rx-btn-primary whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-70"
+                    type="submit"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting
+                      ? t(locale, "Joining...", "Prijavljivanje...")
+                      : t(locale, "Join waitlist", "Pridruzi se listi cekanja")} <ArrowRight size={16} />
+                  </button>
+                </div>
+                {errorMessage ? (
+                  <p className="mt-3 text-xs text-red-500">{errorMessage}</p>
+                ) : null}
+                {successMessage ? (
+                  <p className="mt-3 text-xs text-[color:var(--gold)]">{successMessage}</p>
+                ) : null}
+              </form>
             </div>
-            <h3 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl font-display">
-              {t(
-                locale,
-                "Be among the first to experience RealChainX",
-                "Budite medju prvima koji ce iskusiti RealChainX"
-              )}
-            </h3>
-            <p className="rx-muted mt-3 max-w-xl text-base">
-              {t(
-                locale,
-                "Sign up to receive launch updates, platform access information, and next steps for users and partners.",
-                "Prijavite se da dobijete novosti o lansiranju, pristupu platformi i narednim koracima za korisnike i partnere."
-              )}
-            </p>
 
-            <form className="mt-6" onSubmit={onJoinWaitlist} noValidate>
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className={cx(
-                    "w-full rounded-full border bg-[color:var(--bg)]/60 px-5 py-3 text-sm outline-none focus:shadow-[var(--ring)]",
-                    errorMessage
-                      ? "border-red-500/80"
-                      : "border-[color:var(--border)]"
-                  )}
-                  placeholder={t(locale, "Email for early access", "Unesite email")}
-                  autoComplete="email"
-                  inputMode="email"
-                  aria-label={t(locale, "Email for early access", "Unesite email")}
-                  aria-invalid={Boolean(errorMessage)}
-                  disabled={isSubmitting}
-                />
-                <button
-                  className="rx-btn rx-btn-primary whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-70"
-                  type="submit"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting
-                    ? t(locale, "Joining...", "Prijavljivanje...")
-                    : t(locale, "Join waitlist", "Pridruzi se listi cekanja")} <ArrowRight size={16} />
-                </button>
-              </div>
-              {errorMessage ? (
-                <p className="mt-3 text-xs text-red-500">{errorMessage}</p>
-              ) : null}
-              {successMessage ? (
-                <p className="mt-3 text-xs text-[color:var(--gold)]">{successMessage}</p>
-              ) : null}
-            </form>
-          </div>
-
-          <div className="md:col-span-5">
-            <div className="rx-card p-6">
-              <div className="text-sm font-semibold">
-                {t(locale, "What you get", "Sta mozete da ocekujete")}
-              </div>
-              <div className="mt-4 space-y-3 text-sm">
-                {(locale === "sr"
-                  ? [
-                      "Rani pristup platformi i novim funkcijama",
-                      "Novosti o lansiranju i razvoju proizvoda",
-                      "Uvid u tok rezervacije, kupovine i partner koordinacije",
-                      "Informacije o podrzanim trzistima, partnerima i narednim koracima",
-                    ]
-                  : [
-                      "Early access to the platform and new features",
-                      "Launch and product development updates",
-                      "Insight into reservation, purchase, and partner coordination flows",
-                      "Information on supported markets, partners, and next steps",
-                    ]
-                ).map((t) => (
-                  <div key={t} className="flex items-center gap-2">
-                    <div
-                      className="grid h-6 w-6 place-items-center rounded-full"
-                      style={{
-                        background:
-                          "linear-gradient(135deg, var(--gold), var(--gold2))",
-                        color: "#0A0A0B",
-                      }}
-                    >
-                      <Check size={16} />
+            <div className="md:col-span-5">
+              <div className="rx-card p-6">
+                <div className="text-sm font-semibold">
+                  {t(locale, "What you get", "Sta mozete da ocekujete")}
+                </div>
+                <div className="mt-4 space-y-3 text-sm">
+                  {(locale === "sr"
+                    ? [
+                        "Rani pristup platformi i novim funkcijama",
+                        "Novosti o lansiranju i razvoju proizvoda",
+                        "Uvid u tok rezervacije, kupovine i partner koordinacije",
+                        "Informacije o podrzanim trzistima, partnerima i narednim koracima",
+                      ]
+                    : [
+                        "Early access to the platform and new features",
+                        "Launch and product development updates",
+                        "Insight into reservation, purchase, and partner coordination flows",
+                        "Information on supported markets, partners, and next steps",
+                      ]
+                  ).map((t) => (
+                    <div key={t} className="flex items-center gap-2">
+                      <div
+                        className="grid h-6 w-6 place-items-center rounded-full"
+                        style={{
+                          background:
+                            "linear-gradient(135deg, var(--gold), var(--gold2))",
+                          color: "#0A0A0B",
+                        }}
+                      >
+                        <Check size={16} />
+                      </div>
+                      <span>{t}</span>
                     </div>
-                    <span>{t}</span>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
 
-              <a className="rx-btn rx-btn-ghost mt-6 w-full" href="#top">
-                {t(locale, "Back to top", "Nazad na vrh")} <ArrowRight size={16} />
-              </a>
+                <a className="rx-btn rx-btn-ghost mt-6 w-full" href="#top">
+                  {t(locale, "Back to top", "Nazad na vrh")} <ArrowRight size={16} />
+                </a>
+              </div>
             </div>
           </div>
         </div>
