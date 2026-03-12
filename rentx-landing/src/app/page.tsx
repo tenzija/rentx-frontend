@@ -434,32 +434,30 @@ function Features() {
     damping: 24,
     mass: 0.34,
   });
-  const waveTopY = useTransform(progress, [0, 1], [reduce ? 0 : 82, reduce ? 0 : -78]);
-  const waveBottomY = useTransform(progress, [0, 1], [reduce ? 0 : -74, reduce ? 0 : 92]);
-  const waveTopOpacity = useTransform(progress, [0, 0.5, 1], [0.24, 0.58, 0.28]);
-  const waveBottomOpacity = useTransform(progress, [0, 0.5, 1], [0.22, 0.54, 0.24]);
-  const arcY = useTransform(progress, [0, 1], [reduce ? 0 : 44, reduce ? 0 : -52]);
-  const arcScale = useTransform(progress, [0, 1], [reduce ? 1 : 0.84, reduce ? 1 : 1.18]);
-  const arcRotate = useTransform(progress, [0, 1], [reduce ? 0 : -4.6, reduce ? 0 : 4.6]);
-  const arcOpacity = useTransform(progress, [0, 0.5, 1], [0.2, 0.48, 0.24]);
-  const textureY = useTransform(progress, [0, 1], [reduce ? 0 : 0, reduce ? 0 : 56]);
-  const textureOpacity = useTransform(progress, [0, 0.5, 1], [0.14, 0.32, 0.16]);
-  const scanY = useTransform(progress, [0, 1], [reduce ? 0 : -160, reduce ? 0 : 300]);
-  const scanOpacity = useTransform(progress, [0, 0.5, 1], [0.16, 0.46, 0.2]);
-  const blurVeilOpacity = useTransform(progress, [0, 0.5, 1], [0.16, 0.26, 0.18]);
-  const blurOverlayOpacity = useTransform(progress, [0, 0.5, 1], [0.2, 0.34, 0.24]);
+  const panelTopY = useTransform(progress, [0, 1], [reduce ? 0 : 126, reduce ? 0 : -146]);
+  const panelBottomY = useTransform(progress, [0, 1], [reduce ? 0 : -132, reduce ? 0 : 168]);
+  const panelTopOpacity = useTransform(progress, [0, 0.5, 1], [0.18, 0.48, 0.2]);
+  const panelBottomOpacity = useTransform(progress, [0, 0.5, 1], [0.16, 0.44, 0.18]);
+  const latticeY = useTransform(progress, [0, 1], [reduce ? 0 : 74, reduce ? 0 : -92]);
+  const latticeOpacity = useTransform(progress, [0, 0.5, 1], [0.14, 0.34, 0.16]);
+  const dustY = useTransform(progress, [0, 1], [reduce ? 0 : -28, reduce ? 0 : 64]);
+  const dustOpacity = useTransform(progress, [0, 0.5, 1], [0.08, 0.2, 0.1]);
+  const sweepY = useTransform(progress, [0, 1], [reduce ? 0 : -180, reduce ? 0 : 340]);
+  const sweepOpacity = useTransform(progress, [0, 0.5, 1], [0.12, 0.38, 0.16]);
+  const blurVeilOpacity = useTransform(progress, [0, 0.5, 1], [0.2, 0.32, 0.24]);
+  const blurOverlayOpacity = useTransform(progress, [0, 0.5, 1], [0.22, 0.36, 0.26]);
   const glowPrimaryY = useTransform(
     progress,
     [0, 1],
-    [reduce ? "46%" : "20%", reduce ? "46%" : "76%"]
+    [reduce ? "46%" : "18%", reduce ? "46%" : "76%"]
   );
   const glowSecondaryY = useTransform(
     progress,
     [0, 1],
-    [reduce ? "54%" : "78%", reduce ? "54%" : "24%"]
+    [reduce ? "54%" : "84%", reduce ? "54%" : "22%"]
   );
-  const glowPrimary = useMotionTemplate`radial-gradient(980px circle at 50% ${glowPrimaryY}, color-mix(in srgb, var(--gold) 42%, transparent), transparent 72%)`;
-  const glowSecondary = useMotionTemplate`radial-gradient(900px circle at 50% ${glowSecondaryY}, color-mix(in srgb, var(--gold2) 34%, transparent), transparent 74%)`;
+  const glowPrimary = useMotionTemplate`radial-gradient(920px circle at 26% ${glowPrimaryY}, color-mix(in srgb, var(--gold) 42%, transparent), transparent 70%)`;
+  const glowSecondary = useMotionTemplate`radial-gradient(880px circle at 74% ${glowSecondaryY}, color-mix(in srgb, var(--gold2) 34%, transparent), transparent 72%)`;
 
   const features = React.useMemo(
     () => [
@@ -576,32 +574,30 @@ function Features() {
           <motion.div className="absolute inset-0" style={{ background: glowSecondary }} />
 
           <motion.div
-            className="absolute left-1/2 top-1/2 h-[132%] w-[132%] -translate-x-1/2 -translate-y-1/2"
+            className="absolute -inset-x-16 -inset-y-6"
             style={{
-              y: arcY,
-              scale: arcScale,
-              rotate: arcRotate,
-              opacity: arcOpacity,
+              y: latticeY,
+              opacity: latticeOpacity,
               backgroundImage:
-                "repeating-radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--gold) 24%, var(--border)) 0 1px, transparent 1px 28px)",
+                "repeating-linear-gradient(118deg, color-mix(in srgb, var(--gold) 16%, var(--border)) 0 1px, transparent 1px 52px), repeating-linear-gradient(62deg, color-mix(in srgb, var(--gold2) 14%, var(--border)) 0 1px, transparent 1px 52px)",
               maskImage:
-                "radial-gradient(circle at 50% 52%, black 0%, black 62%, transparent 84%)",
+                "linear-gradient(to bottom, transparent, black 14%, black 86%, transparent)",
               WebkitMaskImage:
-                "radial-gradient(circle at 50% 52%, black 0%, black 62%, transparent 84%)",
+                "linear-gradient(to bottom, transparent, black 14%, black 86%, transparent)",
             }}
           />
 
           <motion.div
-            className="absolute -left-[16%] top-[6%] h-[56%] w-[132%] rounded-[50%] blur-3xl sm:blur-[92px]"
+            className="absolute -left-[26%] top-[-34%] h-[84%] w-[160%] blur-3xl sm:blur-[96px]"
             style={{
-              y: waveTopY,
-              opacity: waveTopOpacity,
+              y: panelTopY,
+              opacity: panelTopOpacity,
               background:
-                "linear-gradient(102deg, transparent 8%, color-mix(in srgb, var(--gold) 64%, transparent) 48%, transparent 90%)",
+                "linear-gradient(128deg, transparent 10%, color-mix(in srgb, var(--gold) 62%, transparent) 48%, transparent 90%)",
+              rotate: -13,
+              clipPath: "polygon(0 0, 86% 0, 100% 100%, 14% 100%)",
             }}
-            animate={
-              reduce ? undefined : { scale: [1, 1.06, 1], rotate: [0, 3, 0] }
-            }
+            animate={reduce ? undefined : { scale: [1, 1.06, 1] }}
             transition={
               reduce
                 ? undefined
@@ -610,16 +606,16 @@ function Features() {
           />
 
           <motion.div
-            className="absolute -right-[18%] bottom-[2%] h-[50%] w-[128%] rounded-[50%] blur-3xl sm:blur-[88px]"
+            className="absolute -right-[28%] -bottom-[32%] h-[84%] w-[156%] blur-3xl sm:blur-[96px]"
             style={{
-              y: waveBottomY,
-              opacity: waveBottomOpacity,
+              y: panelBottomY,
+              opacity: panelBottomOpacity,
               background:
-                "linear-gradient(82deg, transparent 12%, color-mix(in srgb, var(--gold2) 60%, transparent) 52%, transparent 92%)",
+                "linear-gradient(52deg, transparent 12%, color-mix(in srgb, var(--gold2) 58%, transparent) 52%, transparent 92%)",
+              rotate: 12,
+              clipPath: "polygon(10% 0, 100% 0, 88% 100%, 0 100%)",
             }}
-            animate={
-              reduce ? undefined : { scale: [1, 1.08, 1], rotate: [0, -3, 0] }
-            }
+            animate={reduce ? undefined : { scale: [1, 1.08, 1] }}
             transition={
               reduce
                 ? undefined
@@ -630,14 +626,25 @@ function Features() {
           <motion.div
             className="absolute inset-0"
             style={{
-              y: textureY,
-              opacity: textureOpacity,
+              y: dustY,
+              opacity: dustOpacity,
               backgroundImage:
-                "repeating-linear-gradient(0deg, color-mix(in srgb, var(--gold) 18%, var(--border)) 0 1px, transparent 1px 38px), repeating-linear-gradient(90deg, color-mix(in srgb, var(--gold2) 14%, var(--border)) 0 1px, transparent 1px 38px)",
+                "radial-gradient(color-mix(in srgb, var(--gold) 36%, transparent) 1px, transparent 1px)",
+              backgroundSize: "28px 28px",
               maskImage:
-                "linear-gradient(to bottom, transparent, black 18%, black 82%, transparent)",
+                "linear-gradient(to bottom, transparent, black 16%, black 84%, transparent)",
               WebkitMaskImage:
-                "linear-gradient(to bottom, transparent, black 18%, black 82%, transparent)",
+                "linear-gradient(to bottom, transparent, black 16%, black 84%, transparent)",
+            }}
+          />
+
+          <motion.div
+            className="absolute -inset-x-10 top-[-28%] h-[46%] blur-3xl"
+            style={{
+              y: sweepY,
+              opacity: sweepOpacity,
+              background:
+                "linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--gold) 50%, transparent) 52%, transparent 100%)",
             }}
           />
 
@@ -645,29 +652,19 @@ function Features() {
             className="absolute -inset-y-8 inset-x-0"
             style={{
               opacity: blurVeilOpacity,
-              backdropFilter: "blur(1.3px)",
-              WebkitBackdropFilter: "blur(1.3px)",
+              backdropFilter: "blur(1.6px)",
+              WebkitBackdropFilter: "blur(1.6px)",
               background:
                 "linear-gradient(180deg, color-mix(in srgb, var(--surface) 20%, transparent), transparent 34%, color-mix(in srgb, var(--surface) 14%, transparent))",
             }}
           />
 
           <motion.div
-            className="absolute -inset-x-10 top-[-24%] h-[42%] blur-3xl"
-            style={{
-              y: scanY,
-              opacity: scanOpacity,
-              background:
-                "linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--gold) 48%, transparent) 52%, transparent 100%)",
-            }}
-          />
-
-          <motion.div
-            className="absolute -inset-x-4 -inset-y-10"
+            className="absolute -inset-x-8 -inset-y-12"
             style={{
               opacity: blurOverlayOpacity,
-              backdropFilter: "blur(3.6px)",
-              WebkitBackdropFilter: "blur(3.6px)",
+              backdropFilter: "blur(4.4px)",
+              WebkitBackdropFilter: "blur(4.4px)",
               background:
                 "linear-gradient(180deg, color-mix(in srgb, var(--surface) 18%, transparent), transparent 36%, color-mix(in srgb, var(--surface) 14%, transparent))",
             }}
