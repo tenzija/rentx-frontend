@@ -807,91 +807,195 @@ function ListingsPreview() {
           },
         ];
 
+  const ref = React.useRef<HTMLElement | null>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start 90%", "end 10%"],
+  });
+  const progress = useSpring(scrollYProgress, {
+    stiffness: 150,
+    damping: 26,
+    mass: 0.32,
+  });
+
+  const ribbonOneX = useTransform(progress, [0, 1], [reduce ? 0 : -165, reduce ? 0 : 130]);
+  const ribbonOneY = useTransform(progress, [0, 1], [reduce ? 0 : 84, reduce ? 0 : -74]);
+  const ribbonOneRotate = useTransform(progress, [0, 1], [reduce ? 0 : -8, reduce ? 0 : 10]);
+  const ribbonOneScale = useTransform(progress, [0, 1], [reduce ? 1 : 0.96, reduce ? 1 : 1.08]);
+  const ribbonTwoX = useTransform(progress, [0, 1], [reduce ? 0 : 122, reduce ? 0 : -148]);
+  const ribbonTwoY = useTransform(progress, [0, 1], [reduce ? 0 : -66, reduce ? 0 : 96]);
+  const ribbonTwoRotate = useTransform(progress, [0, 1], [reduce ? 0 : 8, reduce ? 0 : -7]);
+  const ribbonTwoScale = useTransform(progress, [0, 1], [reduce ? 1 : 1.08, reduce ? 1 : 0.95]);
+  const streakY = useTransform(progress, [0, 1], [reduce ? 0 : -90, reduce ? 0 : 180]);
+  const streakOpacity = useTransform(progress, [0, 0.5, 1], [0.1, 0.3, 0.12]);
+  const flashX = useTransform(progress, [0, 1], [reduce ? 0 : -250, reduce ? 0 : 250]);
+  const flashOpacity = useTransform(progress, [0, 0.5, 1], [0.08, 0.24, 0.1]);
+  const accentX = useTransform(
+    progress,
+    [0, 1],
+    [reduce ? "50%" : "15%", reduce ? "50%" : "86%"]
+  );
+  const accentY = useTransform(
+    progress,
+    [0, 1],
+    [reduce ? "44%" : "20%", reduce ? "44%" : "74%"]
+  );
+  const accent = useMotionTemplate`radial-gradient(760px circle at ${accentX} ${accentY}, color-mix(in srgb, var(--gold) 28%, transparent), transparent 66%)`;
+
   return (
-    <section id="listings" className="rx-container py-20 sm:py-28">
-      <SectionHeading
-        eyebrow={t(locale, "Listings", "Oglasi")}
-        title={t(
-          locale,
-          "Showcase inventory with a clean, trustable layout",
-          "Prikazi ponudu kroz cist i pouzdan raspored"
-        )}
-        desc={t(
-          locale,
-          "These are UI placeholders - swap with real listings or a live feed later.",
-          "Ovo su UI placeholder-i. Kasnije ih zamenite stvarnim oglasima ili live feed-om."
-        )}
-      />
+    <section id="listings" ref={ref} className="rx-container py-20 sm:py-28">
+      <div
+        className="relative overflow-hidden rounded-[2rem] border border-[color:var(--border)] px-5 py-10 sm:px-10 sm:py-14"
+        style={{
+          background:
+            "linear-gradient(155deg, color-mix(in srgb, var(--surface) 90%, transparent), color-mix(in srgb, var(--surface) 72%, transparent))",
+        }}
+      >
+        <div className="pointer-events-none absolute inset-0">
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(160deg, color-mix(in srgb, var(--surface) 94%, transparent), color-mix(in srgb, var(--surface) 70%, transparent))",
+            }}
+          />
 
-      <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
-        {listings.map((l, i) => (
-          <FadeIn
-            key={l.city}
-            delay={i * 0.06}
-            className="rx-card group overflow-hidden"
-          >
-            <div className="relative aspect-[16/10] overflow-hidden">
-              <Image
-                src={l.image}
-                alt={`${l.city} ${l.type}`}
-                fill
-                priority={i === 0}
-                sizes="(max-width: 768px) 100vw, 33vw"
-                className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-              />
+          <motion.div className="absolute inset-0" style={{ background: accent }} />
 
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    "radial-gradient(600px circle at 30% 25%, rgba(242,201,76,0.22), transparent 55%), linear-gradient(to top, rgba(0,0,0,0.55), rgba(0,0,0,0.05))",
-                }}
-              />
+          <motion.div
+            className="absolute left-[-20%] top-[14%] h-[60%] w-[145%] rounded-[50%] blur-3xl sm:blur-[90px]"
+            style={{
+              x: ribbonOneX,
+              y: ribbonOneY,
+              rotate: ribbonOneRotate,
+              scale: ribbonOneScale,
+              opacity: 0.42,
+              background:
+                "linear-gradient(100deg, transparent 6%, color-mix(in srgb, var(--gold) 52%, transparent) 46%, transparent 88%)",
+            }}
+          />
 
-              <div className="absolute left-4 top-4">
-                <span className="rx-pill">{l.tag}</span>
-              </div>
+          <motion.div
+            className="absolute right-[-24%] top-[38%] h-[58%] w-[138%] rounded-[50%] blur-3xl sm:blur-[90px]"
+            style={{
+              x: ribbonTwoX,
+              y: ribbonTwoY,
+              rotate: ribbonTwoRotate,
+              scale: ribbonTwoScale,
+              opacity: 0.36,
+              background:
+                "linear-gradient(84deg, transparent 10%, color-mix(in srgb, var(--gold2) 46%, transparent) 50%, transparent 90%)",
+            }}
+          />
 
-              <div className="absolute bottom-4 left-4 right-4">
-                <div className="text-lg font-semibold text-[color:var(--text)] hover:text-white dark:text-[color:var(--text)]">
-                  {l.city}
+          <motion.div
+            className="absolute inset-x-0 top-0 h-[140%]"
+            style={{
+              y: streakY,
+              opacity: streakOpacity,
+              background:
+                "linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--border) 46%, transparent) 48%, transparent 100%)",
+            }}
+          />
+
+          <motion.div
+            className="absolute inset-y-0 left-[-22%] w-[30%] blur-2xl"
+            style={{
+              x: flashX,
+              opacity: flashOpacity,
+              background:
+                "linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--gold) 58%, transparent) 50%, transparent 100%)",
+            }}
+          />
+        </div>
+
+        <div className="relative z-10">
+          <SectionHeading
+            eyebrow={t(locale, "Listings", "Oglasi")}
+            title={t(
+              locale,
+              "Showcase inventory with a clean, trustable layout",
+              "Prikazi ponudu kroz cist i pouzdan raspored"
+            )}
+            desc={t(
+              locale,
+              "These are UI placeholders - swap with real listings or a live feed later.",
+              "Ovo su UI placeholder-i. Kasnije ih zamenite stvarnim oglasima ili live feed-om."
+            )}
+          />
+
+          <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
+            {listings.map((l, i) => (
+              <FadeIn
+                key={l.city}
+                delay={i * 0.06}
+                className="rx-card group overflow-hidden backdrop-blur-sm"
+              >
+                <div className="relative aspect-[16/10] overflow-hidden">
+                  <Image
+                    src={l.image}
+                    alt={`${l.city} ${l.type}`}
+                    fill
+                    priority={i === 0}
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                    className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                  />
+
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background:
+                        "radial-gradient(600px circle at 30% 25%, rgba(242,201,76,0.22), transparent 55%), linear-gradient(to top, rgba(0,0,0,0.55), rgba(0,0,0,0.05))",
+                    }}
+                  />
+
+                  <div className="absolute left-4 top-4">
+                    <span className="rx-pill">{l.tag}</span>
+                  </div>
+
+                  <div className="absolute bottom-4 left-4 right-4">
+                    <div className="text-lg font-semibold text-[color:var(--text)] hover:text-white dark:text-[color:var(--text)]">
+                      {l.city}
+                    </div>
+
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                      <span className="rx-muted">{l.type}</span>
+                      <span className="rx-muted">-</span>
+                      <span className="rx-muted">{l.priceEur}</span>
+                      <span className="text-[color:var(--gold)] font-semibold">
+                        {l.priceBtc}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                  <span className="rx-muted">{l.type}</span>
-                  <span className="rx-muted">-</span>
-                  <span className="rx-muted">{l.priceEur}</span>
-                  <span className="text-[color:var(--gold)] font-semibold">
-                    {l.priceBtc}
-                  </span>
+                <div className="p-5">
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm font-semibold">
+                      {t(locale, "Crypto options", "Kripto opcije")}
+                    </div>
+                    <span className="rx-pill">
+                      <Wallet size={16} className="shrink-0" /> USDC / ETH / BTC
+                    </span>
+                  </div>
+
+                  <div className="rx-muted mt-3 text-sm">
+                    {t(
+                      locale,
+                      "Add more details here: deposit rules, availability, partner-verified status, etc.",
+                      "Ovde dodajte vise detalja: pravila depozita, dostupnost i partner verifikovan status."
+                    )}
+                  </div>
+
+                  <a className="rx-btn rx-btn-ghost mt-5 w-full" href="#cta">
+                    {t(locale, "Request access", "Zatrazi pristup")} <ArrowRight size={16} className="shrink-0" />
+                  </a>
                 </div>
-              </div>
-            </div>
-
-            <div className="p-5">
-              <div className="flex items-center justify-between">
-                <div className="text-sm font-semibold">
-                  {t(locale, "Crypto options", "Kripto opcije")}
-                </div>
-                <span className="rx-pill">
-                  <Wallet size={16} className="shrink-0" /> USDC / ETH / BTC
-                </span>
-              </div>
-
-              <div className="rx-muted mt-3 text-sm">
-                {t(
-                  locale,
-                  "Add more details here: deposit rules, availability, partner-verified status, etc.",
-                  "Ovde dodajte vise detalja: pravila depozita, dostupnost i partner verifikovan status."
-                )}
-              </div>
-
-              <a className="rx-btn rx-btn-ghost mt-5 w-full" href="#cta">
-                {t(locale, "Request access", "Zatrazi pristup")} <ArrowRight size={16} className="shrink-0" />
-              </a>
-            </div>
-          </FadeIn>
-        ))}
+              </FadeIn>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -1613,11 +1717,4 @@ export default function Page(): React.ReactElement {
     </LocaleContext.Provider>
   );
 }
-
-
-
-
-
-
-
 
