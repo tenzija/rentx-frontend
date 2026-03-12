@@ -270,7 +270,21 @@ function Header({
             href="https://portal.realchainx.net/dashboard"
           >
             <span className="hidden sm:inline">
-              {t(locale, "Launch App", "Pokreni aplikaciju")}
+              {locale === "sr" ? (
+                <>
+                  Pokreni aplikaciju{" "}
+                  <span className="text-[10px] tracking-wide opacity-80">
+                    (beta)
+                  </span>
+                </>
+              ) : (
+                <>
+                  Launch App{" "}
+                  <span className="text-[10px] tracking-wide opacity-80">
+                    (beta)
+                  </span>
+                </>
+              )}
             </span>
             <span className="sm:hidden">
               {t(locale, "Launch", "Pokreni")}
@@ -334,8 +348,8 @@ function Hero() {
             <p className="rx-muted max-w-2xl text-base sm:text-lg">
               {t(
                 locale,
-                "RealChainX helps users discover listings, reserve with crypto, and settle with streamlined flows designed for modern compliance and premium UX.",
-                "RealChainX pomaze korisnicima da pronadju oglase, rezervisu nekretninu kriptom i zavrse transakciju kroz pojednostavljen proces uskladjen sa modernim propisima i premium korisnickim iskustvom."
+                "RealChainX helps users discover listings and rent or buy property with crypto through a streamlined, regulation-aligned process.",
+                "RealChainX pomaze korisnicima da pronadju oglase, iznajme ili kupe nekretninu kriptom kroz pojednostavljen proces uskladjen sa modernim propisima."
               )}
             </p>
 
@@ -352,7 +366,7 @@ function Hero() {
               {[
                 {
                   k: t(locale, "Direct and fast", "Direktno i brzo"),
-                  v: t(locale, "Reserve or buy in minutes", "Rezervisi ili kupi za nekoliko minuta"),
+                  v: t(locale, "Rent or buy in minutes", "Do iznajmljivanja ili kupovine za nekoliko minuta"),
                 },
                 {
                   k: t(locale, "Global reach", "Bez granica"),
@@ -527,8 +541,8 @@ function Features() {
         title: t(locale, "Start local, scale global", "Pocni lokalno, siri globalno"),
         desc: t(
           locale,
-          "Launch in one region (Serbia to Balkans to EU) and expand with consistent UX.",
-          "Pokreni u jednom regionu (Srbija do Balkana do EU) i siri se uz dosledan UX."
+          "Start in one market and grow without losing a consistent user experience.",
+          "Pocni na jednom trzistu i rasti bez gubitka doslednosti u iskustvu."
         ),
         pills:
           locale === "sr"
@@ -766,11 +780,11 @@ function StickyHowItWorks() {
           : ["Progress tracking", "Documentation in one place", "Partner view"],
     },
     {
-      title: t(locale, "Settle and move in", "Finalizuj transakciju i useli se"),
+      title: t(locale, "Finalize the transaction and get the keys", "Zavrsi transakciju i preuzmi kljuceve"),
       desc: t(
         locale,
         "Finalize the agreement with a smooth checkout and clear confirmation steps.",
-        "Zavrsi proces kroz jednostavan checkout i jasne korake koje vode do useljenja."
+        "Od checkout-a do kljuceva, svaki korak je jasan i lako razumljiv."
       ),
       pills:
         locale === "sr"
@@ -794,8 +808,8 @@ function StickyHowItWorks() {
           eyebrow={t(locale, "How it works", "Kako platforma funkcionise")}
           title={t(
             locale,
-            "A modern flow that mirrors real-world settlement",
-            "Moderan tok za stvarne nekretninske transakcije"
+            "A modern flow for property purchases and reservations",
+            "Savremen proces za kupovinu i rezervaciju nekretnina"
           )}
           desc={t(
             locale,
@@ -1060,13 +1074,13 @@ function ListingsPreview() {
             eyebrow={t(locale, "Listings", "Oglasi")}
             title={t(
               locale,
-              "Showcase inventory with a clean, trustable layout",
-              "Prikazi ponudu kroz cist i pouzdan raspored"
+              "Present listings in a clear and easy-to-scan layout",
+              "Prikazi ponudu kroz jasan i pregledan raspored"
             )}
             desc={t(
               locale,
-              "These are UI placeholders - swap with real listings or a live feed later.",
-              "Ovo su UI placeholder-i. Kasnije ih zamenite stvarnim oglasima ili live feed-om."
+              "Listings are organized to help users quickly compare options, pricing, and key details.",
+              "Oglasi su organizovani tako da korisnici lako uporede opcije, cene i kljucne detalje."
             )}
           />
 
@@ -1128,8 +1142,8 @@ function ListingsPreview() {
                   <div className="rx-muted mt-3 text-sm">
                     {t(
                       locale,
-                      "Add more details here: deposit rules, availability, partner-verified status, etc.",
-                      "Ovde dodajte vise detalja: pravila depozita, dostupnost i partner verifikovan status."
+                      "Everything you need in one place: deposit details, availability, and verified partner status.",
+                      "Sve kljucne informacije na jednom mestu: depozit, dostupnost i verifikovan partner status."
                     )}
                   </div>
 
@@ -1151,14 +1165,14 @@ function StatsStrip() {
     locale === "sr"
       ? [
           { k: "Cilj lansiranja", v: "Srbija do Balkana" },
-          { k: "Tokovi poravnanja", v: "Kripto plus partner spremno" },
-          { k: "UX standard", v: "Premium, mobile-first" },
+          { k: "Jasan tok od rezervacije do finalizacije", v: "Za kripto korisnike i partnere" },
+          { k: "Moderan UX standard", v: "Premium iskustvo na mobilnom i desktopu" },
           { k: "Skalabilnost", v: "Regionalno do globalno" },
         ]
       : [
           { k: "Target launch", v: "Serbia to Balkans" },
-          { k: "Settlement flows", v: "Crypto plus partner-ready" },
-          { k: "UX standard", v: "Premium, mobile-first" },
+          { k: "A clear journey from reservation to completion", v: "Built for crypto users and partners" },
+          { k: "Modern UX standard", v: "Optimized for mobile and desktop" },
           { k: "Scalability", v: "Regional to global" },
         ];
 
@@ -1203,8 +1217,8 @@ function Security() {
       title: t(locale, "Support for partners", "Podrska za partnere"),
       desc: t(
         locale,
-        "Enable verified partner profiles, dispute resolution, and a clear view of required documentation.",
-        "Omogucite verifikovane profile partnera, resavanje sporova i pregled potrebne dokumentacije."
+        "Enable verified partner profiles, efficient dispute resolution, and easy access to documentation.",
+        "Omogucite proverene profile partnera, efikasno resavanje sporova i lak pregled dokumentacije."
       ),
     },
   ];
@@ -1215,13 +1229,13 @@ function Security() {
         eyebrow={t(locale, "Security", "Bezbednost")}
         title={t(
           locale,
-          "Designed for trust in high-value transactions",
-          "Dizajnirano za poverenje u transakcijama visoke vrednosti"
+          "Designed to inspire trust in high-value transactions",
+          "Osmisljeno da uliva poverenje u transakcijama visoke vrednosti"
         )}
         desc={t(
           locale,
-          "Use this section to communicate safeguards, policies, and operational maturity.",
-          "Koristite ovu sekciju da prikazete zastite, politike i operativnu zrelost."
+          "This section highlights the safeguards, operational processes, and policies that build trust.",
+          "Ova sekcija istice bezbednosne mere, operativne procese i politike koje grade poverenje."
         )}
       />
 
