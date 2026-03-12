@@ -309,7 +309,7 @@ function Hero() {
               <span>
                 {t(
                   locale,
-                  "Rent and buy property with crypto - built for real-world settlement",
+                  "Rent and buy property with crypto - designed for speed and efficiency",
                   "Iznajmite i kupite nekretninu kriptom - dizajnirano za brzinu i efikasnost"
                 )}
               </span>
@@ -350,16 +350,16 @@ function Hero() {
             <div className="mt-10 grid w-full max-w-3xl grid-cols-1 gap-4 sm:grid-cols-3">
               {[
                 {
-                  k: t(locale, "Instant intent", "Direktno i brzo"),
-                  v: t(locale, "Reserve in minutes", "Rezervisi ili kupi za nekoliko minuta"),
+                  k: t(locale, "Direct and fast", "Direktno i brzo"),
+                  v: t(locale, "Reserve or buy in minutes", "Rezervisi ili kupi za nekoliko minuta"),
                 },
                 {
                   k: t(locale, "Global reach", "Bez granica"),
                   v: t(locale, "Start local to scale", "Pocni lokalno i siri se"),
                 },
                 {
-                  k: t(locale, "Modern UX", "Moderan i intuitivan dizajn"),
-                  v: t(locale, "Mobile-first flows", "Optimizovano za mobilnu i desktop upotrebu"),
+                  k: t(locale, "Modern and intuitive design", "Moderan i intuitivan dizajn"),
+                  v: t(locale, "Optimized for mobile and desktop use", "Optimizovano za mobilnu i desktop upotrebu"),
                 },
               ].map((s) => (
                 <div key={s.k} className="rx-card p-5 backdrop-blur-xl">
@@ -429,7 +429,7 @@ function Features() {
         title: t(locale, "Crypto-first checkout", "Checkout fokusiran na kripto"),
         desc: t(
           locale,
-          "Reserve, deposit, and settle with flexible flows designed for speed and clarity.",
+          "A flexible flow designed to make every phase fast, clear, and simple.",
           "Fleksibilan proces dizajniran da svaku fazu ucini brzom, jasnom i jednostavnom."
         ),
         pills:
@@ -470,7 +470,7 @@ function Features() {
         title: t(locale, "Security by design", "Bezbednost po dizajnu"),
         desc: t(
           locale,
-          "Wallet-based auth patterns, least-privilege thinking, and auditable integrations.",
+          "Secure sign-in, controlled access, and integrations you can trust.",
           "Sigurna prijava, kontrolisan pristup i integracije kojima moze da se veruje."
         ),
         pills:
@@ -526,7 +526,7 @@ function Features() {
         )}
         desc={t(
           locale,
-          "A long-scroll, story-driven landing that communicates trust, clarity, and modern design.",
+          "A landing page with a modern identity and clear storytelling through each section.",
           "Landing strana sa modernim identitetom i jasnom naracijom kroz svaki deo stranice."
         )}
       />
@@ -644,7 +644,7 @@ function StickyHowItWorks() {
           )}
           desc={t(
             locale,
-            "Use this section to explain your product steps with clarity and confidence.",
+            "A clear overview of each step, from listing discovery to reservation or purchase, coordination, and final settlement.",
             "Jasan pregled svakog koraka, od pronalaska oglasa do rezervacije ili kupovine, koordinacije i finalnog prenosa sredstava."
           )}
         />
@@ -683,7 +683,7 @@ function StickyHowItWorks() {
                   <div className="mt-1 text-xs text-white/80">
                     {t(
                       locale,
-                      "Replace with a product demo video later.",
+                      "A real product demo that showcases the platform experience.",
                       "Prikaz platforme kroz stvarni produkt demo."
                     )}
                   </div>
@@ -706,7 +706,7 @@ function StickyHowItWorks() {
               <div className="rx-muted mt-1 text-xs">
                 {t(
                   locale,
-                  "Keep animations subtle, spacing generous, and copy direct. Premium wins on clarity.",
+                  "The experience is designed to guide users clearly through every step of the process.",
                   "Iskustvo je dizajnirano da vodi korisnika jasno kroz svaki korak procesa."
                 )}
               </div>
@@ -948,10 +948,10 @@ function Security() {
     },
     {
       icon: Check,
-      title: t(locale, "Partner controls", "Podrska za partnere"),
+      title: t(locale, "Support for partners", "Podrska za partnere"),
       desc: t(
         locale,
-        "Add verified partner badges, dispute flows, and document checklists as needed.",
+        "Enable verified partner profiles, dispute resolution, and a clear view of required documentation.",
         "Omogucite verifikovane profile partnera, resavanje sporova i pregled potrebne dokumentacije."
       ),
     },
@@ -1027,21 +1027,21 @@ function Testimonials() {
         ]
       : [
           {
-            name: "Property Partner",
+            name: "A clear flow for users and partners",
             role: "Agency / Owner",
-            text: "The UI feels premium and the steps are clear - exactly what we need for serious clients.",
+            text: "Clear steps from start to finish.",
             badge: "Clear structure",
           },
           {
-            name: "Crypto User",
+            name: "A safer experience for buyers and renters",
             role: "Tenant / Buyer",
-            text: "Finally a flow that looks modern and does not feel risky. Transparency matters.",
+            text: "A transparent process without unclear steps.",
             badge: "Transparent status",
           },
           {
-            name: "Operator",
+            name: "Statuses, documentation, and next steps in one place",
             role: "Back office",
-            text: "Clean status tracking makes coordination faster. Less back-and-forth, more execution.",
+            text: "Coordination that keeps all sides aligned.",
             badge: "Partner overview",
           },
         ];
@@ -1049,11 +1049,11 @@ function Testimonials() {
   return (
     <section className="rx-container py-20 sm:py-28">
       <SectionHeading
-        eyebrow={t(locale, "Social proof", "Poverenje u svakom koraku")}
-        title={t(locale, "Make it easy to trust RealChainX", "RealChainX je osmisljen da svaka faza procesa deluje jasno, sigurno i profesionalno.")}
+        eyebrow={t(locale, "Trust at every step", "Poverenje u svakom koraku")}
+        title={t(locale, "RealChainX is designed so every phase feels clear, safe, and professional.", "RealChainX je osmisljen da svaka faza procesa deluje jasno, sigurno i profesionalno.")}
         desc={t(
           locale,
-          "Swap these placeholders for real testimonials and partner logos when you are ready.",
+          "This section highlights the elements that make RealChainX secure, clear, and ready for serious transactions.",
           "Ova sekcija istice elemente koji RealChainX cine sigurnim, preglednim i spremnim za ozbiljne transakcije."
         )}
       />
@@ -1101,20 +1101,20 @@ function FAQ() {
         ]
       : [
           {
-            q: "Is RealChainX live?",
-            a: "This landing is production-ready. Connect your backend, partners, and compliance details as you launch.",
+            q: "Is RealChainX already active?",
+            a: "RealChainX is ready for the next step, and we are currently onboarding partners for launch.",
           },
           {
-            q: "What crypto assets are supported?",
-            a: "List your supported assets here (for example stablecoins first). Keep it simple and clear for mainstream users.",
+            q: "Which crypto assets are supported?",
+            a: "Selected assets are supported, tailored to a simple, clear, and reliable payment experience.",
           },
           {
-            q: "How does settlement work?",
-            a: "Explain your process in steps: reservation to docs to confirmation to settlement. Avoid jargon and build trust.",
+            q: "What does the buying process look like?",
+            a: "The process guides users from reservation and terms confirmation, through required documentation, to transaction finalization in a clear and transparent flow.",
           },
           {
-            q: "Which markets are first?",
-            a: "Start with Serbia, expand across the Balkans, then Europe and beyond while maintaining consistent UX and ops quality.",
+            q: "Which markets are priority?",
+            a: "The platform is set up to start in the local market, then expand regionally and internationally without changing the quality of the experience.",
           },
         ];
 
@@ -1232,14 +1232,14 @@ function CTA() {
             <h3 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl font-display">
               {t(
                 locale,
-                "Launch RealChainX with a premium first impression",
+                "Be among the first to experience RealChainX",
                 "Budite medju prvima koji ce iskusiti RealChainX"
               )}
             </h3>
             <p className="rx-muted mt-3 max-w-xl text-base">
               {t(
                 locale,
-                "Add your real copy, regulatory notes, partner onboarding, and a product demo video when ready.",
+                "Sign up to receive launch updates, platform access information, and next steps for users and partners.",
                 "Prijavite se da dobijete novosti o lansiranju, pristupu platformi i narednim koracima za korisnike i partnere."
               )}
             </p>
@@ -1296,10 +1296,10 @@ function CTA() {
                       "Informacije o podrzanim trzistima, partnerima i narednim koracima",
                     ]
                   : [
-                      "Premium landing plus theme system",
-                      "Video background sections",
-                      "Scroll animations and storytelling",
-                      "Clear sections for product data",
+                      "Early access to the platform and new features",
+                      "Launch and product development updates",
+                      "Insight into reservation, purchase, and partner coordination flows",
+                      "Information on supported markets, partners, and next steps",
                     ]
                 ).map((t) => (
                   <div key={t} className="flex items-center gap-2">
