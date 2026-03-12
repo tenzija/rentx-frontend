@@ -930,6 +930,82 @@ function StatsStrip() {
 }
 function Security() {
   const locale = useLocale();
+  const items = [
+    {
+      icon: Shield,
+      title: t(locale, "Trust-oriented UX", "UX orijentisan na poverenje"),
+      desc: t(
+        locale,
+        "Clear steps, confirmations, and visible states reduce user anxiety.",
+        "Jasni koraci, potvrde i vidljiva stanja smanjuju nesigurnost korisnika."
+      ),
+    },
+    {
+      icon: Lock,
+      title: t(locale, "Privacy and safety", "Privatnost i sigurnost"),
+      desc: t(
+        locale,
+        "Minimize sensitive exposure, use least-privilege integrations, keep flows auditable.",
+        "Smanjite izlozenost osetljivih podataka, oslonite se na integracije sa strogo kontrolisanim pristupom i proverljive tokove."
+      ),
+    },
+    {
+      icon: Check,
+      title: t(locale, "Support for partners", "Podrska za partnere"),
+      desc: t(
+        locale,
+        "Enable verified partner profiles, dispute resolution, and a clear view of required documentation.",
+        "Omogucite verifikovane profile partnera, resavanje sporova i pregled potrebne dokumentacije."
+      ),
+    },
+  ];
+
+  return (
+    <section id="security" className="rx-container py-20 sm:py-28">
+      <SectionHeading
+        eyebrow={t(locale, "Security", "Bezbednost")}
+        title={t(
+          locale,
+          "Designed for trust in high-value transactions",
+          "Dizajnirano za poverenje u transakcijama visoke vrednosti"
+        )}
+        desc={t(
+          locale,
+          "Use this section to communicate safeguards, policies, and operational maturity.",
+          "Koristite ovu sekciju da prikazete zastite, politike i operativnu zrelost."
+        )}
+      />
+
+      <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
+        {items.map((it, i) => {
+          const Icon = it.icon;
+          return (
+            <FadeIn key={it.title} delay={i * 0.06} className="rx-card p-6">
+              <div className="flex items-start gap-4">
+                <div
+                  className="grid h-11 w-11 place-items-center rounded-2xl"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, var(--gold), var(--gold2))",
+                    color: "#0A0A0B",
+                  }}
+                >
+                  <Icon size={20} />
+                </div>
+                <div>
+                  <div className="text-lg font-semibold">{it.title}</div>
+                  <div className="rx-muted mt-1 text-sm">{it.desc}</div>
+                </div>
+              </div>
+            </FadeIn>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+function Testimonials() {
+  const locale = useLocale();
   const ref = React.useRef<HTMLElement | null>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({
@@ -997,38 +1073,51 @@ function Security() {
   );
   const spotlight = useMotionTemplate`radial-gradient(820px circle at ${spotlightX} ${spotlightY}, color-mix(in srgb, var(--gold) 32%, transparent), transparent 64%)`;
 
-  const items = [
-    {
-      icon: Shield,
-      title: t(locale, "Trust-oriented UX", "UX orijentisan na poverenje"),
-      desc: t(
-        locale,
-        "Clear steps, confirmations, and visible states reduce user anxiety.",
-        "Jasni koraci, potvrde i vidljiva stanja smanjuju nesigurnost korisnika."
-      ),
-    },
-    {
-      icon: Lock,
-      title: t(locale, "Privacy and safety", "Privatnost i sigurnost"),
-      desc: t(
-        locale,
-        "Minimize sensitive exposure, use least-privilege integrations, keep flows auditable.",
-        "Smanjite izlozenost osetljivih podataka, oslonite se na integracije sa strogo kontrolisanim pristupom i proverljive tokove."
-      ),
-    },
-    {
-      icon: Check,
-      title: t(locale, "Support for partners", "Podrska za partnere"),
-      desc: t(
-        locale,
-        "Enable verified partner profiles, dispute resolution, and a clear view of required documentation.",
-        "Omogucite verifikovane profile partnera, resavanje sporova i pregled potrebne dokumentacije."
-      ),
-    },
-  ];
+  const quotes =
+    locale === "sr"
+      ? [
+          {
+            name: "Pregledan tok za korisnike i partnere",
+            role: "Agencija / Vlasnik",
+            text: "Jasni koraci od pocetka do kraja",
+            badge: "Jasna struktura",
+          },
+          {
+            name: "Sigurnije iskustvo za kupce i zakupce",
+            role: "Zakupac / Kupac",
+            text: "Transparentan proces bez nejasnih koraka",
+            badge: "Transparentan status",
+          },
+          {
+            name: "Statusi, dokumentacija i sledeci koraci na jednom mestu",
+            role: "Back office",
+            text: "Koordinacija koja drzi sve strane u toku",
+            badge: "Partner pregled",
+          },
+        ]
+      : [
+          {
+            name: "A clear flow for users and partners",
+            role: "Agency / Owner",
+            text: "Clear steps from start to finish.",
+            badge: "Clear structure",
+          },
+          {
+            name: "A safer experience for buyers and renters",
+            role: "Tenant / Buyer",
+            text: "A transparent process without unclear steps.",
+            badge: "Transparent status",
+          },
+          {
+            name: "Statuses, documentation, and next steps in one place",
+            role: "Back office",
+            text: "Coordination that keeps all sides aligned.",
+            badge: "Partner overview",
+          },
+        ];
 
   return (
-    <section id="security" ref={ref} className="rx-container py-20 sm:py-28">
+    <section ref={ref} className="rx-container py-20 sm:py-28">
       <div
         className="relative overflow-hidden rounded-[2rem] border border-[color:var(--border)] px-5 py-10 sm:px-10 sm:py-14"
         style={{
@@ -1143,132 +1232,45 @@ function Security() {
 
         <div className="relative z-10">
           <SectionHeading
-            eyebrow={t(locale, "Security", "Bezbednost")}
-            title={t(
-              locale,
-              "Designed for trust in high-value transactions",
-              "Dizajnirano za poverenje u transakcijama visoke vrednosti"
-            )}
+            eyebrow={t(locale, "Trust at every step", "Poverenje u svakom koraku")}
+            title={t(locale, "RealChainX is designed so every phase feels clear, safe, and professional.", "RealChainX je osmisljen da svaka faza procesa deluje jasno, sigurno i profesionalno.")}
             desc={t(
               locale,
-              "Use this section to communicate safeguards, policies, and operational maturity.",
-              "Koristite ovu sekciju da prikazete zastite, politike i operativnu zrelost."
+              "This section highlights the elements that make RealChainX secure, clear, and ready for serious transactions.",
+              "Ova sekcija istice elemente koji RealChainX cine sigurnim, preglednim i spremnim za ozbiljne transakcije."
             )}
           />
 
           <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
-            {items.map((it, i) => {
-              const Icon = it.icon;
-              return (
-                <FadeIn
-                  key={it.title}
-                  delay={i * 0.06}
-                  className="rx-card group relative overflow-hidden p-6 backdrop-blur-sm"
-                >
-                  <div
-                    className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                    style={{
-                      background:
-                        "linear-gradient(130deg, color-mix(in srgb, var(--gold) 14%, transparent), transparent 60%)",
-                    }}
-                  />
-                  <div className="relative z-10 flex items-start gap-4">
-                    <div
-                      className="grid h-11 w-11 place-items-center rounded-2xl"
-                      style={{
-                        background:
-                          "linear-gradient(135deg, var(--gold), var(--gold2))",
-                        color: "#0A0A0B",
-                      }}
-                    >
-                      <Icon size={20} />
-                    </div>
+            {quotes.map((q, i) => (
+              <FadeIn
+                key={q.name}
+                delay={i * 0.06}
+                className="rx-card group relative overflow-hidden p-6 backdrop-blur-sm"
+              >
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                  style={{
+                    background:
+                      "linear-gradient(130deg, color-mix(in srgb, var(--gold) 14%, transparent), transparent 60%)",
+                  }}
+                />
+                <div className="relative z-10">
+                  <div className="text-sm leading-relaxed">{q.text}</div>
+                  <div className="mt-5 flex items-center justify-between">
                     <div>
-                      <div className="text-lg font-semibold">{it.title}</div>
-                      <div className="rx-muted mt-1 text-sm">{it.desc}</div>
+                      <div className="text-sm font-semibold">{q.name}</div>
+                      <div className="rx-muted text-xs">{q.role}</div>
                     </div>
+                    <span className="rx-pill ml-1">
+                      <Sparkles size={16} /> {q.badge}
+                    </span>
                   </div>
-                </FadeIn>
-              );
-            })}
+                </div>
+              </FadeIn>
+            ))}
           </div>
         </div>
-      </div>
-    </section>
-  );
-}
-function Testimonials() {
-  const locale = useLocale();
-  const quotes =
-    locale === "sr"
-      ? [
-          {
-            name: "Pregledan tok za korisnike i partnere",
-            role: "Agencija / Vlasnik",
-            text: "Jasni koraci od pocetka do kraja",
-            badge: "Jasna struktura",
-          },
-          {
-            name: "Sigurnije iskustvo za kupce i zakupce",
-            role: "Zakupac / Kupac",
-            text: "Transparentan proces bez nejasnih koraka",
-            badge: "Transparentan status",
-          },
-          {
-            name: "Statusi, dokumentacija i sledeci koraci na jednom mestu",
-            role: "Back office",
-            text: "Koordinacija koja drzi sve strane u toku",
-            badge: "Partner pregled",
-          },
-        ]
-      : [
-          {
-            name: "A clear flow for users and partners",
-            role: "Agency / Owner",
-            text: "Clear steps from start to finish.",
-            badge: "Clear structure",
-          },
-          {
-            name: "A safer experience for buyers and renters",
-            role: "Tenant / Buyer",
-            text: "A transparent process without unclear steps.",
-            badge: "Transparent status",
-          },
-          {
-            name: "Statuses, documentation, and next steps in one place",
-            role: "Back office",
-            text: "Coordination that keeps all sides aligned.",
-            badge: "Partner overview",
-          },
-        ];
-
-  return (
-    <section className="rx-container py-20 sm:py-28">
-      <SectionHeading
-        eyebrow={t(locale, "Trust at every step", "Poverenje u svakom koraku")}
-        title={t(locale, "RealChainX is designed so every phase feels clear, safe, and professional.", "RealChainX je osmisljen da svaka faza procesa deluje jasno, sigurno i profesionalno.")}
-        desc={t(
-          locale,
-          "This section highlights the elements that make RealChainX secure, clear, and ready for serious transactions.",
-          "Ova sekcija istice elemente koji RealChainX cine sigurnim, preglednim i spremnim za ozbiljne transakcije."
-        )}
-      />
-
-      <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
-        {quotes.map((q, i) => (
-          <FadeIn key={q.name} delay={i * 0.06} className="rx-card p-6">
-            <div className="text-sm leading-relaxed">{q.text}</div>
-            <div className="mt-5 flex items-center justify-between">
-              <div>
-                <div className="text-sm font-semibold">{q.name}</div>
-                <div className="rx-muted text-xs">{q.role}</div>
-              </div>
-              <span className="rx-pill ml-1">
-                <Sparkles size={16} /> {q.badge}
-              </span>
-            </div>
-          </FadeIn>
-        ))}
       </div>
     </section>
   );
