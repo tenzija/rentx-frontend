@@ -163,7 +163,7 @@ function LanguageToggle({
       <span className="text-xs font-semibold tracking-wide">
         {locale === "en" ? "EN" : "SR"}
       </span>
-    </button>
+    </button> 
   );
 }
 
