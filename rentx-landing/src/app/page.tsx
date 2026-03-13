@@ -47,7 +47,22 @@ function t(locale: Locale, en: string, sr: string): string {
   return locale === "sr" ? sr : en;
 }
 
+const THEME_STORAGE_KEY = "theme";
+
+function readStoredTheme(): "light" | "dark" | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return storedTheme === "dark" || storedTheme === "light" ? storedTheme : null;
+  } catch {
+    return null;
+  }
+}
+
 function getPreferredTheme(): "light" | "dark" {
+  const storedTheme = readStoredTheme();
+  if (storedTheme) return storedTheme;
+
   if (
     typeof document !== "undefined" &&
     document.documentElement.classList.contains("dark")
@@ -204,23 +219,78 @@ function ScrollProgress() {
 
 type VideoBackdropProps = {
   src: string;
+  fallbackSrc?: string;
   overlay?: boolean;
   zoom?: number;
 };
 
-function VideoBackdrop({ src, overlay = true, zoom = 1 }: VideoBackdropProps) {
+function getVideoType(src: string): "video/mp4" | "video/webm" {
+  return src.endsWith(".mp4") ? "video/mp4" : "video/webm";
+}
+
+function supportsWebmPlayback(): boolean {
+  if (typeof document === "undefined") return true;
+
+  const videoEl = document.createElement("video");
+  return (
+    videoEl.canPlayType('video/webm; codecs="vp9, opus"') !== "" ||
+    videoEl.canPlayType('video/webm; codecs="vp8, vorbis"') !== "" ||
+    videoEl.canPlayType("video/webm") !== ""
+  );
+}
+
+function VideoBackdrop({
+  src,
+  fallbackSrc,
+  overlay = true,
+  zoom = 1,
+}: VideoBackdropProps) {
+  const videoRef = React.useRef<HTMLVideoElement | null>(null);
+
+  React.useEffect(() => {
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+
+    videoEl.defaultMuted = true;
+    videoEl.muted = true;
+    videoEl.setAttribute("playsinline", "true");
+
+    const attemptPlay = () => {
+      const playPromise = videoEl.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+          // Ignore autoplay rejections (browser policy / power-saving mode).
+        });
+      }
+    };
+
+    if (videoEl.readyState >= 2) {
+      attemptPlay();
+      return;
+    }
+
+    videoEl.addEventListener("loadeddata", attemptPlay, { once: true });
+    return () => {
+      videoEl.removeEventListener("loadeddata", attemptPlay);
+    };
+  }, [src, fallbackSrc]);
+
   return (
     <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
       <video
+        ref={videoRef}
         className="h-full w-full object-cover"
-        src={src}
         style={{ transform: `scale(${zoom})`, transformOrigin: "center" }}
         autoPlay
+        defaultMuted
         muted
         loop
         playsInline
-        preload="metadata"
-      />
+        preload="auto"
+      >
+        <source src={src} type={getVideoType(src)} />
+        {fallbackSrc ? <source src={fallbackSrc} type={getVideoType(fallbackSrc)} /> : null}
+      </video>
       {overlay && (
         <div
           className="absolute inset-0"
@@ -757,13 +827,14 @@ function Features() {
 function StickyHowItWorks() {
   const locale = useLocale();
   const { resolvedTheme } = useTheme();
-  const [previewTheme, setPreviewTheme] = React.useState<"light" | "dark">(() => {
-    if (resolvedTheme === "dark" || resolvedTheme === "light") {
-      return resolvedTheme;
-    }
+  const [previewTheme, setPreviewTheme] = React.useState<"light" | "dark" | null>(
+    null
+  );
+  const [canUseWebm, setCanUseWebm] = React.useState<boolean | null>(null);
 
-    return getPreferredTheme();
-  });
+  React.useEffect(() => {
+    setCanUseWebm(supportsWebmPlayback());
+  }, []);
 
   React.useEffect(() => {
     if (resolvedTheme === "dark" || resolvedTheme === "light") {
@@ -775,7 +846,15 @@ function StickyHowItWorks() {
   }, [resolvedTheme]);
 
   const previewVideoSrc =
-    previewTheme === "dark" ? "/videos/dark_demo.webm" : "/videos/light_demo.webm";
+    previewTheme === null || canUseWebm === null
+      ? null
+      : canUseWebm
+        ? previewTheme === "dark"
+          ? "/videos/dark_demo.webm"
+          : "/videos/light_demo.webm"
+        : "/videos/hero.mp4";
+  const previewVideoFallbackSrc =
+    canUseWebm === true ? "/videos/hero.mp4" : undefined;
   const steps = [
     {
       title: t(locale, "Discover and qualify", "Pronadji i proceni"),
@@ -871,12 +950,17 @@ function StickyHowItWorks() {
 
             <div className="mt-5 overflow-hidden rounded-2xl border border-[color:var(--border)]">
               <div className="relative aspect-[16/10]">
-                <VideoBackdrop
-                  key={previewVideoSrc}
-                  src={previewVideoSrc}
-                  overlay={false}
-                  zoom={1.05}
-                />
+                {previewVideoSrc ? (
+                  <VideoBackdrop
+                    key={previewVideoSrc}
+                    src={previewVideoSrc}
+                    fallbackSrc={previewVideoFallbackSrc}
+                    overlay={false}
+                    zoom={1.05}
+                  />
+                ) : (
+                  <div className="absolute inset-0 bg-[color:var(--surface)]/85" />
+                )}
                 <div
                   className="absolute inset-0 md:hidden"
                   style={{
