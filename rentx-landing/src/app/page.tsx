@@ -47,6 +47,22 @@ function t(locale: Locale, en: string, sr: string): string {
   return locale === "sr" ? sr : en;
 }
 
+function getPreferredTheme(): "light" | "dark" {
+  if (
+    typeof document !== "undefined" &&
+    document.documentElement.classList.contains("dark")
+  ) {
+    return "dark";
+  }
+
+  const prefersDark =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+  return prefersDark ? "dark" : "light";
+}
+
 function readLocaleFromCookie(): Locale | null {
   if (typeof document === "undefined") return null;
   const localeCookie = document.cookie
@@ -741,9 +757,13 @@ function Features() {
 function StickyHowItWorks() {
   const locale = useLocale();
   const { resolvedTheme } = useTheme();
-  const [previewTheme, setPreviewTheme] = React.useState<"light" | "dark" | null>(
-    null
-  );
+  const [previewTheme, setPreviewTheme] = React.useState<"light" | "dark">(() => {
+    if (resolvedTheme === "dark" || resolvedTheme === "light") {
+      return resolvedTheme;
+    }
+
+    return getPreferredTheme();
+  });
 
   React.useEffect(() => {
     if (resolvedTheme === "dark" || resolvedTheme === "light") {
@@ -751,31 +771,11 @@ function StickyHowItWorks() {
       return;
     }
 
-    if (
-      typeof document !== "undefined" &&
-      document.documentElement.classList.contains("dark")
-    ) {
-      setPreviewTheme("dark");
-      return;
-    }
-
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-color-scheme: dark)").matches
-    ) {
-      setPreviewTheme("dark");
-      return;
-    }
-
-    setPreviewTheme("light");
+    setPreviewTheme(getPreferredTheme());
   }, [resolvedTheme]);
 
   const previewVideoSrc =
-    previewTheme === null
-      ? null
-      : previewTheme === "dark"
-        ? "/videos/dark_demo.webm"
-        : "/videos/light_demo.webm";
+    previewTheme === "dark" ? "/videos/dark_demo.webm" : "/videos/light_demo.webm";
   const steps = [
     {
       title: t(locale, "Discover and qualify", "Pronadji i proceni"),
@@ -871,16 +871,12 @@ function StickyHowItWorks() {
 
             <div className="mt-5 overflow-hidden rounded-2xl border border-[color:var(--border)]">
               <div className="relative aspect-[16/10]">
-                {previewVideoSrc ? (
-                  <VideoBackdrop
-                    key={previewVideoSrc}
-                    src={previewVideoSrc}
-                    overlay={false}
-                    zoom={1.05}
-                  />
-                ) : (
-                  <div className="absolute inset-0 bg-[color:var(--surface)]/85" />
-                )}
+                <VideoBackdrop
+                  key={previewVideoSrc}
+                  src={previewVideoSrc}
+                  overlay={false}
+                  zoom={1.05}
+                />
                 <div
                   className="absolute inset-0 md:hidden"
                   style={{
