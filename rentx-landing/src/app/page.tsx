@@ -774,8 +774,8 @@ function StickyHowItWorks() {
     previewTheme === null
       ? null
       : previewTheme === "dark"
-        ? "/videos/dark_demo.webm"
-        : "/videos/light_demo.webm";
+        ? "/videos/dark_demo.mp4"
+        : "/videos/light_demo.mp4";
   const steps = [
     {
       title: t(locale, "Discover and qualify", "Pronadji i proceni"),
