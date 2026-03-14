@@ -100,6 +100,50 @@ function sleep(ms: number) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
+function defaultExplorerBaseUrl(chainId?: bigint) {
+  switch (chainId) {
+    case 1n:
+      return "https://etherscan.io";
+    case 11155111n:
+      return "https://sepolia.etherscan.io";
+    case 137n:
+      return "https://polygonscan.com";
+    case 80002n:
+      return "https://amoy.polygonscan.com";
+    case 56n:
+      return "https://bscscan.com";
+    case 97n:
+      return "https://testnet.bscscan.com";
+    case 43114n:
+      return "https://snowtrace.io";
+    case 43113n:
+      return "https://testnet.snowtrace.io";
+    case 10n:
+      return "https://optimistic.etherscan.io";
+    case 11155420n:
+      return "https://sepolia-optimism.etherscan.io";
+    case 42161n:
+      return "https://arbiscan.io";
+    case 421614n:
+      return "https://sepolia.arbiscan.io";
+    case 8453n:
+      return "https://basescan.org";
+    case 84532n:
+      return "https://sepolia.basescan.org";
+    default:
+      return "";
+  }
+}
+
+const SUCCESS_PARTICLES = [
+  { top: "14%", left: "11%", size: 8, delay: 0.02, color: "rgba(242,201,76,0.95)" },
+  { top: "19%", left: "88%", size: 7, delay: 0.08, color: "rgba(255,238,181,0.95)" },
+  { top: "56%", left: "7%", size: 7, delay: 0.14, color: "rgba(200,155,44,0.96)" },
+  { top: "62%", left: "93%", size: 6, delay: 0.2, color: "rgba(242,201,76,0.94)" },
+  { top: "87%", left: "17%", size: 8, delay: 0.26, color: "rgba(255,230,150,0.93)" },
+  { top: "84%", left: "82%", size: 7, delay: 0.32, color: "rgba(200,155,44,0.9)" },
+] as const;
+
 export default function ReserveWidget({ service }: { service: Service }) {
   const marketplaceAddress = process.env.NEXT_PUBLIC_MARKETPLACE_ADDRESS ?? "";
   const expectedChainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID ?? "0");
@@ -120,6 +164,15 @@ export default function ReserveWidget({ service }: { service: Service }) {
   const [txHash, setTxHash] = React.useState<string | null>(null);
   const [mintedTokenIds, setMintedTokenIds] = React.useState<string[]>([]);
   const [successModalOpen, setSuccessModalOpen] = React.useState(false);
+  const explorerBaseUrl = React.useMemo(() => {
+    const configured = String(process.env.NEXT_PUBLIC_BLOCK_EXPLORER_URL ?? "").trim();
+    if (configured) return configured.replace(/\/+$/g, "");
+    return defaultExplorerBaseUrl(expectedChainId);
+  }, [expectedChainId]);
+  const txExplorerUrl = React.useMemo(() => {
+    if (!txHash || !explorerBaseUrl) return "";
+    return `${explorerBaseUrl}/tx/${txHash}`;
+  }, [explorerBaseUrl, txHash]);
   const reduceMotion = useReducedMotion();
 
   const mintedSummary = React.useMemo(() => {
@@ -1044,7 +1097,19 @@ export default function ReserveWidget({ service }: { service: Service }) {
 
         {txHash && (
           <div className="rx-muted text-xs break-all">
-            Transaction hash: <span className="font-semibold">{txHash}</span>
+            Transaction hash:{" "}
+            {txExplorerUrl ? (
+              <a
+                href={txExplorerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[color:var(--gold2)] underline-offset-2 hover:underline"
+              >
+                {txHash}
+              </a>
+            ) : (
+              <span className="font-semibold">{txHash}</span>
+            )}
           </div>
         )}
 
@@ -1085,57 +1150,103 @@ export default function ReserveWidget({ service }: { service: Service }) {
 
             <motion.div
               className="relative w-full max-w-xl overflow-hidden rounded-[2rem] border border-[color:var(--border)] bg-[color:var(--surface)]/95 p-6 shadow-[0_30px_90px_rgba(0,0,0,0.5)] sm:p-8"
-              initial={{ opacity: 0, y: reduceMotion ? 0 : 30, scale: reduceMotion ? 1 : 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: reduceMotion ? 0 : 18, scale: 0.98 }}
-              transition={{ duration: 0.3, ease: "easeOut" }}
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 56, scale: 0.84, rotateX: 12 }}
+              animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, rotateX: 0 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.95, rotateX: 5 }}
+              transition={
+                reduceMotion
+                  ? { duration: 0.24, ease: "easeOut" }
+                  : { type: "spring", stiffness: 330, damping: 24, mass: 0.9 }
+              }
+              style={{ transformPerspective: 1200 }}
             >
               <div className="pointer-events-none absolute inset-0">
                 <div
                   className="absolute inset-0"
                   style={{
                     background:
-                      "radial-gradient(600px circle at 12% 15%, rgba(242,201,76,0.22), transparent 55%), radial-gradient(620px circle at 88% 14%, rgba(200,155,44,0.18), transparent 56%), linear-gradient(160deg, color-mix(in srgb, var(--surface) 94%, transparent), color-mix(in srgb, var(--surface) 82%, transparent))",
+                      "radial-gradient(620px circle at 12% 15%, rgba(242,201,76,0.28), transparent 57%), radial-gradient(650px circle at 88% 14%, rgba(200,155,44,0.24), transparent 58%), linear-gradient(160deg, color-mix(in srgb, var(--surface) 93%, transparent), color-mix(in srgb, var(--surface) 80%, transparent))",
                   }}
                 />
 
                 <motion.div
-                  className="absolute -left-10 -top-14 h-52 w-52 rounded-full blur-3xl"
+                  className="absolute -left-16 -top-20 h-64 w-64 rounded-full blur-3xl"
                   style={{
                     background:
-                      "radial-gradient(circle, rgba(242,201,76,0.54) 0%, rgba(242,201,76,0) 72%)",
+                      "radial-gradient(circle, rgba(242,201,76,0.72) 0%, rgba(242,201,76,0) 72%)",
                   }}
                   animate={
                     reduceMotion
                       ? undefined
-                      : { x: [0, 22, -8, 0], y: [0, -16, 10, 0], scale: [1, 1.1, 0.96, 1] }
+                      : { x: [0, 34, -10, 0], y: [0, -22, 14, 0], scale: [1, 1.18, 0.94, 1] }
                   }
-                  transition={reduceMotion ? undefined : { duration: 9, repeat: Infinity, ease: "easeInOut" }}
+                  transition={reduceMotion ? undefined : { duration: 4.4, repeat: Infinity, ease: "easeInOut" }}
                 />
 
                 <motion.div
-                  className="absolute -bottom-16 -right-10 h-60 w-60 rounded-full blur-3xl"
+                  className="absolute -bottom-24 -right-16 h-72 w-72 rounded-full blur-3xl"
                   style={{
                     background:
-                      "radial-gradient(circle, rgba(200,155,44,0.52) 0%, rgba(200,155,44,0) 74%)",
+                      "radial-gradient(circle, rgba(200,155,44,0.68) 0%, rgba(200,155,44,0) 74%)",
                   }}
                   animate={
                     reduceMotion
                       ? undefined
-                      : { x: [0, -16, 10, 0], y: [0, 18, -8, 0], scale: [1, 1.12, 0.95, 1] }
+                      : { x: [0, -24, 14, 0], y: [0, 24, -12, 0], scale: [1, 1.16, 0.93, 1] }
                   }
-                  transition={reduceMotion ? undefined : { duration: 10, repeat: Infinity, ease: "easeInOut" }}
+                  transition={reduceMotion ? undefined : { duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
                 />
 
                 <motion.div
-                  className="absolute -inset-x-10 top-[-22%] h-1/2 blur-2xl"
+                  className="absolute -inset-x-12 top-[-26%] h-[54%] blur-2xl"
                   style={{
                     background:
-                      "linear-gradient(180deg, transparent 0%, rgba(242,201,76,0.45) 56%, transparent 100%)",
+                      "linear-gradient(180deg, transparent 0%, rgba(242,201,76,0.52) 54%, transparent 100%)",
                   }}
-                  animate={reduceMotion ? undefined : { y: [0, 18, -12, 0], x: [0, 16, 0] }}
-                  transition={reduceMotion ? undefined : { duration: 7.5, repeat: Infinity, ease: "easeInOut" }}
+                  animate={reduceMotion ? undefined : { y: [0, 28, -14, 0], x: [0, 22, 0] }}
+                  transition={reduceMotion ? undefined : { duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
                 />
+
+                <motion.div
+                  className="absolute -inset-x-12 top-[-40%] h-[70%] rotate-[8deg] blur-xl"
+                  style={{
+                    background:
+                      "linear-gradient(90deg, transparent 0%, rgba(255,236,167,0.74) 45%, rgba(255,240,186,0.3) 55%, transparent 100%)",
+                  }}
+                  initial={{ opacity: 0 }}
+                  animate={reduceMotion ? { opacity: 0 } : { opacity: [0, 0.86, 0], x: ["-32%", "14%", "44%"] }}
+                  transition={{ duration: 1.05, ease: "easeOut", delay: 0.16 }}
+                />
+
+                {!reduceMotion &&
+                  SUCCESS_PARTICLES.map((particle, idx) => (
+                    <motion.span
+                      key={`${particle.top}-${particle.left}-${idx}`}
+                      className="absolute rounded-full"
+                      style={{
+                        top: particle.top,
+                        left: particle.left,
+                        width: particle.size,
+                        height: particle.size,
+                        backgroundColor: particle.color,
+                        boxShadow: `0 0 18px ${particle.color}`,
+                      }}
+                      initial={{ opacity: 0, scale: 0 }}
+                      animate={{
+                        opacity: [0, 1, 0],
+                        scale: [0.4, 1.15, 0.8],
+                        y: [0, -22, -36],
+                        x: [0, idx % 2 === 0 ? 8 : -8, idx % 2 === 0 ? -4 : 4],
+                      }}
+                      transition={{
+                        duration: 1.35,
+                        delay: 0.3 + particle.delay,
+                        ease: "easeOut",
+                        repeat: Infinity,
+                        repeatDelay: 2.2,
+                      }}
+                    />
+                  ))}
               </div>
 
               <button
@@ -1148,33 +1259,113 @@ export default function ReserveWidget({ service }: { service: Service }) {
               </button>
 
               <div className="relative z-10">
-                <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-[color:var(--gold)] to-[color:var(--gold2)] text-[#0a0a0b]">
-                  <CheckCircle2 size={26} />
+                <div className="relative mx-auto h-16 w-16">
+                  {!reduceMotion && (
+                    <>
+                      <motion.div
+                        className="absolute inset-0 rounded-2xl border border-[color:var(--gold2)]/60"
+                        animate={{ opacity: [0.7, 0], scale: [1, 1.46] }}
+                        transition={{ duration: 1.2, ease: "easeOut", repeat: Infinity, repeatDelay: 0.15 }}
+                      />
+                      <motion.div
+                        className="absolute inset-0 rounded-2xl border border-[color:var(--gold)]/50"
+                        animate={{ opacity: [0.55, 0], scale: [1, 1.68] }}
+                        transition={{ duration: 1.2, ease: "easeOut", repeat: Infinity, delay: 0.36, repeatDelay: 0.15 }}
+                      />
+                    </>
+                  )}
+
+                  <motion.div
+                    className="relative z-10 grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-[color:var(--gold)] to-[color:var(--gold2)] text-[#0a0a0b] shadow-[0_18px_45px_rgba(242,201,76,0.42)]"
+                    initial={reduceMotion ? { opacity: 1 } : { scale: 0.82, rotate: -8 }}
+                    animate={reduceMotion ? { opacity: 1 } : { scale: [0.82, 1.08, 1], rotate: [-8, 4, 0] }}
+                    transition={
+                      reduceMotion
+                        ? undefined
+                        : { duration: 0.65, ease: [0.22, 1, 0.36, 1], delay: 0.05, times: [0, 0.72, 1] }
+                    }
+                  >
+                    <motion.div
+                      initial={reduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.66 }}
+                      animate={reduceMotion ? { opacity: 1 } : { opacity: [0, 1, 1], scale: [0.66, 1.2, 1] }}
+                      transition={
+                        reduceMotion
+                          ? undefined
+                          : { duration: 0.55, ease: "easeOut", delay: 0.16, times: [0, 0.66, 1] }
+                      }
+                    >
+                      <CheckCircle2 size={28} />
+                    </motion.div>
+                  </motion.div>
                 </div>
 
-                <div className="rx-pill mx-auto mt-4 w-fit">
+                <motion.div
+                  className="rx-pill mx-auto mt-4 w-fit"
+                  initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 14, scale: 0.9 }}
+                  animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+                  transition={reduceMotion ? undefined : { duration: 0.36, delay: 0.1, ease: "easeOut" }}
+                >
                   <Sparkles size={14} />
                   Purchase confirmed
-                </div>
+                </motion.div>
 
-                <h3 id="purchase-success-title" className="mt-4 text-center text-2xl font-semibold tracking-tight font-display">
+                <motion.h3
+                  id="purchase-success-title"
+                  className="mt-4 text-center text-2xl font-semibold tracking-tight font-display"
+                  initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
+                  animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                  transition={reduceMotion ? undefined : { duration: 0.38, delay: 0.16, ease: "easeOut" }}
+                >
                   {mintedSummary}
-                </h3>
+                </motion.h3>
 
-                <p className="rx-muted mt-3 text-center text-sm sm:text-[15px]">
+                <motion.p
+                  className="rx-muted mt-3 text-center text-sm sm:text-[15px]"
+                  initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
+                  animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                  transition={reduceMotion ? undefined : { duration: 0.36, delay: 0.23, ease: "easeOut" }}
+                >
                   Your purchase is now confirmed on-chain. Open your pass to unlock apartment entry access or continue the
                   ownership handoff flow.
-                </p>
+                </motion.p>
 
-                <div className="mt-5 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/55 px-4 py-3 text-xs">
+                <motion.div
+                  className="mt-5 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/55 px-4 py-3 text-xs"
+                  initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 10, scale: 0.98 }}
+                  animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+                  transition={reduceMotion ? undefined : { duration: 0.34, delay: 0.3, ease: "easeOut" }}
+                >
                   <div className="rx-muted">Transaction</div>
-                  <div className="mt-1 font-semibold">{shortHash(txHash)}</div>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    {txExplorerUrl ? (
+                      <>
+                        <a
+                          href={txExplorerUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-[color:var(--gold2)] underline-offset-2 hover:underline"
+                        >
+                          {shortHash(txHash)}
+                        </a>
+                        <a
+                          href={txExplorerUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rx-muted text-[11px] uppercase tracking-[0.08em] transition hover:text-[color:var(--gold2)]"
+                        >
+                          Open explorer
+                        </a>
+                      </>
+                    ) : (
+                      <div className="font-semibold">{shortHash(txHash)}</div>
+                    )}
+                  </div>
                   {mintedTokenIds.length > 0 ? (
                     <div className="rx-muted mt-2">
                       Pass IDs: <span className="font-semibold text-[color:var(--text)]">{mintedTokenIds.join(", ")}</span>
                     </div>
                   ) : null}
-                </div>
+                </motion.div>
 
                 <div className="mt-6 flex justify-center">
                   <Link
