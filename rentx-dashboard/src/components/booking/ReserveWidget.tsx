@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { ethers } from "ethers";
-import { ArrowRight, ChevronDown, Calendar } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowRight, Calendar, CheckCircle2, ChevronDown, Sparkles, X } from "lucide-react";
 
 import {
   FormControl,
@@ -38,10 +40,34 @@ const ERC20_ABI = [
   "function allowance(address owner,address spender) view returns (uint256)",
   "function approve(address spender,uint256 amount) returns (bool)",
 ];
+const ERC20_SYMBOL_ABI = ["function symbol() view returns (string)"] as const;
 
 function shortAddr(a: string) {
   if (!a?.startsWith("0x") || a.length < 10) return a ?? "";
-  return `${a.slice(0, 6)}…${a.slice(-4)}`;
+  return `${a.slice(0, 6)}...${a.slice(-4)}`;
+}
+
+function normalizeTokenAddress(value?: string | null) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  if (/^0x0+$/i.test(raw)) return ethers.ZeroAddress;
+  if (ethers.isAddress(raw)) return ethers.getAddress(raw);
+  return raw;
+}
+
+function getInjectedEip1193Provider(): ethers.Eip1193Provider | null {
+  const ethereum = (window as Window & { ethereum?: unknown }).ethereum;
+  if (!ethereum || typeof ethereum !== "object") return null;
+  if (!("request" in ethereum) || typeof (ethereum as { request?: unknown }).request !== "function") {
+    return null;
+  }
+  return ethereum as ethers.Eip1193Provider;
+}
+
+function shortHash(value?: string | null) {
+  if (!value) return "N/A";
+  if (value.length <= 16) return value;
+  return `${value.slice(0, 10)}...${value.slice(-8)}`;
 }
 
 function toUnixSeconds(dateStr: string): number {
@@ -87,11 +113,102 @@ export default function ReserveWidget({ service }: { service: Service }) {
   const [paymentToken, setPaymentToken] = React.useState<string>(
     service.pricing?.[0]?.paymentToken ?? ethers.ZeroAddress
   );
+  const [tokenSymbolByAddress, setTokenSymbolByAddress] = React.useState<Record<string, string>>({});
 
   const [loading, setLoading] = React.useState(false);
   const [err, setErr] = React.useState<string | null>(null);
   const [txHash, setTxHash] = React.useState<string | null>(null);
   const [mintedTokenIds, setMintedTokenIds] = React.useState<string[]>([]);
+  const [successModalOpen, setSuccessModalOpen] = React.useState(false);
+  const reduceMotion = useReducedMotion();
+
+  const mintedSummary = React.useMemo(() => {
+    if (mintedTokenIds.length === 0) return "Property Access Pass ready";
+    if (mintedTokenIds.length === 1) return `Property Access Pass #${mintedTokenIds[0]}`;
+    return `${mintedTokenIds.length} Property Access Passes ready`;
+  }, [mintedTokenIds]);
+
+  React.useEffect(() => {
+    if (!successModalOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSuccessModalOpen(false);
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [successModalOpen]);
+
+  React.useEffect(() => {
+    let cancelled = false;
+
+    async function loadPaymentTokenSymbols() {
+      const tokens = Array.from(
+        new Set(
+          (service.pricing ?? [])
+            .map((price) => normalizeTokenAddress(price.paymentToken))
+            .filter((token) => token.length > 0)
+        )
+      );
+
+      if (tokens.length === 0) {
+        if (!cancelled) setTokenSymbolByAddress({});
+        return;
+      }
+
+      const ethereum = getInjectedEip1193Provider();
+      const rpcUrl = process.env.NEXT_PUBLIC_RPC_URL ?? "";
+      const provider =
+        ethereum
+          ? new ethers.BrowserProvider(ethereum)
+          : rpcUrl
+          ? new ethers.JsonRpcProvider(rpcUrl)
+          : null;
+
+      const nextSymbols: Record<string, string> = {};
+
+      await Promise.all(
+        tokens.map(async (token) => {
+          if (token === ethers.ZeroAddress) {
+            nextSymbols[token] = "Native";
+            return;
+          }
+
+          if (!ethers.isAddress(token)) {
+            nextSymbols[token] = shortAddr(token);
+            return;
+          }
+
+          if (!provider) {
+            nextSymbols[token] = shortAddr(token);
+            return;
+          }
+
+          try {
+            const contract = new ethers.Contract(token, ERC20_SYMBOL_ABI, provider);
+            const symbolRaw = await contract.symbol();
+            const symbol = String(symbolRaw ?? "").trim();
+            nextSymbols[token] = symbol || shortAddr(token);
+          } catch {
+            nextSymbols[token] = shortAddr(token);
+          }
+        })
+      );
+
+      if (!cancelled) setTokenSymbolByAddress(nextSymbols);
+    }
+
+    void loadPaymentTokenSymbols();
+    return () => {
+      cancelled = true;
+    };
+  }, [service.pricing]);
 
   /**
    * RX look for MUI outlined fields:
@@ -131,7 +248,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
         borderWidth: "1px !important",
       },
 
-      // ✅ Regular input text (Select, etc.)
+      // Regular input text (Select, etc.)
       "& input, & .MuiInputBase-input, & .MuiPickersInputBase-input, & .MuiPickersOutlinedInput-input, & .MuiOutlinedInput-input": {
         color: "var(--text) !important",
         WebkitTextFillColor: "var(--text) !important",
@@ -147,7 +264,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
         transition: "background-color 999999s ease-out 0s",
       },
 
-      // ✅ DatePicker visible text is NOT an input — it's PickersSectionList (spans/div)
+      // DatePicker visible text is not an input; it is PickersSectionList (spans/div).
       "& .MuiPickersSectionList-root": {
         color: "var(--text) !important",
         caretColor: "var(--text)",
@@ -175,7 +292,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
     []
   );
 
-  // ✅ Compact version just for Start/End fields (smaller)
+  // Compact version just for Start/End fields (smaller)
   const rxDateFieldSx = React.useMemo(
     () => ({
       ...rxOutlinedSx,
@@ -272,7 +389,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
         borderColor: "color-mix(in srgb, var(--gold2) 70%, transparent)",
       },
 
-      // ✅ Month / Year buttons (these are often the leftover blue ones)
+      // Month / Year buttons (these are often the leftover blue ones)
       "& .MuiPickersMonth-monthButton, & .MuiPickersYear-yearButton": {
         color: "var(--text)",
         fontFamily: "var(--font-body)",
@@ -292,7 +409,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
         backgroundColor: "var(--gold) !important",
       },
 
-      // ✅ Mobile toolbar / selected toolbar text (can be blue on small screens)
+      // Mobile toolbar / selected toolbar text (can be blue on small screens)
       "& .MuiPickersToolbar-root, & .MuiDatePickerToolbar-root": {
         color: "var(--text)",
       },
@@ -303,7 +420,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
         color: "var(--gold2) !important",
       },
 
-      // ✅ Mobile action buttons (OK / Cancel) can be blue by default
+      // Mobile action buttons (OK / Cancel) can be blue by default
       "& .MuiPickersActionBar-root .MuiButton-root": {
         color: "var(--gold2)",
         fontFamily: "var(--font-body)",
@@ -345,7 +462,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
         backgroundColor: "var(--gold) !important",
       },
 
-      // ✅ selected + focusVisible (this is often the leftover blue)
+      // selected + focusVisible (this is often the leftover blue)
       "&.Mui-selected.Mui-focusVisible": {
         backgroundColor: "var(--gold) !important",
         color: "#0a0a0b !important",
@@ -382,7 +499,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
         backgroundColor: "var(--gold) !important",
       },
 
-      // ✅ selected + focusVisible (year/month blue fix)
+      // selected + focusVisible (year/month blue fix)
       "&.Mui-selected.Mui-focusVisible": {
         backgroundColor: "var(--gold) !important",
         color: "#0a0a0b !important",
@@ -397,6 +514,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
       setErr(null);
       setTxHash(null);
       setMintedTokenIds([]);
+      setSuccessModalOpen(false);
 
       if (!marketplaceAddress || !ethers.isAddress(marketplaceAddress)) {
         throw new Error("Missing NEXT_PUBLIC_MARKETPLACE_ADDRESS");
@@ -503,8 +621,13 @@ export default function ReserveWidget({ service }: { service: Service }) {
       setTxHash(tx.hash);
 
       const receipt = await tx.wait();
+      const receiptStatus = Number((receipt as { status?: number | bigint | null } | null)?.status ?? 1);
+      if (receiptStatus !== 1) {
+        throw new Error("Transaction reverted");
+      }
+      setSuccessModalOpen(true);
 
-      // ✅ Extract minted ERC-721 tokenIds from logs (mints = from == 0x0)
+      // Extract minted ERC-721 tokenIds from logs (mints = from == 0x0).
       const minted: string[] = [];
       const wantTo = String(quoteStruct.recipient ?? payer).toLowerCase();
 
@@ -603,7 +726,8 @@ export default function ReserveWidget({ service }: { service: Service }) {
   }
 
   return (
-    <div className="rx-card p-5">
+    <>
+      <div className="rx-card p-5">
       <div className="text-sm font-semibold">Reserve (on-chain)</div>
       <div className="rx-muted mt-2 text-sm">
         This will request a signed quote from your backend and then call the ServiceMarketplace contract.
@@ -622,12 +746,15 @@ export default function ReserveWidget({ service }: { service: Service }) {
               input={<OutlinedInput />}
               renderValue={(val) => {
                 const v = String(val);
-                const isNative = v.toLowerCase() === ethers.ZeroAddress.toLowerCase();
-                const label = isNative ? "Native" : shortAddr(v);
+                const normalized = normalizeTokenAddress(v);
+                const isNative = normalized === ethers.ZeroAddress;
+                const label =
+                  tokenSymbolByAddress[normalized] ??
+                  (isNative ? "Native" : shortAddr(normalized || v));
 
                 return (
                   <Tooltip
-                    title={isNative ? "Native" : v}
+                    title={isNative ? "Native" : normalized || v}
                     placement="top"
                     arrow
                     enterDelay={250}
@@ -695,7 +822,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
                   color: "var(--text)",
                 },
 
-                // ✅ remove MUI focus accent: keep outline neutral + 1px always
+                // Remove MUI focus accent: keep outline neutral + 1px always.
                 "& .MuiOutlinedInput-notchedOutline": {
                   borderColor: "var(--border)",
                   borderWidth: "1px",
@@ -727,9 +854,12 @@ export default function ReserveWidget({ service }: { service: Service }) {
               }}
             >
               {(service.pricing ?? []).map((p) => {
-                const isNative = p.paymentToken === ethers.ZeroAddress;
-                const full = isNative ? "Native" : p.paymentToken;
-                const label = isNative ? "Native" : shortAddr(p.paymentToken);
+                const normalized = normalizeTokenAddress(p.paymentToken);
+                const isNative = normalized === ethers.ZeroAddress;
+                const full = isNative ? "Native" : normalized || p.paymentToken;
+                const label =
+                  tokenSymbolByAddress[normalized] ??
+                  (isNative ? "Native" : shortAddr(normalized || p.paymentToken));
 
                 return (
                   <MenuItem key={p.paymentToken} value={p.paymentToken}>
@@ -804,7 +934,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
             min={1}
             value={units}
             onChange={(e) => setUnits(Number(e.target.value))}
-            // ✅ stop mouse wheel changing the value
+            // Stop mouse wheel from changing the value.
             onWheel={(e) => {
               (e.currentTarget as HTMLInputElement).blur();
             }}
@@ -928,6 +1058,138 @@ export default function ReserveWidget({ service }: { service: Service }) {
           {loading ? "Reserving..." : "Reserve now"} <ArrowRight size={16} />
         </button>
       </div>
-    </div>
+      </div>
+
+      <AnimatePresence>
+        {successModalOpen && (
+          <motion.div
+            className="fixed inset-0 z-[120] grid place-items-center p-4 sm:p-6"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.28, ease: "easeOut" }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="purchase-success-title"
+          >
+            <motion.button
+              type="button"
+              aria-label="Close success modal"
+              className="absolute inset-0 bg-black/70 backdrop-blur-md"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.24, ease: "easeOut" }}
+              onClick={() => setSuccessModalOpen(false)}
+            />
+
+            <motion.div
+              className="relative w-full max-w-xl overflow-hidden rounded-[2rem] border border-[color:var(--border)] bg-[color:var(--surface)]/95 p-6 shadow-[0_30px_90px_rgba(0,0,0,0.5)] sm:p-8"
+              initial={{ opacity: 0, y: reduceMotion ? 0 : 30, scale: reduceMotion ? 1 : 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: reduceMotion ? 0 : 18, scale: 0.98 }}
+              transition={{ duration: 0.3, ease: "easeOut" }}
+            >
+              <div className="pointer-events-none absolute inset-0">
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      "radial-gradient(600px circle at 12% 15%, rgba(242,201,76,0.22), transparent 55%), radial-gradient(620px circle at 88% 14%, rgba(200,155,44,0.18), transparent 56%), linear-gradient(160deg, color-mix(in srgb, var(--surface) 94%, transparent), color-mix(in srgb, var(--surface) 82%, transparent))",
+                  }}
+                />
+
+                <motion.div
+                  className="absolute -left-10 -top-14 h-52 w-52 rounded-full blur-3xl"
+                  style={{
+                    background:
+                      "radial-gradient(circle, rgba(242,201,76,0.54) 0%, rgba(242,201,76,0) 72%)",
+                  }}
+                  animate={
+                    reduceMotion
+                      ? undefined
+                      : { x: [0, 22, -8, 0], y: [0, -16, 10, 0], scale: [1, 1.1, 0.96, 1] }
+                  }
+                  transition={reduceMotion ? undefined : { duration: 9, repeat: Infinity, ease: "easeInOut" }}
+                />
+
+                <motion.div
+                  className="absolute -bottom-16 -right-10 h-60 w-60 rounded-full blur-3xl"
+                  style={{
+                    background:
+                      "radial-gradient(circle, rgba(200,155,44,0.52) 0%, rgba(200,155,44,0) 74%)",
+                  }}
+                  animate={
+                    reduceMotion
+                      ? undefined
+                      : { x: [0, -16, 10, 0], y: [0, 18, -8, 0], scale: [1, 1.12, 0.95, 1] }
+                  }
+                  transition={reduceMotion ? undefined : { duration: 10, repeat: Infinity, ease: "easeInOut" }}
+                />
+
+                <motion.div
+                  className="absolute -inset-x-10 top-[-22%] h-1/2 blur-2xl"
+                  style={{
+                    background:
+                      "linear-gradient(180deg, transparent 0%, rgba(242,201,76,0.45) 56%, transparent 100%)",
+                  }}
+                  animate={reduceMotion ? undefined : { y: [0, 18, -12, 0], x: [0, 16, 0] }}
+                  transition={reduceMotion ? undefined : { duration: 7.5, repeat: Infinity, ease: "easeInOut" }}
+                />
+              </div>
+
+              <button
+                type="button"
+                className="absolute right-4 top-4 z-20 grid h-9 w-9 place-items-center rounded-full border border-[color:var(--border)] bg-[color:var(--bg)]/75 text-[color:var(--muted)] transition hover:text-[color:var(--text)]"
+                onClick={() => setSuccessModalOpen(false)}
+                aria-label="Close success modal"
+              >
+                <X size={16} />
+              </button>
+
+              <div className="relative z-10">
+                <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-[color:var(--gold)] to-[color:var(--gold2)] text-[#0a0a0b]">
+                  <CheckCircle2 size={26} />
+                </div>
+
+                <div className="rx-pill mx-auto mt-4 w-fit">
+                  <Sparkles size={14} />
+                  Purchase confirmed
+                </div>
+
+                <h3 id="purchase-success-title" className="mt-4 text-center text-2xl font-semibold tracking-tight font-display">
+                  {mintedSummary}
+                </h3>
+
+                <p className="rx-muted mt-3 text-center text-sm sm:text-[15px]">
+                  Your purchase is now confirmed on-chain. Open your pass to unlock apartment entry access or continue the
+                  ownership handoff flow.
+                </p>
+
+                <div className="mt-5 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/55 px-4 py-3 text-xs">
+                  <div className="rx-muted">Transaction</div>
+                  <div className="mt-1 font-semibold">{shortHash(txHash)}</div>
+                  {mintedTokenIds.length > 0 ? (
+                    <div className="rx-muted mt-2">
+                      Pass IDs: <span className="font-semibold text-[color:var(--text)]">{mintedTokenIds.join(", ")}</span>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="mt-6 flex justify-center">
+                  <Link
+                    href="/profile/nfts"
+                    className="rx-btn rx-btn-primary min-w-[240px] justify-center"
+                    onClick={() => setSuccessModalOpen(false)}
+                  >
+                    View Property Access Pass <ArrowRight size={16} />
+                  </Link>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
