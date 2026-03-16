@@ -372,7 +372,7 @@ function Hero() {
                 },
                 {
                   k: t(locale, "Global reach", "Bez granica"),
-                  v: t(locale, "Start local to scale", "Pocni lokalno i siri se"),
+                  v: t(locale, "Start local and  scale", "Pocni lokalno i siri se"),
                 },
                 {
                   k: t(locale, "Modern and intuitive design", "Moderan i intuitivan dizajn"),
@@ -682,7 +682,7 @@ function Features() {
             desc={t(
               locale,
               "A landing page with a modern identity and clear storytelling through each section.",
-              "Landing strana sa modernim identitetom i jasnom naracijom kroz svaki deo stranice."
+              "Landing strana sa modernim identitetom i jasnom naracijom kroz svaki deo price."
             )}
           />
 
@@ -781,13 +781,13 @@ function StickyHowItWorks() {
       title: t(locale, "Discover and qualify", "Pronadji i proceni"),
       desc: t(
         locale,
-        "Browse curated listings, verify availability, and see clear payment options.",
-        "Pregledaj kurirane oglase, proveri dostupnost i vidi jasne opcije placanja."
+        "Browse verified listings, verify availability, and see clear payment options.",
+        "Pregledaj verifikovane oglase, proveri dostupnost i vidi jasne opcije placanja."
       ),
       pills:
         locale === "sr"
-          ? ["Kurirani oglasi", "Jasna dostupnost", "Opcije placanja"]
-          : ["Curated listings", "Clear availability", "Payment options"],
+          ? ["Verifikovani oglasi", "Jasna dostupnost", "Opcije placanja"]
+          : ["Verified listings", "Clear availability", "Payment options"],
     },
     {
       title: t(locale, "Reserve with crypto", "Rezervisi kriptom"),
@@ -846,8 +846,8 @@ function StickyHowItWorks() {
           eyebrow={t(locale, "How it works", "Kako platforma funkcionise")}
           title={t(
             locale,
-            "A modern flow for property purchases and reservations",
-            "Savremen proces za kupovinu i rezervaciju nekretnina"
+            "A modern flow for property purchases and / or reservations",
+            "Savremen proces za kupovinu i / ili rezervaciju nekretnina"
           )}
           desc={t(
             locale,
@@ -1121,7 +1121,7 @@ function ListingsPreview() {
             eyebrow={t(locale, "Listings", "Oglasi")}
             title={t(
               locale,
-              "Present listings in a clear and easy-to-scan layout",
+              "Present your listings in a clear and easy-to-scan layout",
               "Prikazi ponudu kroz jasan i pregledan raspored"
             )}
             desc={t(
@@ -1246,7 +1246,7 @@ function Security() {
       title: t(locale, "Trust-oriented UX", "UX orijentisan na poverenje"),
       desc: t(
         locale,
-        "Clear steps, confirmations, and visible states reduce user anxiety.",
+        "Clear steps, confirmations, and visible progress help users feel more at ease.",
         "Jasni koraci, potvrde i vidljiva stanja smanjuju nesigurnost korisnika."
       ),
     },
@@ -1255,7 +1255,7 @@ function Security() {
       title: t(locale, "Privacy and safety", "Privatnost i sigurnost"),
       desc: t(
         locale,
-        "Minimize sensitive exposure, use least-privilege integrations, keep flows auditable.",
+        "Limit sensitive data exposure, rely on least-privilege integrations, and ensure workflows remain auditable.",
         "Smanjite izlozenost osetljivih podataka, oslonite se na integracije sa strogo kontrolisanim pristupom i proverljive tokove."
       ),
     },
@@ -1264,8 +1264,8 @@ function Security() {
       title: t(locale, "Support for partners", "Podrska za partnere"),
       desc: t(
         locale,
-        "Enable verified partner profiles, efficient dispute resolution, and easy access to documentation.",
-        "Omogucite proverene profile partnera, efikasno resavanje sporova i lak pregled dokumentacije."
+        "Browse only hand-verified listings, efficient dispute resolution, and easy access to documentation.",
+        "Pregledajte samo rucno verifikovane oglase, uz efikasno resavanje sporova i lak pristup dokumentaciji."
       ),
     },
   ];
@@ -1415,13 +1415,13 @@ function Testimonials() {
           {
             name: "A safer experience for buyers and renters",
             role: "Tenant / Buyer",
-            text: "A transparent process without unclear steps.",
+            text: "A transparent process without ambiguity.",
             badge: "Transparent status",
           },
           {
             name: "Statuses, documentation, and next steps in one place",
             role: "Back office",
-            text: "Coordination that keeps all sides aligned.",
+            text: "A transparent process with clear expectations throughout.",
             badge: "Partner overview",
           },
         ];
@@ -1630,7 +1630,7 @@ function FAQ() {
     <section id="faq" className="rx-container py-20 sm:py-28">
       <SectionHeading
         eyebrow="FAQ"
-        title={t(locale, "Answer the questions that block trust", "Otklonite nedoumice koje usporavaju odluku")}
+        title={t(locale, "Address the questions that stand in the way of trust.", "Otklonite nedoumice koje usporavaju odluku")}
         desc={t(
           locale,
           "Keep the tone calm, direct, and transparent. High-value products win on clarity.",
