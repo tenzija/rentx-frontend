@@ -38,7 +38,7 @@ type Booking = {
   paymentToken?: string;
   price?: string;
   status?: string;
-  tokenId?: number | null;
+  tokenId?: number | string | null;
   createdAt?: string;
 };
 
@@ -51,7 +51,14 @@ type NftMetadata = {
 };
 type RefundRequestFeedback = { kind: "success" | "error"; message: string };
 
-const profileBookingsCache = new Map<string, Booking[]>();
+const PROFILE_BOOKINGS_CACHE_TTL_MS = 20_000;
+
+type ProfileBookingsCacheEntry = {
+  bookings: Booking[];
+  cachedAt: number;
+};
+
+const profileBookingsCache = new Map<string, ProfileBookingsCacheEntry>();
 const profileNftMetadataCache = new Map<string, Record<string, NftMetadata>>();
 
 const ERC20_SYMBOL_ABI = ["function symbol() view returns (string)"] as const;
@@ -116,6 +123,35 @@ function normalizeTokenAddress(value?: string | null) {
   if (/^0x0+$/i.test(raw)) return ethers.ZeroAddress;
   if (ethers.isAddress(raw)) return ethers.getAddress(raw);
   return raw;
+}
+
+function normalizeWalletAddress(value?: string | null) {
+  const raw = String(value ?? "").trim();
+  return raw.length > 0 ? raw : null;
+}
+
+function normalizeTokenId(value: unknown): string | null {
+  if (typeof value === "number") {
+    if (!Number.isInteger(value) || value < 0) return null;
+    return String(value);
+  }
+
+  if (typeof value === "bigint") {
+    if (value < 0n) return null;
+    return value.toString();
+  }
+
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  try {
+    const parsed = BigInt(trimmed);
+    if (parsed < 0n) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
 }
 
 function getInjectedEip1193Provider(): ethers.Eip1193Provider | null {
@@ -189,7 +225,7 @@ export default function ProfileShell({
     return () => window.cancelAnimationFrame(raf);
   }, [mobileNavPrefLoaded]);
 
-  const walletAddress = user?.wallet_address ?? null;
+  const walletAddress = normalizeWalletAddress(user?.wallet_address ?? null);
   const hasWallet = Boolean(walletAddress);
 
   React.useEffect(() => {
@@ -205,8 +241,9 @@ export default function ProfileShell({
 
     const walletKey = String(walletAddress).toLowerCase();
     const cachedBookings = profileBookingsCache.get(walletKey);
-    if (cachedBookings) {
-      setBookings(cachedBookings);
+    const canUseCachedBookings = activeTab !== "nfts";
+    if (canUseCachedBookings && cachedBookings && Date.now() - cachedBookings.cachedAt <= PROFILE_BOOKINGS_CACHE_TTL_MS) {
+      setBookings(cachedBookings.bookings);
       setBookingsError(null);
       setBookingsLoading(false);
       setBookingsFetched(true);
@@ -226,7 +263,7 @@ export default function ProfileShell({
         }
         if (!cancelled) {
           const nextBookings = Array.isArray(data?.bookings) ? data.bookings : [];
-          profileBookingsCache.set(walletKey, nextBookings);
+          profileBookingsCache.set(walletKey, { bookings: nextBookings, cachedAt: Date.now() });
           setBookings(nextBookings);
         }
       } catch (error: unknown) {
@@ -245,10 +282,17 @@ export default function ProfileShell({
     };
   }, [activeTab, effectiveAuthed, hasWallet, walletAddress]);
 
-  const bookingsWithTokenIds = React.useMemo(
-    () => bookings.filter((booking) => typeof booking.tokenId === "number" && booking.tokenId > 0),
-    [bookings]
-  );
+  const bookingsWithTokenIds = React.useMemo(() => {
+    return bookings.filter((booking) => {
+      const tokenId = normalizeTokenId(booking.tokenId);
+      if (!tokenId) return false;
+      try {
+        return BigInt(tokenId) > 0n;
+      } catch {
+        return false;
+      }
+    });
+  }, [bookings]);
 
   const normalizedPage = Number.isFinite(currentPage) && currentPage > 0 ? Math.floor(currentPage) : 1;
   const isBookingsTab = activeTab === "bookings";
@@ -358,7 +402,8 @@ export default function ProfileShell({
     const walletKey = walletAddress.toLowerCase();
     const cachedMetadata = profileNftMetadataCache.get(walletKey) ?? {};
     const missingTokenIds = bookingsWithTokenIds
-      .map((booking) => String(booking.tokenId))
+      .map((booking) => normalizeTokenId(booking.tokenId))
+      .filter((tokenId): tokenId is string => Boolean(tokenId))
       .filter((tokenId) => !(tokenId in cachedMetadata));
 
     if (missingTokenIds.length === 0) {
@@ -831,7 +876,9 @@ export default function ProfileShell({
                                 </div>
                                 <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
                                   <div className="rx-muted text-xs">Token ID</div>
-                                  <div className="mt-1 font-semibold">{booking.tokenId ?? "Pending mint"}</div>
+                                  <div className="mt-1 font-semibold">
+                                    {normalizeTokenId(booking.tokenId) ?? "Pending mint"}
+                                  </div>
                                 </div>
                                 <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
                                   <div className="rx-muted text-xs">Start</div>
@@ -928,7 +975,13 @@ export default function ProfileShell({
                   </div>
                 )}
 
-                {hasWallet && !bookingsLoading && bookingsWithTokenIds.length === 0 && (
+                {hasWallet && !bookingsLoading && bookingsError && (
+                  <div className="rx-card p-6">
+                    <div className="text-sm text-rose-500">{bookingsError}</div>
+                  </div>
+                )}
+
+                {hasWallet && !bookingsLoading && !bookingsError && bookingsWithTokenIds.length === 0 && (
                   <div className="rx-card p-6">
                     <div className="text-lg font-semibold font-display">No minted NFTs yet</div>
                     <div className="rx-muted mt-2 text-sm">
@@ -954,7 +1007,8 @@ export default function ProfileShell({
                     <div ref={listViewportRef} className="min-h-0 flex-1 overflow-hidden">
                       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
                         {visibleNfts.map((booking) => {
-                          const tokenId = String(booking.tokenId);
+                          const tokenId = normalizeTokenId(booking.tokenId);
+                          if (!tokenId) return null;
                           const metadata = nftMetadata[tokenId];
                           const normalizedPaymentToken = normalizeTokenAddress(booking.paymentToken);
                           const paymentTokenLabel =
