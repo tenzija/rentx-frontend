@@ -25,7 +25,7 @@ export async function PATCH(req: Request, { params }: Params) {
 
     if (rawCookie) {
       headers.cookie = token
-        ? `${rawCookie}; access_token=${encodeURIComponent(token)}`
+        ? `${rawCookie}; ${ACCESS_COOKIE}=${encodeURIComponent(token)}; access_token=${encodeURIComponent(token)}`
         : rawCookie;
     }
 

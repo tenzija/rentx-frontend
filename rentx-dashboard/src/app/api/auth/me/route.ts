@@ -84,27 +84,61 @@ function extractPatchProfileErrorMessage(
 }
 
 export async function GET(req: Request) {
-  // We treat /me as "try refresh; if it works => authed"
-  const backendRes = await callBackend(req, "/api/auth/refresh", {
-    method: "POST",
-  });
-
-  const data = await backendRes.json().catch(() => ({} as { user?: unknown; accessToken?: unknown }));
-
   const cookieStore = await cookies();
   const cachedUser = deserializeAuthUserProfileCookie(cookieStore.get(USER_PROFILE_COOKIE)?.value ?? null);
-  const user = sanitizeAuthUserProfile(data?.user) ?? cachedUser;
+  const rawCookie = req.headers.get("cookie") ?? "";
 
-  const res = NextResponse.json(
-    backendRes.ok
-      ? { authed: true, user }
-      : { authed: false, user: null },
-    { status: 200 }
-  );
+  let accessToken = cookieStore.get(ACCESS_COOKIE)?.value ?? cookieStore.get("access_token")?.value;
 
-  forwardSetCookies(backendRes, res);
+  // Primary check: try refresh.
+  const refreshRes = await callBackend(req, "/api/auth/refresh", {
+    method: "POST",
+  });
+  const refreshData = await refreshRes.json().catch(() => ({} as { user?: unknown; accessToken?: unknown }));
 
-  if (backendRes.ok) {
+  if (typeof refreshData?.accessToken === "string" && refreshData.accessToken.length > 10) {
+    accessToken = refreshData.accessToken;
+  }
+
+  let authed = refreshRes.ok;
+  let user = sanitizeAuthUserProfile(refreshData?.user) ?? cachedUser;
+  let accessCheckRes: Response | null = null;
+
+  // Fallback check: if refresh fails but we have an access token cookie,
+  // validate the session through /api/auth/me using that token.
+  if (!authed && accessToken) {
+    const headers: HeadersInit = {
+      authorization: `Bearer ${accessToken}`,
+      "x-access-token": accessToken,
+    };
+
+    if (rawCookie) {
+      headers.cookie = `${rawCookie}; ${ACCESS_COOKIE}=${encodeURIComponent(accessToken)}; access_token=${encodeURIComponent(accessToken)}`;
+    }
+
+    accessCheckRes = await callBackend(req, "/api/auth/me", {
+      method: "GET",
+      headers,
+    });
+
+    const accessCheckData = await accessCheckRes.json().catch(() => ({} as { user?: unknown; accessToken?: unknown }));
+    if (accessCheckRes.ok) {
+      authed = true;
+      user = sanitizeAuthUserProfile(accessCheckData?.user) ?? user;
+      if (typeof accessCheckData?.accessToken === "string" && accessCheckData.accessToken.length > 10) {
+        accessToken = accessCheckData.accessToken;
+      }
+    }
+  }
+
+  const res = NextResponse.json(authed ? { authed: true, user } : { authed: false, user: null }, { status: 200 });
+
+  forwardSetCookies(refreshRes, res);
+  if (accessCheckRes) {
+    forwardSetCookies(accessCheckRes, res);
+  }
+
+  if (authed) {
     res.cookies.set(SESSION_COOKIE, "1", {
       httpOnly: true,
       sameSite: "lax",
@@ -113,8 +147,8 @@ export async function GET(req: Request) {
       maxAge: 60 * 60 * 24 * 7,
     });
 
-    if (typeof data?.accessToken === "string" && data.accessToken.length > 10) {
-      res.cookies.set(ACCESS_COOKIE, data.accessToken, {
+    if (accessToken) {
+      res.cookies.set(ACCESS_COOKIE, accessToken, {
         httpOnly: true,
         sameSite: "lax",
         secure: cookieSecureFlag(),

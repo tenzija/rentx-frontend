@@ -31,6 +31,9 @@ type Service = {
   providerAddress: string;
   pricing: Pricing[];
 };
+type AuthMeResponse = {
+  authed?: boolean;
+};
 
 const MARKETPLACE_ABI = [
   "function purchase((address payer,address recipient,address paymentToken,uint256 totalAmount,uint256 nonce,uint64 expiresAt) q,(uint8 serviceType,uint64 start,uint64 end,uint32 units,address provider,uint256 price,bytes32 offchainRef,bytes32 metadataHash,bool transferable)[] items,bytes quoteSignature) payable returns (uint256[])",
@@ -98,6 +101,20 @@ function topicToAddress(topic: string): string {
 
 function sleep(ms: number) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+async function isSessionAuthed(): Promise<boolean> {
+  try {
+    const res = await fetch("/api/auth/me", {
+      method: "GET",
+      cache: "no-store",
+      credentials: "same-origin",
+    });
+    const data = (await res.json().catch(() => ({}))) as AuthMeResponse;
+    return Boolean(data?.authed);
+  } catch {
+    return false;
+  }
 }
 
 function defaultExplorerBaseUrl(chainId?: bigint) {
@@ -602,6 +619,12 @@ export default function ReserveWidget({ service }: { service: Service }) {
         throw new Error(`Wrong network. Expected chainId=${expectedChainId}, got=${net.chainId}`);
       }
 
+      const authedBeforePurchase = await isSessionAuthed();
+      if (!authedBeforePurchase) {
+        // Do not block purchase on this probe alone. Some backend setups may
+        // report an auth false-negative here while access token auth is still usable.
+      }
+
       const quoteRes = await fetch("/api/quotes", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -724,6 +747,7 @@ export default function ReserveWidget({ service }: { service: Service }) {
               const syncRes = await fetch(`/api/quotes/offchain/${item.offchainRef}`, {
                 method: "PATCH",
                 headers: { "content-type": "application/json" },
+                credentials: "same-origin",
                 body: JSON.stringify({
                   tokenId: Number(tokenId),
                   status: "CONFIRMED",
@@ -737,6 +761,22 @@ export default function ReserveWidget({ service }: { service: Service }) {
 
               const syncErr = await syncRes.json().catch(() => ({} as any));
               const message = String(syncErr?.error ?? "Failed to sync booking status/tokenId");
+              const authIssue =
+                syncRes.status === 401 ||
+                syncRes.status === 403 ||
+                /(missing access token|unauthori[sz]ed|forbidden)/i.test(message);
+
+              if (authIssue) {
+                const authedAfterRefreshAttempt = await isSessionAuthed();
+                if (authedAfterRefreshAttempt && attempt < maxAttempts) {
+                  await sleep(450 * attempt);
+                  continue;
+                }
+                throw new Error(
+                  "Mint succeeded, but session expired before booking sync. Log in again and contact support to backfill tokenId."
+                );
+              }
+
               const retryable =
                 syncRes.status >= 500 &&
                 /(replacement|underpriced|nonce|fee too low)/i.test(message);
