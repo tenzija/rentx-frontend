@@ -612,16 +612,39 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                     onPointerMove={updateHeroTilt}
                     onPointerLeave={clearHeroTilt}
                   >
+                    <div
+                      className="pointer-events-none absolute -inset-[2px] rounded-[1.18rem] opacity-60"
+                      style={{
+                        background:
+                          "linear-gradient(135deg, color-mix(in srgb, var(--gold) 74%, transparent), color-mix(in srgb, var(--surface) 8%, transparent) 42%, color-mix(in srgb, var(--gold2) 72%, transparent))",
+                      }}
+                    />
                     {!reduceMotion && (
-                      <motion.div
-                        className="pointer-events-none absolute -inset-1 rounded-[1.15rem] opacity-70"
-                        style={{
-                          background:
-                            "conic-gradient(from 90deg at 50% 50%, color-mix(in srgb, var(--gold) 80%, transparent), transparent 34%, color-mix(in srgb, var(--gold2) 74%, transparent) 63%, transparent 90%)",
-                        }}
-                        animate={{ rotate: [0, 360] }}
-                        transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
-                      />
+                      <>
+                        <motion.div
+                          className="pointer-events-none absolute -inset-6 rounded-[1.6rem] blur-3xl"
+                          style={{
+                            background:
+                              "radial-gradient(38% 58% at 14% 16%, color-mix(in srgb, var(--gold) 44%, transparent), transparent 74%), radial-gradient(44% 62% at 86% 84%, color-mix(in srgb, var(--gold2) 40%, transparent), transparent 76%)",
+                          }}
+                          animate={{
+                            x: [-8, 10, -8],
+                            y: [8, -10, 8],
+                            scale: [0.98, 1.06, 0.98],
+                            opacity: [0.34, 0.56, 0.34],
+                          }}
+                          transition={{ duration: 6.8, repeat: Infinity, ease: "easeInOut" }}
+                        />
+                        <motion.div
+                          className="pointer-events-none absolute -inset-x-10 top-[20%] h-14 blur-2xl"
+                          style={{
+                            background:
+                              "linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--gold) 58%, transparent) 50%, transparent 100%)",
+                          }}
+                          animate={{ x: ["-22%", "26%", "-22%"], opacity: [0.12, 0.34, 0.12] }}
+                          transition={{ duration: 5.6, repeat: Infinity, ease: "easeInOut" }}
+                        />
+                      </>
                     )}
 
                     <motion.div
@@ -729,29 +752,31 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                 </motion.div>
 
                 <motion.div
-                  className="relative mt-5"
+                  className="relative mt-auto pt-6"
                   initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.15, duration: 0.35, ease: "easeOut" }}
                 >
-                  <div className="text-sm font-semibold">Traits</div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {traits.length > 0 ? (
-                      traits.slice(0, 10).map((attr, index) => (
-                        <motion.span
-                          key={`${attr.trait_type ?? "trait"}-${index}`}
-                          className="rx-pill"
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.25, delay: 0.18 + index * 0.03, ease: "easeOut" }}
-                          whileHover={reduceMotion ? undefined : { y: -2, scale: 1.02 }}
-                        >
-                          {attr.trait_type ?? "Attribute"}: {String(attr.value ?? "N/A")}
-                        </motion.span>
-                      ))
-                    ) : (
-                      <span className="rx-muted text-sm">No onchain traits were published for this token.</span>
-                    )}
+                  <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4">
+                    <div className="text-sm font-semibold">Traits</div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {traits.length > 0 ? (
+                        traits.slice(0, 10).map((attr, index) => (
+                          <motion.span
+                            key={`${attr.trait_type ?? "trait"}-${index}`}
+                            className="rx-pill"
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.25, delay: 0.18 + index * 0.03, ease: "easeOut" }}
+                            whileHover={reduceMotion ? undefined : { y: -2, scale: 1.02 }}
+                          >
+                            {attr.trait_type ?? "Attribute"}: {String(attr.value ?? "N/A")}
+                          </motion.span>
+                        ))
+                      ) : (
+                        <span className="rx-muted text-sm">No onchain traits were published for this token.</span>
+                      )}
+                    </div>
                   </div>
                 </motion.div>
               </div>
