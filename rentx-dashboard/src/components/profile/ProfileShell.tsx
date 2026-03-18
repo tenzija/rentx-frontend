@@ -1068,10 +1068,18 @@ export default function ProfileShell({
                                   ))}
                                 </div>
 
-                                <div className="rx-muted mt-4 text-xs break-all">
-                                  Provider: {shortAddr(booking.provider)}
-                                  {" | "}
-                                  Payment token: {paymentTokenLabel}
+                                <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                  <div className="rx-muted text-xs break-all">
+                                    Provider: {shortAddr(booking.provider)}
+                                    {" | "}
+                                    Payment token: {paymentTokenLabel}
+                                  </div>
+                                  <Link
+                                    href={`/profile/nfts/token/${encodeURIComponent(tokenId)}`}
+                                    className="rx-btn rx-btn-ghost w-fit px-3 py-2 text-xs"
+                                  >
+                                    Open details
+                                  </Link>
                                 </div>
                               </div>
                             </article>
