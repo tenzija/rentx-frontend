@@ -629,7 +629,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                           }}
                           transition={{ duration: 4.6, repeat: Infinity, ease: "easeInOut" }}
                         />
-                        <motion.div
+                        {/* <motion.div
                           className="pointer-events-none absolute inset-0"
                           style={{
                             background:
@@ -637,7 +637,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                           }}
                           animate={{ x: [-16, 14, -16], y: [-10, 12, -10], rotate: [-1.4, 1.6, -1.4], opacity: [0.14, 0.36, 0.14] }}
                           transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
-                        />
+                        /> */}
                         <motion.div
                           className="pointer-events-none absolute inset-0"
                           style={{
