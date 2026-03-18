@@ -484,8 +484,8 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
               <ArrowLeft size={16} />
               Collection
             </Link>
-            <span className="rx-pill">
-              <Gem size={14} />
+            <span className="rx-pill px-4 py-2 text-sm">
+              <Gem size={16} />
               NFT #{tokenId}
             </span>
             {/* <motion.span
