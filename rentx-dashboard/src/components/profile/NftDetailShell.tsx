@@ -486,14 +486,14 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
               <Gem size={14} />
               NFT #{tokenId}
             </span>
-            <motion.span
+            {/* <motion.span
               className="rx-pill"
               animate={reduceMotion ? undefined : { y: [0, -2, 0], opacity: [0.82, 1, 0.82] }}
               transition={reduceMotion ? undefined : { duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
             >
               <Stars size={14} />
               Immersive View
-            </motion.span>
+            </motion.span> */}
           </div>
 
           <button
