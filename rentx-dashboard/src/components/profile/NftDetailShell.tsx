@@ -612,48 +612,54 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                     onPointerMove={updateHeroTilt}
                     onPointerLeave={clearHeroTilt}
                   >
-                    <div
-                      className="pointer-events-none absolute -inset-[2px] rounded-[1.18rem] opacity-60"
-                      style={{
-                        background:
-                          "linear-gradient(135deg, color-mix(in srgb, var(--gold) 74%, transparent), color-mix(in srgb, var(--surface) 8%, transparent) 42%, color-mix(in srgb, var(--gold2) 72%, transparent))",
-                      }}
-                    />
                     {!reduceMotion && (
                       <>
                         <motion.div
-                          className="pointer-events-none absolute -inset-6 rounded-[1.6rem] blur-3xl"
+                          className="pointer-events-none absolute -inset-10 rounded-[2rem] blur-3xl"
                           style={{
                             background:
                               "radial-gradient(38% 58% at 14% 16%, color-mix(in srgb, var(--gold) 44%, transparent), transparent 74%), radial-gradient(44% 62% at 86% 84%, color-mix(in srgb, var(--gold2) 40%, transparent), transparent 76%)",
                           }}
                           animate={{
-                            x: [-8, 10, -8],
-                            y: [8, -10, 8],
-                            scale: [0.98, 1.06, 0.98],
-                            opacity: [0.34, 0.56, 0.34],
+                            x: [-12, 16, -12],
+                            y: [12, -12, 12],
+                            scale: [0.92, 1.1, 0.92],
+                            rotate: [-5, 6, -5],
+                            opacity: [0.26, 0.62, 0.26],
                           }}
-                          transition={{ duration: 6.8, repeat: Infinity, ease: "easeInOut" }}
+                          transition={{ duration: 3.6, repeat: Infinity, ease: "easeInOut" }}
                         />
                         <motion.div
-                          className="pointer-events-none absolute -inset-x-10 top-[20%] h-14 blur-2xl"
+                          className="pointer-events-none absolute -inset-x-14 top-[20%] h-16 blur-2xl"
                           style={{
                             background:
                               "linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--gold) 58%, transparent) 50%, transparent 100%)",
                           }}
-                          animate={{ x: ["-22%", "26%", "-22%"], opacity: [0.12, 0.34, 0.12] }}
-                          transition={{ duration: 5.6, repeat: Infinity, ease: "easeInOut" }}
+                          animate={{ x: ["-34%", "36%", "-34%"], opacity: [0.1, 0.52, 0.1] }}
+                          transition={{ duration: 2.25, repeat: Infinity, ease: "easeInOut" }}
+                        />
+                        <motion.div
+                          className="pointer-events-none absolute -inset-x-14 top-[58%] h-16 blur-2xl"
+                          style={{
+                            background:
+                              "linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--gold2) 52%, transparent) 50%, transparent 100%)",
+                          }}
+                          animate={{ x: ["34%", "-36%", "34%"], opacity: [0.08, 0.46, 0.08] }}
+                          transition={{ duration: 2.7, repeat: Infinity, ease: "easeInOut" }}
                         />
                       </>
                     )}
 
                     <motion.div
-                      className="relative isolate flex min-h-[320px] items-center justify-center overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/72 p-4 shadow-[var(--shadow)]"
+                      className="relative isolate flex min-h-[320px] items-center justify-center overflow-visible rounded-2xl p-4"
                       style={reduceMotion ? undefined : { transform: cardTransform }}
-                      whileHover={reduceMotion ? undefined : { scale: 1.018 }}
-                      transition={{ duration: 0.25 }}
+                      whileHover={reduceMotion ? undefined : { scale: 1.024 }}
+                      transition={{ duration: 0.2 }}
                     >
-                      <motion.div className="pointer-events-none absolute inset-0" style={{ background: interactiveGlow }} />
+                      <motion.div
+                        className="pointer-events-none absolute inset-0 rounded-[1.1rem]"
+                        style={{ background: interactiveGlow }}
+                      />
                       {!reduceMotion && (
                         <>
                           <motion.div
@@ -662,17 +668,25 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                               backgroundImage:
                                 "repeating-linear-gradient(120deg, color-mix(in srgb, var(--gold) 14%, transparent) 0 1px, transparent 1px 28px)",
                             }}
-                            animate={{ x: [0, 24, 0], y: [0, -12, 0] }}
-                            transition={{ duration: 6.4, repeat: Infinity, ease: "easeInOut" }}
+                            animate={{ x: [0, 40, 0], y: [0, -20, 0] }}
+                            transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
                           />
                           <motion.div
-                            className="pointer-events-none absolute -inset-x-10 top-[-34%] h-[58%] blur-3xl"
+                            className="pointer-events-none absolute -inset-x-12 top-[-28%] h-[58%] blur-3xl"
                             style={{
                               background:
                                 "linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--gold) 48%, transparent) 52%, transparent 100%)",
                             }}
-                            animate={{ y: [0, 390, 0], opacity: [0.1, 0.3, 0.1] }}
-                            transition={{ duration: 8.5, repeat: Infinity, ease: "easeInOut" }}
+                            animate={{ y: [-120, 290, -120], opacity: [0.12, 0.44, 0.12] }}
+                            transition={{ duration: 3.35, repeat: Infinity, ease: "easeInOut" }}
+                          />
+                          <motion.div
+                            className="pointer-events-none absolute inset-[10%] rounded-[1rem] border"
+                            style={{
+                              borderColor: "color-mix(in srgb, var(--gold2) 44%, transparent)",
+                            }}
+                            animate={{ scale: [0.95, 1.05, 0.95], opacity: [0.18, 0.4, 0.18] }}
+                            transition={{ duration: 1.85, repeat: Infinity, ease: "easeInOut" }}
                           />
                         </>
                       )}
