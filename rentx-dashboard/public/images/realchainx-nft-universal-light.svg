@@ -1,0 +1,64 @@
+﻿<svg width="1600" height="900" viewBox="0 0 1600 900" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="rcx-bg" x1="132" y1="98" x2="1470" y2="866" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8FAFC"/>
+      <stop offset="1" stop-color="#E7ECF3"/>
+    </linearGradient>
+    <linearGradient id="rcx-gold" x1="363" y1="164" x2="1258" y2="739" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F2C94C"/>
+      <stop offset="1" stop-color="#C89B2C"/>
+    </linearGradient>
+    <pattern id="rcx-grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" stroke="#1F2937" stroke-opacity="0.09" stroke-width="1"/>
+    </pattern>
+    <filter id="rcx-blur" x="0" y="0" width="1600" height="900" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="900" rx="36" fill="url(#rcx-bg)"/>
+  <rect width="1600" height="900" rx="36" fill="url(#rcx-grid)"/>
+
+  <g opacity="0.28" filter="url(#rcx-blur)">
+    <circle cx="280" cy="220" r="170" fill="#F2C94C"/>
+    <circle cx="1260" cy="700" r="220" fill="#C89B2C"/>
+  </g>
+
+  <g opacity="0.38" stroke="url(#rcx-gold)" stroke-width="2.6">
+    <path d="M210 638L468 412L760 510L1002 300L1330 428"/>
+    <path d="M278 718L518 562L814 654L1058 486L1388 596"/>
+    <path d="M220 360L452 242L694 324L944 168L1244 248"/>
+  </g>
+
+  <g fill="#F8FAFC" stroke="url(#rcx-gold)" stroke-width="3.2">
+    <circle cx="210" cy="638" r="17"/>
+    <circle cx="468" cy="412" r="17"/>
+    <circle cx="760" cy="510" r="17"/>
+    <circle cx="1002" cy="300" r="17"/>
+    <circle cx="1330" cy="428" r="17"/>
+    <circle cx="278" cy="718" r="17"/>
+    <circle cx="518" cy="562" r="17"/>
+    <circle cx="814" cy="654" r="17"/>
+    <circle cx="1058" cy="486" r="17"/>
+    <circle cx="1388" cy="596" r="17"/>
+  </g>
+
+  <g opacity="0.34" stroke="url(#rcx-gold)" stroke-width="2.2">
+    <path d="M426 172L560 248V402L426 478L292 402V248L426 172Z"/>
+    <path d="M1130 196L1264 272V426L1130 502L996 426V272L1130 196Z"/>
+    <path d="M960 560L1094 636V790L960 866L826 790V636L960 560Z"/>
+  </g>
+
+  <g opacity="0.34">
+    <text x="116" y="138" fill="#A6791A" font-size="56" font-family="Segoe UI, Arial, sans-serif" font-weight="700" letter-spacing="0.18em">REALCHAINX</text>
+    <text x="118" y="196" fill="#1F2937" font-size="24" font-family="Segoe UI, Arial, sans-serif" font-weight="500" letter-spacing="0.36em">NFT LEDGER</text>
+  </g>
+
+  <g opacity="0.32">
+    <rect x="101" y="760" width="386" height="84" rx="20" fill="#F3F4F6" stroke="url(#rcx-gold)" stroke-width="2"/>
+    <text x="132" y="807" fill="#A6791A" font-size="28" font-family="Segoe UI, Arial, sans-serif" font-weight="700" letter-spacing="0.22em">CHAIN VERIFIED</text>
+  </g>
+
+  <rect x="16" y="16" width="1568" height="868" rx="30" stroke="#1F2937" stroke-opacity="0.16" stroke-width="2"/>
+</svg>
+

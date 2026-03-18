@@ -384,6 +384,9 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
       (theme === "system" &&
         typeof window !== "undefined" &&
         window.matchMedia?.("(prefers-color-scheme: dark)").matches));
+  const fallbackNftImageSrc = isDark
+    ? "/images/realchainx-nft-universal.svg"
+    : "/images/realchainx-nft-universal-light.svg";
   const tiltX = useMotionValue(0);
   const tiltY = useMotionValue(0);
   const smoothTiltX = useSpring(tiltX, { stiffness: 170, damping: 24, mass: 0.45 });
@@ -717,7 +720,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                         />
                       ) : (
                         <img
-                          src="/images/realchainx-nft-universal.svg"
+                          src={fallbackNftImageSrc}
                           alt="RealChainX NFT visual"
                           className="relative z-10 max-h-[395px] w-auto rounded-xl object-contain drop-shadow-[0_12px_26px_rgba(0,0,0,0.35)]"
                           loading="eager"
