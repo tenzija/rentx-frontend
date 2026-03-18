@@ -227,6 +227,15 @@ export default function ProfileShell({
 
   const walletAddress = normalizeWalletAddress(user?.wallet_address ?? null);
   const hasWallet = Boolean(walletAddress);
+  const isDark =
+    mounted &&
+    (theme === "dark" ||
+      (theme === "system" &&
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-color-scheme: dark)").matches));
+  const fallbackNftImageSrc = isDark
+    ? "/images/realchainx-nft-universal.svg"
+    : "/images/realchainx-nft-universal-light.svg";
 
   React.useEffect(() => {
     if (!effectiveAuthed || !hasWallet) {
@@ -1023,7 +1032,7 @@ export default function ProfileShell({
                                 }}
                               >
                                 <Image
-                                  src="/images/realchainx-nft-universal.svg"
+                                  src={fallbackNftImageSrc}
                                   alt="RealChainX NFT visual"
                                   fill
                                   className="pointer-events-none select-none object-cover opacity-70"
