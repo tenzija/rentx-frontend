@@ -855,7 +855,6 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.24, delay: 0.08 + index * 0.04, ease: "easeOut" }}
-                      whileHover={reduceMotion ? undefined : { y: -3, scale: 1.01 }}
                     >
                       <div className="rx-muted text-xs">{item.label}</div>
                       <div className="mt-1 text-sm font-semibold break-words">{item.value}</div>
@@ -865,8 +864,6 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
 
                 <motion.div
                   className="mt-5 rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4"
-                  whileHover={reduceMotion ? undefined : { y: -2 }}
-                  transition={{ duration: 0.22 }}
                 >
                   <div className="text-sm font-semibold">Timeline</div>
                   <div className="mt-3 space-y-2 text-sm">
@@ -889,8 +886,6 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
 
                 <motion.div
                   className="mt-5 rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4"
-                  whileHover={reduceMotion ? undefined : { y: -2 }}
-                  transition={{ duration: 0.22 }}
                 >
                   <div className="text-sm font-semibold">References</div>
                   <div className="mt-3 space-y-3 text-xs">
