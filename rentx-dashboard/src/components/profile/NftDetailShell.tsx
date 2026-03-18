@@ -23,7 +23,6 @@ import {
   Moon,
   Shield,
   Sparkles,
-  Stars,
   Sun,
   Wallet,
 } from "lucide-react";
@@ -639,18 +638,18 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                           transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
                         /> */}
                         <motion.div
-                          className="pointer-events-none absolute inset-0"
+                          className="pointer-events-none absolute -inset-x-24 -top-30 -bottom-26"
                           style={{
                             backgroundImage:
-                              "radial-gradient(color-mix(in srgb, var(--gold) 34%, transparent) 1.25px, transparent 1.25px)",
-                            backgroundSize: "26px 26px",
+                              "radial-gradient(color-mix(in srgb, var(--gold) 42%, transparent) 1.65px, transparent 1.65px)",
+                            backgroundSize: "20px 20px",
                             maskImage:
-                              "linear-gradient(to bottom, transparent, black 14%, black 86%, transparent)",
+                              "linear-gradient(to bottom, transparent, black 0%, black 100%, transparent)",
                             WebkitMaskImage:
-                              "linear-gradient(to bottom, transparent, black 14%, black 86%, transparent)",
+                              "linear-gradient(to bottom, transparent, black 0%, black 100%, transparent)",
                           }}
-                          animate={{ y: [48, -54, 48], opacity: [0.06, 0.2, 0.06] }}
-                          transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
+                          animate={{ x: [-10, 8, -10], y: [0, -36, 0], opacity: [0.15, 0.28, 0.15] }}
+                          transition={{ duration: 9.2, repeat: Infinity, ease: "easeInOut" }}
                         />
                         <motion.div
                           className="pointer-events-none absolute -left-[20%] -top-10 h-44 w-[150%] blur-3xl"
