@@ -801,7 +801,6 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                             initial={{ opacity: 0, y: 8 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.25, delay: 0.18 + index * 0.03, ease: "easeOut" }}
-                            whileHover={reduceMotion ? undefined : { y: -2, scale: 1.02 }}
                           >
                             {attr.trait_type ?? "Attribute"}: {String(attr.value ?? "N/A")}
                           </motion.span>
