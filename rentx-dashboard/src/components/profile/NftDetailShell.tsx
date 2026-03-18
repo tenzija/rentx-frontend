@@ -4,7 +4,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import { motion, useReducedMotion } from "framer-motion";
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import { ethers } from "ethers";
 import {
   ArrowLeft,
@@ -16,6 +23,7 @@ import {
   Moon,
   Shield,
   Sparkles,
+  Stars,
   Sun,
   Wallet,
 } from "lucide-react";
@@ -377,6 +385,14 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
       (theme === "system" &&
         typeof window !== "undefined" &&
         window.matchMedia?.("(prefers-color-scheme: dark)").matches));
+  const tiltX = useMotionValue(0);
+  const tiltY = useMotionValue(0);
+  const smoothTiltX = useSpring(tiltX, { stiffness: 170, damping: 24, mass: 0.45 });
+  const smoothTiltY = useSpring(tiltY, { stiffness: 170, damping: 24, mass: 0.45 });
+  const cardTransform = useMotionTemplate`perspective(1200px) rotateX(${smoothTiltX}deg) rotateY(${smoothTiltY}deg)`;
+  const glowX = useTransform(smoothTiltY, [-7, 7], ["28%", "72%"]);
+  const glowY = useTransform(smoothTiltX, [-7, 7], ["22%", "72%"]);
+  const interactiveGlow = useMotionTemplate`radial-gradient(520px circle at ${glowX} ${glowY}, color-mix(in srgb, var(--gold) 34%, transparent), transparent 66%)`;
 
   async function copyValue(value: string, field: string) {
     try {
@@ -394,20 +410,44 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
     setTheme(isDark ? "light" : "dark");
   }
 
+  function updateHeroTilt(event: React.PointerEvent<HTMLDivElement>) {
+    if (reduceMotion) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const relX = (event.clientX - rect.left) / rect.width;
+    const relY = (event.clientY - rect.top) / rect.height;
+    tiltY.set((relX - 0.5) * 10);
+    tiltX.set((0.5 - relY) * 10);
+  }
+
+  function clearHeroTilt() {
+    tiltX.set(0);
+    tiltY.set(0);
+  }
+
   return (
     <div className="min-h-screen bg-[color:var(--bg)]">
       <div
         className="pointer-events-none fixed inset-0 -z-20"
         style={{
           background:
-            "radial-gradient(900px circle at 12% 8%, color-mix(in srgb, var(--gold) 32%, transparent), transparent 58%), radial-gradient(1000px circle at 86% 10%, color-mix(in srgb, var(--gold2) 30%, transparent), transparent 56%), linear-gradient(180deg, color-mix(in srgb, var(--surface) 45%, transparent), transparent 55%)",
+            "radial-gradient(980px circle at 10% 8%, color-mix(in srgb, var(--gold) 36%, transparent), transparent 58%), radial-gradient(1080px circle at 86% 12%, color-mix(in srgb, var(--gold2) 34%, transparent), transparent 58%), linear-gradient(180deg, color-mix(in srgb, var(--surface) 46%, transparent), transparent 55%)",
+        }}
+      />
+      <div
+        className="pointer-events-none fixed inset-0 -z-20 opacity-55"
+        style={{
+          backgroundImage:
+            "linear-gradient(120deg, color-mix(in srgb, var(--gold) 10%, transparent) 0 1px, transparent 1px), linear-gradient(58deg, color-mix(in srgb, var(--gold2) 9%, transparent) 0 1px, transparent 1px)",
+          backgroundSize: "46px 46px, 54px 54px",
+          maskImage: "linear-gradient(to bottom, transparent, black 14%, black 84%, transparent)",
+          WebkitMaskImage: "linear-gradient(to bottom, transparent, black 14%, black 84%, transparent)",
         }}
       />
 
       {!reduceMotion && (
         <>
           <motion.div
-            className="pointer-events-none fixed -left-24 top-[20%] -z-10 h-64 w-64 rounded-full blur-3xl"
+            className="pointer-events-none fixed -left-24 top-[18%] -z-10 h-64 w-64 rounded-full blur-3xl"
             style={{
               background: "color-mix(in srgb, var(--gold) 22%, transparent)",
             }}
@@ -421,6 +461,16 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
             }}
             animate={{ y: [16, -20, 16], x: [0, -16, 0], opacity: [0.24, 0.4, 0.24] }}
             transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+          />
+          <motion.div
+            className="pointer-events-none fixed inset-0 -z-10"
+            style={{
+              background:
+                "linear-gradient(115deg, transparent 24%, color-mix(in srgb, var(--gold) 24%, transparent) 48%, transparent 70%)",
+              filter: "blur(58px)",
+            }}
+            animate={{ x: ["-35%", "35%", "-35%"], opacity: [0.14, 0.26, 0.14] }}
+            transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
           />
         </>
       )}
@@ -436,6 +486,14 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
               <Gem size={14} />
               NFT #{tokenId}
             </span>
+            <motion.span
+              className="rx-pill"
+              animate={reduceMotion ? undefined : { y: [0, -2, 0], opacity: [0.82, 1, 0.82] }}
+              transition={reduceMotion ? undefined : { duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
+            >
+              <Stars size={14} />
+              Immersive View
+            </motion.span>
           </div>
 
           <button
@@ -503,14 +561,14 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
         )}
 
         {profileReady && walletAddress && ownedBooking && (
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+          <div className="grid grid-cols-1 items-stretch gap-6 xl:grid-cols-12">
             <motion.section
-              className="xl:col-span-7"
+              className="h-full xl:col-span-7"
               initial={{ opacity: 0, y: 22 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: "easeOut" }}
             >
-              <div className="rx-card relative overflow-hidden p-5 sm:p-6">
+              <div className="rx-card relative flex h-full flex-col overflow-hidden p-5 sm:p-6">
                 <div
                   className="pointer-events-none absolute inset-0"
                   style={{
@@ -518,6 +576,28 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                       "radial-gradient(700px circle at 12% 10%, color-mix(in srgb, var(--gold) 28%, transparent), transparent 62%), radial-gradient(820px circle at 88% 88%, color-mix(in srgb, var(--gold2) 24%, transparent), transparent 60%)",
                   }}
                 />
+                {!reduceMotion && (
+                  <>
+                    <motion.div
+                      className="pointer-events-none absolute -inset-x-20 top-[-38%] h-[56%] blur-3xl"
+                      style={{
+                        background:
+                          "linear-gradient(130deg, transparent 14%, color-mix(in srgb, var(--gold) 54%, transparent) 52%, transparent 90%)",
+                      }}
+                      animate={{ x: [0, 30, 0], y: [0, 16, 0], opacity: [0.16, 0.38, 0.16] }}
+                      transition={{ duration: 9.2, repeat: Infinity, ease: "easeInOut" }}
+                    />
+                    <motion.div
+                      className="pointer-events-none absolute -inset-x-20 bottom-[-44%] h-[56%] blur-3xl"
+                      style={{
+                        background:
+                          "linear-gradient(58deg, transparent 12%, color-mix(in srgb, var(--gold2) 52%, transparent) 54%, transparent 92%)",
+                      }}
+                      animate={{ x: [0, -24, 0], y: [0, -18, 0], opacity: [0.16, 0.36, 0.16] }}
+                      transition={{ duration: 10.4, repeat: Infinity, ease: "easeInOut" }}
+                    />
+                  </>
+                )}
 
                 <div className="relative overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/50 p-4 sm:p-5">
                   <div className="absolute right-3 top-3 z-10">
@@ -528,42 +608,100 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                   </div>
 
                   <motion.div
-                    className="relative mx-auto flex min-h-[320px] max-w-[520px] items-center justify-center rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/70 p-4 shadow-[var(--shadow)]"
-                    whileHover={reduceMotion ? undefined : { scale: 1.015 }}
-                    transition={{ duration: 0.25 }}
+                    className="group relative mx-auto max-w-[530px]"
+                    onPointerMove={updateHeroTilt}
+                    onPointerLeave={clearHeroTilt}
                   >
-                    {imageUrl ? (
-                      <img
-                        src={imageUrl}
-                        alt={metadata?.name ?? `RealChainX NFT #${tokenId}`}
-                        className="max-h-[390px] w-auto rounded-xl object-contain"
-                        loading="eager"
-                        draggable={false}
-                      />
-                    ) : (
-                      <img
-                        src="/images/realchainx-nft-universal.svg"
-                        alt="RealChainX NFT visual"
-                        className="max-h-[390px] w-auto rounded-xl object-contain"
-                        loading="eager"
-                        draggable={false}
+                    {!reduceMotion && (
+                      <motion.div
+                        className="pointer-events-none absolute -inset-1 rounded-[1.15rem] opacity-70"
+                        style={{
+                          background:
+                            "conic-gradient(from 90deg at 50% 50%, color-mix(in srgb, var(--gold) 80%, transparent), transparent 34%, color-mix(in srgb, var(--gold2) 74%, transparent) 63%, transparent 90%)",
+                        }}
+                        animate={{ rotate: [0, 360] }}
+                        transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
                       />
                     )}
+
+                    <motion.div
+                      className="relative isolate flex min-h-[320px] items-center justify-center overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/72 p-4 shadow-[var(--shadow)]"
+                      style={reduceMotion ? undefined : { transform: cardTransform }}
+                      whileHover={reduceMotion ? undefined : { scale: 1.018 }}
+                      transition={{ duration: 0.25 }}
+                    >
+                      <motion.div className="pointer-events-none absolute inset-0" style={{ background: interactiveGlow }} />
+                      {!reduceMotion && (
+                        <>
+                          <motion.div
+                            className="pointer-events-none absolute inset-0 opacity-35"
+                            style={{
+                              backgroundImage:
+                                "repeating-linear-gradient(120deg, color-mix(in srgb, var(--gold) 14%, transparent) 0 1px, transparent 1px 28px)",
+                            }}
+                            animate={{ x: [0, 24, 0], y: [0, -12, 0] }}
+                            transition={{ duration: 6.4, repeat: Infinity, ease: "easeInOut" }}
+                          />
+                          <motion.div
+                            className="pointer-events-none absolute -inset-x-10 top-[-34%] h-[58%] blur-3xl"
+                            style={{
+                              background:
+                                "linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--gold) 48%, transparent) 52%, transparent 100%)",
+                            }}
+                            animate={{ y: [0, 390, 0], opacity: [0.1, 0.3, 0.1] }}
+                            transition={{ duration: 8.5, repeat: Infinity, ease: "easeInOut" }}
+                          />
+                        </>
+                      )}
+
+                      {imageUrl ? (
+                        <img
+                          src={imageUrl}
+                          alt={metadata?.name ?? `RealChainX NFT #${tokenId}`}
+                          className="relative z-10 max-h-[395px] w-auto rounded-xl object-contain drop-shadow-[0_12px_26px_rgba(0,0,0,0.35)]"
+                          loading="eager"
+                          draggable={false}
+                        />
+                      ) : (
+                        <img
+                          src="/images/realchainx-nft-universal.svg"
+                          alt="RealChainX NFT visual"
+                          className="relative z-10 max-h-[395px] w-auto rounded-xl object-contain drop-shadow-[0_12px_26px_rgba(0,0,0,0.35)]"
+                          loading="eager"
+                          draggable={false}
+                        />
+                      )}
+                    </motion.div>
                   </motion.div>
 
                   <div className="mt-5 flex flex-wrap items-center gap-2">
-                    <span className="rx-pill">
-                      <Sparkles size={14} />
-                      RealChainX Certified
-                    </span>
-                    <span className="rx-pill">
-                      <Clock3 size={14} />
-                      {activeDays ? `${activeDays} day booking span` : "Duration unavailable"}
-                    </span>
-                    <span className="rx-pill">
-                      <Wallet size={14} />
-                      Holder: {shortAddr(walletAddress)}
-                    </span>
+                    {[
+                      {
+                        key: "certified",
+                        icon: Sparkles,
+                        label: "RealChainX Certified",
+                      },
+                      {
+                        key: "duration",
+                        icon: Clock3,
+                        label: activeDays ? `${activeDays} day booking span` : "Duration unavailable",
+                      },
+                      {
+                        key: "holder",
+                        icon: Wallet,
+                        label: `Holder: ${shortAddr(walletAddress)}`,
+                      },
+                    ].map((pill) => (
+                      <motion.span
+                        key={pill.key}
+                        className="rx-pill"
+                        whileHover={reduceMotion ? undefined : { y: -2, scale: 1.02 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        <pill.icon size={14} />
+                        {pill.label}
+                      </motion.span>
+                    ))}
                   </div>
                 </div>
 
@@ -574,7 +712,15 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                   transition={{ delay: 0.08, duration: 0.38, ease: "easeOut" }}
                 >
                   <h1 className="text-2xl font-semibold tracking-tight font-display sm:text-3xl">
-                    {metadata?.name ?? `RealChainX Booking #${tokenId}`}
+                    <span
+                      style={{
+                        background: "linear-gradient(135deg, var(--gold), var(--gold2))",
+                        WebkitBackgroundClip: "text",
+                        WebkitTextFillColor: "transparent",
+                      }}
+                    >
+                      {metadata?.name ?? `RentX Booking #${tokenId}`}
+                    </span>
                   </h1>
                   <p className="rx-muted mt-2 text-sm leading-relaxed sm:text-base">
                     {metadata?.description ??
@@ -592,9 +738,16 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                   <div className="mt-3 flex flex-wrap gap-2">
                     {traits.length > 0 ? (
                       traits.slice(0, 10).map((attr, index) => (
-                        <span key={`${attr.trait_type ?? "trait"}-${index}`} className="rx-pill">
+                        <motion.span
+                          key={`${attr.trait_type ?? "trait"}-${index}`}
+                          className="rx-pill"
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.25, delay: 0.18 + index * 0.03, ease: "easeOut" }}
+                          whileHover={reduceMotion ? undefined : { y: -2, scale: 1.02 }}
+                        >
                           {attr.trait_type ?? "Attribute"}: {String(attr.value ?? "N/A")}
-                        </span>
+                        </motion.span>
                       ))
                     ) : (
                       <span className="rx-muted text-sm">No onchain traits were published for this token.</span>
@@ -605,12 +758,32 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
             </motion.section>
 
             <motion.aside
-              className="xl:col-span-5"
+              className="h-full xl:col-span-5"
               initial={{ opacity: 0, y: 22 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.42, ease: "easeOut", delay: 0.05 }}
             >
-              <div className="rx-card p-5 sm:p-6">
+              <div className="rx-card relative flex h-full flex-col overflow-hidden p-5 sm:p-6">
+                <div
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      "radial-gradient(760px circle at 84% 10%, color-mix(in srgb, var(--gold) 22%, transparent), transparent 60%), radial-gradient(720px circle at 10% 86%, color-mix(in srgb, var(--gold2) 20%, transparent), transparent 62%)",
+                  }}
+                />
+                {!reduceMotion && (
+                  <motion.div
+                    className="pointer-events-none absolute inset-0 opacity-30"
+                    style={{
+                      backgroundImage:
+                        "repeating-linear-gradient(160deg, color-mix(in srgb, var(--gold) 14%, transparent) 0 1px, transparent 1px 34px)",
+                    }}
+                    animate={{ x: [0, 24, 0], y: [0, -14, 0] }}
+                    transition={{ duration: 7.4, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                )}
+
+                <div className="relative">
                 <div className="text-lg font-semibold font-display">NFT stats</div>
                 <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {[
@@ -620,12 +793,14 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                     { label: "Traits", value: String(traits.length) },
                     { label: "Amount", value: `${amountLabel} ${paymentSymbol}` },
                     { label: "Booking", value: ownedBooking.bookingId ?? "N/A" },
-                  ].map((item) => (
+                  ].map((item, index) => (
                     <motion.div
                       key={item.label}
                       className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-3"
-                      whileHover={reduceMotion ? undefined : { y: -2 }}
-                      transition={{ duration: 0.2 }}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.24, delay: 0.08 + index * 0.04, ease: "easeOut" }}
+                      whileHover={reduceMotion ? undefined : { y: -3, scale: 1.01 }}
                     >
                       <div className="rx-muted text-xs">{item.label}</div>
                       <div className="mt-1 text-sm font-semibold break-words">{item.value}</div>
@@ -633,7 +808,11 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                   ))}
                 </div>
 
-                <div className="mt-5 rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4">
+                <motion.div
+                  className="mt-5 rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4"
+                  whileHover={reduceMotion ? undefined : { y: -2 }}
+                  transition={{ duration: 0.22 }}
+                >
                   <div className="text-sm font-semibold">Timeline</div>
                   <div className="mt-3 space-y-2 text-sm">
                     <div className="flex items-start gap-2">
@@ -651,9 +830,13 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                       </div>
                     </div>
                   </div>
-                </div>
+                </motion.div>
 
-                <div className="mt-5 rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4">
+                <motion.div
+                  className="mt-5 rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4"
+                  whileHover={reduceMotion ? undefined : { y: -2 }}
+                  transition={{ duration: 0.22 }}
+                >
                   <div className="text-sm font-semibold">References</div>
                   <div className="mt-3 space-y-3 text-xs">
                     {[
@@ -677,7 +860,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                       </div>
                     ))}
                   </div>
-                </div>
+                </motion.div>
 
                 {metadataLoading && (
                   <div className="rx-muted mt-4 text-xs">Refreshing metadata...</div>
@@ -685,6 +868,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                 {metadataError && (
                   <div className="mt-4 text-xs text-rose-500">{metadataError}</div>
                 )}
+                </div>
               </div>
             </motion.aside>
           </div>
