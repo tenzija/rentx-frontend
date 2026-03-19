@@ -800,15 +800,13 @@ export default function ProfileShell({
                       }`}
                       {...profileSidebarHoverHandlers(key)}
                     >
-                      <div className="flex items-start gap-3">
-                        <ProfileSidebarAnimatedIcon item={key} hoveredItem={hoveredSidebarItem} className="mt-0.5 shrink-0">
+                      <div className="flex items-center gap-3 font-semibold">
+                        <ProfileSidebarAnimatedIcon item={key} hoveredItem={hoveredSidebarItem} className="shrink-0">
                           <Icon size={18} />
                         </ProfileSidebarAnimatedIcon>
-                        <div>
-                          <div className="font-semibold">{meta.title}</div>
-                          <div className="rx-muted mt-1 text-xs">{meta.subtitle}</div>
-                        </div>
+                        <span>{meta.title}</span>
                       </div>
+                      <div className="rx-muted mt-1 text-xs">{meta.subtitle}</div>
                     </Link>
                   );
                 })}
