@@ -33,6 +33,8 @@ type Booking = {
   bookingId?: string;
   offchainRef?: string;
   serviceType?: number;
+  serviceId?: string;
+  service_id?: string;
   payer?: string;
   recipient?: string;
   provider?: string;
@@ -44,6 +46,30 @@ type Booking = {
   status?: string;
   tokenId?: number | string | null;
   createdAt?: string;
+  title?: string;
+  description?: string;
+  serviceDescription?: string;
+  service_description?: string;
+  service?: {
+    _id?: string;
+    title?: string;
+    description?: string;
+  } | null;
+  serviceSnapshot?: {
+    _id?: string;
+    title?: string;
+    description?: string;
+  } | null;
+  item?: {
+    serviceId?: string;
+    service_id?: string;
+    title?: string;
+    description?: string;
+  } | null;
+  quoteItem?: {
+    serviceId?: string;
+    service_id?: string;
+  } | null;
 };
 
 type MetadataAttribute = { trait_type?: string; value?: unknown };
@@ -188,6 +214,67 @@ function metadataImageUrl(metadata: NftMetadata | null) {
   return null;
 }
 
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+function firstNonEmptyString(...values: unknown[]): string | null {
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    const trimmed = value.trim();
+    if (trimmed.length > 0) return trimmed;
+  }
+  return null;
+}
+
+function extractBookingServiceSnapshot(booking: Booking | null) {
+  if (!booking) {
+    return {
+      serviceId: null,
+      title: null,
+      description: null,
+    };
+  }
+
+  const service = asRecord(booking.service) ?? asRecord(booking.serviceSnapshot);
+  const item = asRecord(booking.item);
+  const quoteItem = asRecord(booking.quoteItem);
+
+  return {
+    serviceId: firstNonEmptyString(
+      booking.serviceId,
+      booking.service_id,
+      service?._id,
+      item?.serviceId,
+      item?.service_id,
+      quoteItem?.serviceId,
+      quoteItem?.service_id
+    ),
+    title: firstNonEmptyString(booking.title, service?.title, item?.title),
+    description: firstNonEmptyString(
+      booking.serviceDescription,
+      booking.service_description,
+      booking.description,
+      service?.description,
+      item?.description
+    ),
+  };
+}
+
+function metadataLinkedServiceDescription(metadata: NftMetadata | null) {
+  const properties = asRecord(metadata?.properties);
+  const service = asRecord(properties?.service);
+  const item = asRecord(properties?.item);
+
+  return firstNonEmptyString(
+    properties?.serviceDescription,
+    properties?.service_description,
+    service?.description,
+    item?.description
+  );
+}
+
 export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   const { user, refresh } = useAuth();
   const { theme, setTheme } = useTheme();
@@ -202,6 +289,11 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   const [metadataLoading, setMetadataLoading] = React.useState(false);
   const [metadataError, setMetadataError] = React.useState<string | null>(null);
   const [metadata, setMetadata] = React.useState<NftMetadata | null>(null);
+  const [linkedService, setLinkedService] = React.useState<{ title: string | null; description: string | null }>({
+    title: null,
+    description: null,
+  });
+  const [linkedServiceLoading, setLinkedServiceLoading] = React.useState(false);
   const [paymentSymbol, setPaymentSymbol] = React.useState<string>("ETH");
   const [copiedField, setCopiedField] = React.useState<string | null>(null);
 
@@ -270,6 +362,8 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
     return bookings.find((booking) => normalizeTokenId(booking.tokenId) === tokenId) ?? null;
   }, [bookings, tokenId]);
 
+  const bookingServiceSnapshot = React.useMemo(() => extractBookingServiceSnapshot(ownedBooking), [ownedBooking]);
+
   React.useEffect(() => {
     if (!ownedBooking) {
       setMetadata(null);
@@ -301,6 +395,44 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
       cancelled = true;
     };
   }, [ownedBooking, tokenId]);
+
+  React.useEffect(() => {
+    const serviceId = bookingServiceSnapshot.serviceId;
+    if (!serviceId) {
+      setLinkedService({ title: null, description: null });
+      setLinkedServiceLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    async function loadLinkedService() {
+      setLinkedServiceLoading(true);
+      try {
+        const res = await fetch(`/api/services/${encodeURIComponent(serviceId)}`, { cache: "no-store" });
+        const data = (await res.json().catch(() => ({}))) as { service?: unknown } & Record<string, unknown>;
+        if (!res.ok) throw new Error("Failed to load linked service");
+
+        const servicePayload = asRecord(data.service) ?? asRecord(data);
+        if (!cancelled) {
+          setLinkedService({
+            title: firstNonEmptyString(servicePayload?.title),
+            description: firstNonEmptyString(servicePayload?.description),
+          });
+        }
+      } catch {
+        if (!cancelled) {
+          setLinkedService({ title: null, description: null });
+        }
+      } finally {
+        if (!cancelled) setLinkedServiceLoading(false);
+      }
+    }
+
+    void loadLinkedService();
+    return () => {
+      cancelled = true;
+    };
+  }, [bookingServiceSnapshot.serviceId]);
 
   React.useEffect(() => {
     if (!ownedBooking) {
@@ -375,6 +507,20 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
     const delta = Math.floor((ownedBooking.end - ownedBooking.start) / 86400);
     return delta > 0 ? delta : null;
   }, [ownedBooking?.end, ownedBooking?.start]);
+  const nftDescription =
+    firstNonEmptyString(metadata?.description) ??
+    "This NFT captures your RealChainX booking ownership and payment details for transparent onchain verification.";
+  const linkedServiceTitle = firstNonEmptyString(linkedService.title, bookingServiceSnapshot.title);
+  const linkedServiceDescription = firstNonEmptyString(
+    linkedService.description,
+    bookingServiceSnapshot.description,
+    metadataLinkedServiceDescription(metadata)
+  );
+  const linkedServiceDescriptionText =
+    linkedServiceDescription ??
+    (linkedServiceLoading
+      ? "Loading linked service description..."
+      : "No linked service description is available for this booking.");
 
   const imageUrl = metadataImageUrl(metadata);
   const amountLabel = formatTokenAmount(ownedBooking?.price, 18);
@@ -779,13 +925,25 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                     </span>
                   </h1>
                   <p className="rx-muted mt-2 text-sm leading-relaxed sm:text-base">
-                    {metadata?.description ??
-                      "This NFT captures your RealChainX booking ownership and payment details for transparent onchain verification."}
+                    {nftDescription}
                   </p>
                 </motion.div>
 
                 <motion.div
-                  className="relative mt-auto pt-6"
+                  className="relative mt-5"
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.12, duration: 0.35, ease: "easeOut" }}
+                >
+                  <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4">
+                    <div className="text-sm font-semibold">Service description</div>
+                    {linkedServiceTitle && <div className="mt-1 text-sm font-medium">{linkedServiceTitle}</div>}
+                    <p className="rx-muted mt-2 text-sm leading-relaxed">{linkedServiceDescriptionText}</p>
+                  </div>
+                </motion.div>
+
+                <motion.div
+                  className="relative mt-6"
                   initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.15, duration: 0.35, ease: "easeOut" }}
