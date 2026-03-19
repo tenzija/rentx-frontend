@@ -173,6 +173,10 @@ function fallbackImageForTab(tab: TabKey) {
   }
 }
 
+function isRemoteImageUrl(value: string) {
+  return /^https?:\/\//i.test(String(value ?? "").trim());
+}
+
 function tabFromSearchParam(value: string | null): TabKey {
   switch (value) {
     case "buy":
@@ -958,6 +962,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                         src={it.image}
                         alt={it.title}
                         fill
+                        unoptimized={isRemoteImageUrl(it.image)}
                         sizes="(max-width: 768px) 100vw, 33vw"
                         className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                         onError={() => refreshImageUrls()}
