@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -16,12 +17,83 @@ import {
   Copy,
   Moon,
   Sun,
+  Ticket,
   UserRound,
   Wallet,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 
 type ProfileTab = "me" | "bookings" | "nfts";
+type ProfileSidebarIconKey = ProfileTab;
+
+type ProfileSidebarIconMotion = {
+  animation: {
+    x?: number[];
+    y?: number[];
+    rotate?: number[];
+    scale?: number[];
+  };
+  duration: number;
+  repeatDelay?: number;
+  transformOrigin?: string;
+};
+
+const PROFILE_SIDEBAR_ICON_IDLE_ANIMATION = { x: 0, y: 0, rotate: 0, scale: 1 };
+const PROFILE_SIDEBAR_ICON_HOVER_MOTION: Record<ProfileSidebarIconKey, ProfileSidebarIconMotion> = {
+  me: {
+    animation: { y: [0, -1.5, 0], scale: [1, 1.05, 1] },
+    duration: 1.05,
+    repeatDelay: 0.26,
+    transformOrigin: "50% 100%",
+  },
+  bookings: {
+    animation: { y: [0, -1.2, 0], rotate: [0, -4, 3, 0], scale: [1, 1.03, 1] },
+    duration: 1.2,
+    repeatDelay: 0.3,
+    transformOrigin: "50% 85%",
+  },
+  nfts: {
+    animation: { rotate: [0, -7, 5, 0], scale: [1, 1.05, 1] },
+    duration: 1.22,
+    repeatDelay: 0.3,
+  },
+};
+
+function ProfileSidebarAnimatedIcon({
+  item,
+  hoveredItem,
+  className,
+  children,
+}: {
+  item: ProfileSidebarIconKey;
+  hoveredItem: ProfileSidebarIconKey | null;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const isHovered = hoveredItem === item;
+  const motionConfig = PROFILE_SIDEBAR_ICON_HOVER_MOTION[item];
+
+  return (
+    <motion.span
+      className={className}
+      style={{ display: "inline-flex", transformOrigin: motionConfig.transformOrigin ?? "50% 50%" }}
+      animate={isHovered ? motionConfig.animation : PROFILE_SIDEBAR_ICON_IDLE_ANIMATION}
+      transition={
+        isHovered
+          ? {
+              duration: motionConfig.duration,
+              ease: "easeInOut",
+              repeat: Infinity,
+              repeatType: "loop",
+              repeatDelay: motionConfig.repeatDelay ?? 0,
+            }
+          : { duration: 0.18, ease: "easeOut" }
+      }
+    >
+      {children}
+    </motion.span>
+  );
+}
 
 type Booking = {
   _id?: string;
@@ -62,21 +134,27 @@ const profileNftMetadataCache = new Map<string, Record<string, NftMetadata>>();
 
 const ERC20_SYMBOL_ABI = ["function symbol() view returns (string)"] as const;
 
-const TAB_META: Record<ProfileTab, { title: string; subtitle: string; path: string }> = {
+const TAB_META: Record<
+  ProfileTab,
+  { title: string; subtitle: string; path: string; icon: React.ComponentType<{ size?: number }> }
+> = {
   me: {
     title: "Profile",
     subtitle: "General account and wallet data",
     path: "/profile/me",
+    icon: UserRound,
   },
   bookings: {
     title: "Bookings",
     subtitle: "Bookings linked to your wallet address",
     path: "/profile/bookings",
+    icon: CalendarClock,
   },
   nfts: {
     title: "NFTs",
     subtitle: "Purchased booking NFTs with live metadata",
     path: "/profile/nfts",
+    icon: Ticket,
   },
 };
 
@@ -201,6 +279,7 @@ export default function ProfileShell({
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const [mobileNavPrefLoaded, setMobileNavPrefLoaded] = React.useState(false);
   const [mobileNavTransitionsEnabled, setMobileNavTransitionsEnabled] = React.useState(false);
+  const [hoveredSidebarItem, setHoveredSidebarItem] = React.useState<ProfileSidebarIconKey | null>(null);
   const listViewportRef = React.useRef<HTMLDivElement | null>(null);
   const [itemsPerPage, setItemsPerPage] = React.useState(1);
   const prevItemsPerPageRef = React.useRef(1);
@@ -628,6 +707,15 @@ export default function ProfileShell({
     }
   }
 
+  function profileSidebarHoverHandlers(item: ProfileSidebarIconKey) {
+    return {
+      onMouseEnter: () => setHoveredSidebarItem(item),
+      onMouseLeave: () => setHoveredSidebarItem((current) => (current === item ? null : current)),
+      onFocus: () => setHoveredSidebarItem(item),
+      onBlur: () => setHoveredSidebarItem((current) => (current === item ? null : current)),
+    };
+  }
+
   if (!effectiveAuthed) {
     return (
       <div className="min-h-screen bg-[color:var(--bg)] grid place-items-center px-6">
@@ -699,8 +787,10 @@ export default function ProfileShell({
               </div>
 
               <div className="mt-4 space-y-2.5 px-2">
-                {Object.entries(TAB_META).map(([key, meta]) => {
+                {(Object.keys(TAB_META) as ProfileTab[]).map((key) => {
+                  const meta = TAB_META[key];
                   const isActive = activeTab === key;
+                  const Icon = meta.icon;
                   return (
                     <Link
                       key={key}
@@ -708,9 +798,17 @@ export default function ProfileShell({
                       className={`block w-full rounded-2xl px-3 py-3 text-left text-sm transition ${
                         isActive ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]" : "hover:bg-[color:var(--bg)]/40"
                       }`}
+                      {...profileSidebarHoverHandlers(key)}
                     >
-                      <div className="font-semibold">{meta.title}</div>
-                      <div className="rx-muted mt-1 text-xs">{meta.subtitle}</div>
+                      <div className="flex items-start gap-3">
+                        <ProfileSidebarAnimatedIcon item={key} hoveredItem={hoveredSidebarItem} className="mt-0.5 shrink-0">
+                          <Icon size={18} />
+                        </ProfileSidebarAnimatedIcon>
+                        <div>
+                          <div className="font-semibold">{meta.title}</div>
+                          <div className="rx-muted mt-1 text-xs">{meta.subtitle}</div>
+                        </div>
+                      </div>
                     </Link>
                   );
                 })}
