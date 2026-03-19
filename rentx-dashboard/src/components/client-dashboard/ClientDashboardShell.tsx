@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { ethers } from "ethers";
@@ -22,6 +23,81 @@ import {
 import { useAuth } from "@/components/auth/AuthProvider";
 
 type ClientTab = "my-services" | "add-services" | "booked-services" | "withdraw-funds";
+type ClientSidebarIconKey = ClientTab;
+
+type ClientSidebarIconMotion = {
+  animation: {
+    x?: number[];
+    y?: number[];
+    rotate?: number[];
+    scale?: number[];
+  };
+  duration: number;
+  repeatDelay?: number;
+  transformOrigin?: string;
+};
+
+const CLIENT_SIDEBAR_ICON_IDLE_ANIMATION = { x: 0, y: 0, rotate: 0, scale: 1 };
+const CLIENT_SIDEBAR_ICON_HOVER_MOTION: Record<ClientSidebarIconKey, ClientSidebarIconMotion> = {
+  "my-services": {
+    animation: { y: [0, -1.5, 0], scale: [1, 1.05, 1] },
+    duration: 1.05,
+    repeatDelay: 0.26,
+    transformOrigin: "50% 100%",
+  },
+  "add-services": {
+    animation: { scale: [1, 1.06, 1], rotate: [0, -5, 5, 0] },
+    duration: 1.15,
+    repeatDelay: 0.28,
+  },
+  "booked-services": {
+    animation: { y: [0, -1.2, 0], rotate: [0, -4, 3, 0], scale: [1, 1.03, 1] },
+    duration: 1.2,
+    repeatDelay: 0.3,
+    transformOrigin: "50% 85%",
+  },
+  "withdraw-funds": {
+    animation: { rotate: [0, -7, 5, 0], scale: [1, 1.05, 1] },
+    duration: 1.22,
+    repeatDelay: 0.3,
+  },
+};
+
+function ClientSidebarAnimatedIcon({
+  item,
+  hoveredItem,
+  className,
+  children,
+}: {
+  item: ClientSidebarIconKey;
+  hoveredItem: ClientSidebarIconKey | null;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const isHovered = hoveredItem === item;
+  const motionConfig = CLIENT_SIDEBAR_ICON_HOVER_MOTION[item];
+
+  return (
+    <motion.span
+      className={className}
+      style={{ display: "inline-flex", transformOrigin: motionConfig.transformOrigin ?? "50% 50%" }}
+      animate={isHovered ? motionConfig.animation : CLIENT_SIDEBAR_ICON_IDLE_ANIMATION}
+      transition={
+        isHovered
+          ? {
+              duration: motionConfig.duration,
+              ease: "easeInOut",
+              repeat: Infinity,
+              repeatType: "loop",
+              repeatDelay: motionConfig.repeatDelay ?? 0,
+            }
+          : { duration: 0.18, ease: "easeOut" }
+      }
+    >
+      {children}
+    </motion.span>
+  );
+}
 
 type ServicePricingRow = {
   paymentToken: string;
@@ -303,6 +379,7 @@ export default function ClientDashboardShell({
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const [mobileNavPrefLoaded, setMobileNavPrefLoaded] = React.useState(false);
   const [mobileNavTransitionsEnabled, setMobileNavTransitionsEnabled] = React.useState(false);
+  const [hoveredSidebarItem, setHoveredSidebarItem] = React.useState<ClientSidebarIconKey | null>(null);
 
   const [services, setServices] = React.useState<Service[]>([]);
   const [servicesLoading, setServicesLoading] = React.useState(false);
@@ -1369,6 +1446,15 @@ export default function ClientDashboardShell({
     }
   }, [pendingByToken, tokenMetaByAddress, withdrawToken]);
 
+  function clientSidebarHoverHandlers(item: ClientSidebarIconKey) {
+    return {
+      onMouseEnter: () => setHoveredSidebarItem(item),
+      onMouseLeave: () => setHoveredSidebarItem((current) => (current === item ? null : current)),
+      onFocus: () => setHoveredSidebarItem(item),
+      onBlur: () => setHoveredSidebarItem((current) => (current === item ? null : current)),
+    };
+  }
+
   if (!effectiveAuthed) {
     return (
       <div className="min-h-screen bg-[color:var(--bg)] grid place-items-center px-6">
@@ -1456,7 +1542,8 @@ export default function ClientDashboardShell({
               </div>
 
               <div className="mt-4 space-y-2.5 px-2">
-                {Object.entries(TAB_META).map(([key, meta]) => {
+                {(Object.keys(TAB_META) as ClientTab[]).map((key) => {
+                  const meta = TAB_META[key];
                   const Icon = meta.icon;
                   const isActive = activeTab === key;
                   return (
@@ -1466,9 +1553,12 @@ export default function ClientDashboardShell({
                       className={`block w-full rounded-2xl px-3 py-3 text-left text-sm transition ${
                         isActive ? "bg-[color:var(--bg)]/60 shadow-[var(--ring)]" : "hover:bg-[color:var(--bg)]/40"
                       }`}
+                      {...clientSidebarHoverHandlers(key)}
                     >
                       <div className="flex items-center gap-2 font-semibold">
-                        <Icon size={16} />
+                        <ClientSidebarAnimatedIcon item={key} hoveredItem={hoveredSidebarItem} className="shrink-0">
+                          <Icon size={16} />
+                        </ClientSidebarAnimatedIcon>
                         <span>{meta.title}</span>
                       </div>
                       <div className="rx-muted mt-1 text-xs">{meta.subtitle}</div>
