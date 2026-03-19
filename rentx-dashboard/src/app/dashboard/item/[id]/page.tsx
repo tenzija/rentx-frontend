@@ -1,11 +1,35 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, MapPin, Shield, Sparkles, Wallet } from "lucide-react";
+import { ethers } from "ethers";
 
 import { isAuthedServer } from "@/lib/auth-server";
 import { CATALOG, TabKey } from "@/lib/catalog";
 import ReserveWidget from "@/components/booking/ReserveWidget";
 import ServiceImageCarousel from "@/components/dashboard/ServiceImageCarousel";
+
+type ServicePricing = {
+  paymentToken: string;
+  amountPerUnit: string;
+  tokenSymbol?: string;
+  tokenDecimals?: number | string;
+  amountPerUnitEur?: number | string | null;
+};
+
+type ServiceDetail = {
+  _id: string;
+  serviceType: number;
+  title: string;
+  description: string;
+  providerAddress: string;
+  pricing: ServicePricing[];
+  images?: unknown[];
+};
+
+type ItemPageSearchParams = {
+  priceEur?: string | string[];
+  priceCrypto?: string | string[];
+};
 
 function isMongoId(id: string) {
   return /^[a-fA-F0-9]{24}$/.test(id);
@@ -25,31 +49,102 @@ function shortAddr(value?: string | null) {
   return `${value.slice(0, 6)}...${value.slice(-4)}`;
 }
 
-async function fetchService(id: string) {
+function normalizeTokenAddress(value?: string | null) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  if (/^0x0+$/i.test(raw)) return ethers.ZeroAddress;
+  if (ethers.isAddress(raw)) return ethers.getAddress(raw);
+  return raw;
+}
+
+function formatAmountPerUnit(rawAmount?: string, decimals = 18) {
+  const raw = String(rawAmount ?? "").trim();
+  if (!/^\d+$/.test(raw)) return raw || "â€”";
+  try {
+    return ethers.formatUnits(BigInt(raw), decimals);
+  } catch {
+    return raw || "â€”";
+  }
+}
+
+function toFiniteNumber(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function formatEur(value: number) {
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
+function firstSearchParam(value?: string | string[]) {
+  if (Array.isArray(value)) return value[0] ?? "";
+  return String(value ?? "");
+}
+
+async function fetchService(id: string): Promise<ServiceDetail | null> {
   const base = process.env.BACKEND_API_URL ?? "http://localhost:4000";
   const r = await fetch(`${base}/api/services/${id}`, { cache: "no-store" });
   if (!r.ok) return null;
-  return r.json();
+  return (await r.json().catch(() => null)) as ServiceDetail | null;
 }
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<ItemPageSearchParams>;
+}) {
   const { id } = await params;
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
 
   const authed = await isAuthedServer();
   if (!authed) {
     redirect(`/auth/login?next=${encodeURIComponent(`/dashboard/item/${id}`)}`);
   }
 
-  // backend service (if mongo id)
   const svc = isMongoId(id) ? await fetchService(id) : null;
 
-  // fallback demo item
   const demo = svc ? null : findItem(id);
   if (!svc && !demo) redirect("/dashboard");
 
+  const routePriceEur = firstSearchParam(resolvedSearchParams?.priceEur).trim();
+  const routePriceCrypto = firstSearchParam(resolvedSearchParams?.priceCrypto).trim();
+
+  const firstPricing = Array.isArray(svc?.pricing) && svc.pricing.length > 0 ? svc.pricing[0] : null;
+  const token = normalizeTokenAddress(firstPricing?.paymentToken);
+  const tokenSymbolRaw = String(firstPricing?.tokenSymbol ?? "").trim();
+  const tokenSymbol =
+    tokenSymbolRaw ||
+    (token === ethers.ZeroAddress ? "ETH" : ethers.isAddress(token) ? shortAddr(token) : "â€”");
+  const tokenDecimalsRaw = Number(firstPricing?.tokenDecimals);
+  const tokenDecimals = Number.isFinite(tokenDecimalsRaw) && tokenDecimalsRaw >= 0 ? tokenDecimalsRaw : 18;
+  const tokenAmount = formatAmountPerUnit(firstPricing?.amountPerUnit, tokenDecimals);
+
+  const eurFromPricing = toFiniteNumber(firstPricing?.amountPerUnitEur);
+  const fallbackPriceEur =
+    eurFromPricing != null && eurFromPricing >= 0
+      ? `${formatEur(eurFromPricing)} EUR`
+      : demo?.priceEur ?? "â€”";
+  const fallbackPriceCrypto =
+    firstPricing
+      ? [tokenAmount, tokenSymbol].filter((part) => part && part !== "â€”").join(" ") || "â€”"
+      : demo?.priceBtc ?? "â€”";
+
+  const displayPriceEur = routePriceEur || fallbackPriceEur;
+  const displayPriceCrypto = routePriceCrypto || fallbackPriceCrypto;
+  const providerLabel = svc ? shortAddr(String(svc.providerAddress ?? "")) : "N/A";
+
   const title = svc ? String(svc.title) : demo!.title;
-  const location = svc ? `Provider ${String(svc.providerAddress ?? "").slice(0, 6)}…` : demo!.location;
-  const subtitle = svc ? String(svc.description ?? "").slice(0, 40) + "…" : demo!.subtitle;
+  const location = svc ? `Provider ${providerLabel}` : demo!.location;
+  const subtitle = svc ? String(svc.description ?? "").slice(0, 40) + "..." : demo!.subtitle;
 
   const images = Array.isArray(svc?.images) && svc.images.length > 0
     ? svc.images.map((value: unknown) => String(value ?? "")).filter((value: string) => value.trim().length > 0)
@@ -57,7 +152,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   return (
     <div className="min-h-screen bg-[color:var(--bg)]">
-      {/* Background glow (match dashboard) */}
       <div
         className="pointer-events-none fixed inset-0 -z-10"
         style={{
@@ -67,7 +161,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       />
 
       <div className="rx-container py-8 sm:py-10">
-        {/* Top row */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Link href="/dashboard" className="rx-btn rx-btn-ghost px-4 py-2" aria-label="Back to dashboard">
@@ -91,7 +184,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </div>
         </div>
 
-        {/* Hero card */}
         <div className="rx-card mt-6 overflow-hidden">
           <div className="relative aspect-[16/8] md:aspect-[16/6] overflow-hidden">
             <ServiceImageCarousel images={images} alt={title} />
@@ -118,35 +210,32 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   <div className="mt-2 flex items-center gap-2 text-white/85">
                     <MapPin size={16} className="shrink-0" />
                     <p className="text-sm sm:text-base">
-                      {location} • {subtitle}
+                      {location} - {subtitle}
                     </p>
                   </div>
                 </div>
 
-                {/* Price box: demo if demo, otherwise show token pricing hint */}
                 <div className="rx-card border-white/10 bg-black/25 backdrop-blur-xl p-4 sm:p-5">
-                  <div className="text-xs text-white/70">{svc ? "Service provider" : "From"}</div>
+                  <div className="text-xs text-white/70">Service provider {providerLabel}</div>
                   <div className="mt-1 text-sm text-white/75">
-                    {svc ? shortAddr(String(svc.providerAddress ?? "")) : demo?.priceEur}
+                    {displayPriceEur}
                   </div>
                   <div className="mt-1 text-lg font-semibold text-[color:var(--gold)]">
-                    {demo?.priceBtc ?? "On-chain checkout"}
+                    {displayPriceCrypto}
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Actions + quick info */}
           <div className="p-5 sm:p-7">
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-              {/* Left */}
               <div className="lg:col-span-8">
                 <div className="text-lg font-semibold font-display">Overview</div>
                 <p className="rx-muted mt-2 text-sm leading-relaxed">
                   {svc
                     ? String(svc.description ?? "")
-                    : "Premium listing experience with crypto-first checkout. This is a demo details view — connect real availability, policies, and booking actions later."}
+                    : "Premium listing experience with crypto-first checkout. This is a demo details view - connect real availability, policies, and booking actions later."}
                 </p>
 
                 <div className="mt-5 flex flex-wrap gap-2">
@@ -158,7 +247,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 </div>
               </div>
 
-              {/* Right */}
               <div className="lg:col-span-4">
                 {svc ? (
                   <ReserveWidget service={svc} />
@@ -191,7 +279,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </div>
         </div>
 
-        {/* Bottom back link */}
         <div className="mt-6">
           <Link className="rx-pill hover:opacity-100 opacity-90" href="/dashboard">
             <ArrowLeft size={16} /> Back to dashboard

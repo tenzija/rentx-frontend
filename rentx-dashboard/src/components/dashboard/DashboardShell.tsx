@@ -409,6 +409,16 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
     return buildDashboardHref(active, Math.max(1, page));
   }
 
+  function itemHref(it: CatalogItem) {
+    const params = new URLSearchParams();
+    const priceEur = String(it.priceEur ?? "").trim();
+    const priceCrypto = String(it.priceBtc ?? "").trim();
+    if (priceEur) params.set("priceEur", priceEur);
+    if (priceCrypto) params.set("priceCrypto", priceCrypto);
+    const query = params.toString();
+    return query ? `/dashboard/item/${it.id}?${query}` : `/dashboard/item/${it.id}`;
+  }
+
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     setUserMenuOpen(false);
@@ -417,11 +427,12 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
   }
 
   function onSelectItem(it: CatalogItem) {
+    const href = itemHref(it);
     if (!effectiveAuthed) {
-      router.push(`/auth/login?next=${encodeURIComponent(`/dashboard/item/${it.id}`)}`);
+      router.push(`/auth/login?next=${encodeURIComponent(href)}`);
       return;
     }
-    router.push(`/dashboard/item/${it.id}`);
+    router.push(href);
   }
 
   function toggleTheme() {
