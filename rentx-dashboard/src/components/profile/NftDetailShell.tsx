@@ -990,7 +990,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                 />
                 {!reduceMotion && (
                   <motion.div
-                    className="pointer-events-none absolute inset-0 opacity-30"
+                    className="pointer-events-none absolute -inset-x-16 inset-y-0 opacity-30"
                     style={{
                       backgroundImage:
                         "repeating-linear-gradient(160deg, color-mix(in srgb, var(--gold) 14%, transparent) 0 1px, transparent 1px 34px)",
