@@ -42,20 +42,22 @@ type BackendService = {
   description?: string;
   providerAddress?: string;
   images?: string[];
-  pricing?: Array<{ paymentToken: string; amountPerUnit: string }>;
+  pricing?: Array<{
+    paymentToken: string;
+    amountPerUnit: string;
+    tokenSymbol?: string;
+    tokenDecimals?: number;
+    tokenPriceEur?: number | string | null;
+    amountPerUnitEur?: number | string | null;
+  }>;
 };
 
-type TokenMeta = {
-  label: string;
-  decimals: number;
-};
-
-const ERC20_META_ABI = [
-  "function name() view returns (string)",
-  "function decimals() view returns (uint8)",
-] as const;
 const IMAGE_VIEW_URL_REFRESH_INTERVAL_MS = 8 * 60 * 1000;
 const IMAGE_ERROR_REFRESH_THROTTLE_MS = 30 * 1000;
+const TOKEN_SYMBOL_HINT_BY_ADDRESS: Record<string, string> = {
+  "0x514910771af9ca656af840dff83e8264ecf986ca": "LINK",
+  "0x779877a7b0d9e8603169ddbd7836e478b4624789": "LINK",
+};
 
 function tabForServiceType(serviceType?: number): TabKey | null {
   switch (serviceType) {
@@ -99,7 +101,7 @@ function pageFromSearchParam(value: string | null): number {
 
 function shortAddr(a: string) {
   if (!a?.startsWith("0x") || a.length < 10) return a ?? "";
-  return `${a.slice(0, 6)}…${a.slice(-4)}`;
+  return `${a.slice(0, 6)}...${a.slice(-4)}`;
 }
 
 function normalizeTokenAddress(value?: string | null) {
@@ -110,15 +112,6 @@ function normalizeTokenAddress(value?: string | null) {
   return raw;
 }
 
-function getInjectedEip1193Provider(): ethers.Eip1193Provider | null {
-  const ethereum = (window as Window & { ethereum?: unknown }).ethereum;
-  if (!ethereum || typeof ethereum !== "object") return null;
-  if (!("request" in ethereum) || typeof (ethereum as { request?: unknown }).request !== "function") {
-    return null;
-  }
-  return ethereum as ethers.Eip1193Provider;
-}
-
 function formatAmountPerUnit(rawAmount?: string, decimals = 18) {
   const raw = String(rawAmount ?? "").trim();
   if (!/^\d+$/.test(raw)) return raw || "—";
@@ -127,6 +120,22 @@ function formatAmountPerUnit(rawAmount?: string, decimals = 18) {
   } catch {
     return raw;
   }
+}
+
+function toFiniteNumber(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function formatEur(value: number) {
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
 }
 
 export default function DashboardShell({ initialAuthed }: { initialAuthed: boolean }) {
@@ -210,7 +219,6 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
 
   const [remoteItems, setRemoteItems] = React.useState<CatalogItem[]>([]);
   const [servicesLoading, setServicesLoading] = React.useState(true);
-  const tokenMetaCacheRef = React.useRef<Record<string, TokenMeta>>({});
   const mountedRef = React.useRef(true);
   const servicesRefreshInFlightRef = React.useRef(false);
   const lastImageErrorRefreshAtRef = React.useRef(0);
@@ -237,80 +245,41 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
         const j = await r.json().catch(() => ({}));
 
         const itemsFromBackend = Array.isArray(j.items) ? j.items : [];
-        const nextTokenMeta: Record<string, TokenMeta> = { ...tokenMetaCacheRef.current };
-        const tokensToResolve = new Set<string>();
-
-        for (const service of itemsFromBackend) {
-          const firstPricing = Array.isArray(service.pricing) && service.pricing.length > 0 ? service.pricing[0] : null;
-          const token = normalizeTokenAddress(firstPricing?.paymentToken);
-          if (!token || nextTokenMeta[token]) continue;
-
-          if (token === ethers.ZeroAddress) {
-            nextTokenMeta[token] = { label: "Native", decimals: 18 };
-            continue;
-          }
-
-          if (ethers.isAddress(token)) {
-            tokensToResolve.add(token);
-          }
-        }
-
-        if (tokensToResolve.size > 0) {
-          const ethereum = getInjectedEip1193Provider();
-          const rpcUrl = process.env.NEXT_PUBLIC_RPC_URL ?? "";
-          const provider =
-            ethereum
-              ? new ethers.BrowserProvider(ethereum)
-              : rpcUrl
-              ? new ethers.JsonRpcProvider(rpcUrl)
-              : null;
-
-          if (provider) {
-            await Promise.all(
-              Array.from(tokensToResolve).map(async (token) => {
-                try {
-                  const contract = new ethers.Contract(token, ERC20_META_ABI, provider);
-                  const [nameRaw, decimalsRaw] = await Promise.all([contract.name(), contract.decimals()]);
-                  const name = String(nameRaw ?? "").trim();
-                  const decimals = Number(decimalsRaw);
-                  nextTokenMeta[token] = {
-                    label: name || shortAddr(token),
-                    decimals: Number.isFinite(decimals) ? decimals : 18,
-                  };
-                } catch {
-                  nextTokenMeta[token] = { label: shortAddr(token), decimals: 18 };
-                }
-              })
-            );
-          } else {
-            for (const token of tokensToResolve) {
-              nextTokenMeta[token] = { label: shortAddr(token), decimals: 18 };
-            }
-          }
-        }
-
-        tokenMetaCacheRef.current = nextTokenMeta;
-
         const mapped: CatalogItem[] = itemsFromBackend.flatMap((s: BackendService) => {
           const itemTab = tabForServiceType(Number(s.serviceType));
           if (!itemTab) return [];
 
           const firstPricing = Array.isArray(s.pricing) && s.pricing.length > 0 ? s.pricing[0] : null;
           const token = normalizeTokenAddress(firstPricing?.paymentToken);
-          const tokenMeta = nextTokenMeta[token];
-          const tokenLabel =
-            tokenMeta?.label ?? (token === ethers.ZeroAddress ? "Native" : ethers.isAddress(token) ? shortAddr(token) : "—");
-          const formattedAmount = formatAmountPerUnit(firstPricing?.amountPerUnit, tokenMeta?.decimals ?? 18);
+          const tokenSymbolRaw = String(firstPricing?.tokenSymbol ?? "").trim();
+          const tokenSymbolHint = ethers.isAddress(token) ? (TOKEN_SYMBOL_HINT_BY_ADDRESS[token.toLowerCase()] ?? "") : "";
+          const isShortAddressSymbol = tokenSymbolRaw.length > 0 && tokenSymbolRaw === shortAddr(token);
+          const tokenSymbol =
+            (isShortAddressSymbol ? "" : tokenSymbolRaw) ||
+            tokenSymbolHint ||
+            (token === ethers.ZeroAddress ? "ETH" : ethers.isAddress(token) ? shortAddr(token) : "—");
+          const tokenDecimalsRaw = Number(firstPricing?.tokenDecimals);
+          const tokenDecimals = Number.isFinite(tokenDecimalsRaw) && tokenDecimalsRaw >= 0 ? tokenDecimalsRaw : 18;
+          const formattedAmount = formatAmountPerUnit(firstPricing?.amountPerUnit, tokenDecimals);
+          const amountPerUnitEur = toFiniteNumber(firstPricing?.amountPerUnitEur);
+          const tokenPriceEur = toFiniteNumber(firstPricing?.tokenPriceEur);
+          const amountFloat = toFiniteNumber(formattedAmount);
+          const derivedEur =
+            amountPerUnitEur ?? (amountFloat != null && tokenPriceEur != null ? amountFloat * tokenPriceEur : null);
+          const priceInEurLabel = derivedEur != null && derivedEur >= 0 ? `${formatEur(derivedEur)} EUR` : "—";
+          const amountAndSymbolLabel = firstPricing
+            ? [formattedAmount, tokenSymbol].filter((part) => part && part !== "—").join(" ") || "—"
+            : "—";
 
           return {
             id: String(s._id),
             kind: itemTab,
             title: String(s.title ?? "Untitled"),
             location: `Provider ${shortAddr(String(s.providerAddress ?? ""))}`,
-            subtitle: String(s.description ?? "").slice(0, 30) + (String(s.description ?? "").length > 30 ? "…" : ""),
+            subtitle: String(s.description ?? "").slice(0, 30) + (String(s.description ?? "").length > 30 ? "..." : ""),
             image: Array.isArray(s.images) && s.images[0] ? String(s.images[0]) : fallbackImageForTab(itemTab),
-            priceEur: firstPricing ? `${formattedAmount} units` : "—",
-            priceBtc: firstPricing ? tokenLabel : "—",
+            priceEur: firstPricing ? priceInEurLabel : "—",
+            priceBtc: firstPricing ? amountAndSymbolLabel : "—",
           };
         });
 
@@ -570,7 +539,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                     <div
                       className={[
                         "min-h-0 space-y-2",
-                        // ✅ Only add padding when open (removes the nasty bottom space when closed)
+                        // Only add padding when open (removes the bottom space when closed)
                         rentOpen ? "px-2 pb-1.5 pt-1.5" : "px-0 pb-0 pt-0",
                       ].join(" ")}
                     >
@@ -720,9 +689,9 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                           <span className="font-semibold text-[color:var(--text)]">{baseItems.length}</span>
                           <span>for</span>
 
-                          {/* ✅ truncates long queries and prevents layout breaking */}
+                          {/* Truncates long queries and prevents layout breaking */}
                           <span className="min-w-0 max-w-[150px] truncate font-semibold text-[color:var(--gold2)]">
-                            “{query.trim()}”
+                            &quot;{query.trim()}&quot;
                           </span>
                         </>
                       ) : (
@@ -877,7 +846,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                               Sign in to view details
                             </div>
                             <div className="rx-muted text-xs">
-                              Pricing • availability • booking
+                              Pricing - availability - booking
                             </div>
                           </div>
                         </div>
@@ -888,7 +857,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                           {it.title}
                         </div>
                         <div className="text-xs text-white/80">
-                          {it.location} • {it.subtitle}
+                          {it.location} - {it.subtitle}
                         </div>
                       </div>
                     </div>
@@ -906,8 +875,8 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                           </div>
                         ) : (
                           <div className="text-right text-xs sm:text-sm">
-                            <div className="rx-muted">€ —</div>
-                            <div className="rx-muted">BTC —</div>
+                            <div className="rx-muted">EUR —</div>
+                            <div className="font-semibold text-[color:var(--gold)]">Token —</div>
                           </div>
                         )}
                       </div>
