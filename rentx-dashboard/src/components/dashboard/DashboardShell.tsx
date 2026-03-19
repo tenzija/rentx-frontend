@@ -74,38 +74,45 @@ type SidebarIconMotion = {
     scale?: number[];
   };
   duration: number;
+  repeatDelay?: number;
   transformOrigin?: string;
 };
 
 const SIDEBAR_ICON_IDLE_ANIMATION = { x: 0, y: 0, rotate: 0, scale: 1 };
 const SIDEBAR_ICON_HOVER_MOTION: Record<SidebarIconKey, SidebarIconMotion> = {
   buy: {
-    animation: { y: [0, -2, 0], scale: [1, 1.08, 1] },
-    duration: 0.36,
+    animation: { y: [0, -1.5, 0], scale: [1, 1.05, 1] },
+    duration: 1.05,
+    repeatDelay: 0.26,
     transformOrigin: "50% 100%",
   },
   rent: {
-    animation: { rotate: [0, -8, 6, -3, 0], y: [0, -1, 0] },
-    duration: 0.5,
+    animation: { rotate: [0, -5, 4, 0], y: [0, -1, 0] },
+    duration: 1.2,
+    repeatDelay: 0.3,
     transformOrigin: "50% 80%",
   },
   rent_daily: {
-    animation: { y: [0, -2.5, 0], scale: [1, 1.06, 1] },
-    duration: 0.36,
+    animation: { y: [0, -1.8, 0], scale: [1, 1.04, 1] },
+    duration: 0.98,
+    repeatDelay: 0.24,
     transformOrigin: "50% 90%",
   },
   rent_monthly: {
-    animation: { scale: [1, 1.08, 0.98, 1], rotate: [0, -3, 3, 0] },
-    duration: 0.44,
+    animation: { scale: [1, 1.05, 0.99, 1], rotate: [0, -2, 2, 0] },
+    duration: 1.15,
+    repeatDelay: 0.32,
     transformOrigin: "50% 90%",
   },
   flights: {
-    animation: { x: [0, 4, -2, 0], y: [0, -3, -5, 0], rotate: [0, -8, 2, 0] },
-    duration: 0.58,
+    animation: { x: [0, 2, 0], y: [0, -2, -3, 0], rotate: [0, -5, 0] },
+    duration: 1.35,
+    repeatDelay: 0.34,
   },
   activities: {
-    animation: { rotate: [0, -12, 9, -5, 0], scale: [1, 1.08, 1] },
-    duration: 0.52,
+    animation: { rotate: [0, -7, 5, 0], scale: [1, 1.05, 1] },
+    duration: 1.22,
+    repeatDelay: 0.3,
   },
 };
 
@@ -130,7 +137,13 @@ function SidebarAnimatedIcon({
       animate={isHovered ? motionConfig.animation : SIDEBAR_ICON_IDLE_ANIMATION}
       transition={
         isHovered
-          ? { duration: motionConfig.duration, ease: "easeOut" }
+          ? {
+              duration: motionConfig.duration,
+              ease: "easeInOut",
+              repeat: Infinity,
+              repeatType: "loop",
+              repeatDelay: motionConfig.repeatDelay ?? 0,
+            }
           : { duration: 0.18, ease: "easeOut" }
       }
     >
