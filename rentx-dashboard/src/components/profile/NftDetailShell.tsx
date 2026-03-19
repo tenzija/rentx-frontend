@@ -25,6 +25,7 @@ import {
   Sparkles,
   Sun,
   Wallet,
+  XCircle,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 
@@ -162,6 +163,11 @@ function getErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
+function isNegativeStatus(status?: string) {
+  const value = String(status ?? "").toUpperCase();
+  return value === "CANCELLED" || value === "CANCELED" || value === "REFUNDED" || value === "FAILED";
+}
+
 function statusStyles(status?: string) {
   const value = String(status ?? "").toUpperCase();
   if (value === "CONFIRMED" || value === "FULFILLED") {
@@ -170,7 +176,7 @@ function statusStyles(status?: string) {
   if (value === "PENDING") {
     return "border-amber-500/30 bg-amber-500/12 text-amber-500";
   }
-  if (value === "CANCELLED" || value === "REFUNDED") {
+  if (isNegativeStatus(value)) {
     return "border-rose-500/30 bg-rose-500/12 text-rose-500";
   }
   return "border-[color:var(--border)] bg-[color:var(--surface)]/55 text-[color:var(--text)]";
@@ -750,7 +756,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                 <div className="relative overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/50 p-4 sm:p-5">
                   <div className="absolute right-3 top-3 z-10">
                     <span className={`rx-pill ${statusStyles(ownedBooking.status)}`}>
-                      <CheckCircle2 size={14} />
+                      {isNegativeStatus(ownedBooking.status) ? <XCircle size={14} /> : <CheckCircle2 size={14} />}
                       {ownedBooking.status ?? "UNKNOWN"}
                     </span>
                   </div>
