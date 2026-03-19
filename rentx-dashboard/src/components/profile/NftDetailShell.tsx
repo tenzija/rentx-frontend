@@ -411,10 +411,10 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
     }
 
     let cancelled = false;
-    async function loadLinkedService() {
+    async function loadLinkedService(currentServiceId: string) {
       setLinkedServiceLoading(true);
       try {
-        const res = await fetch(`/api/services/${encodeURIComponent(serviceId)}`, { cache: "no-store" });
+        const res = await fetch(`/api/services/${encodeURIComponent(currentServiceId)}`, { cache: "no-store" });
         const data = (await res.json().catch(() => ({}))) as { service?: unknown } & Record<string, unknown>;
         if (!res.ok) throw new Error("Failed to load linked service");
 
@@ -434,7 +434,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
       }
     }
 
-    void loadLinkedService();
+    void loadLinkedService(serviceId);
     return () => {
       cancelled = true;
     };
