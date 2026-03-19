@@ -907,68 +907,70 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                   </div>
                 </div>
 
-                <motion.div
-                  className="relative mt-5"
-                  initial={{ opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.08, duration: 0.38, ease: "easeOut" }}
-                >
-                  <h1 className="text-2xl font-semibold tracking-tight font-display sm:text-3xl">
-                    <span
-                      style={{
-                        background: "linear-gradient(135deg, var(--gold), var(--gold2))",
-                        WebkitBackgroundClip: "text",
-                        WebkitTextFillColor: "transparent",
-                      }}
-                    >
-                      {metadata?.name ?? `RentX Booking #${tokenId}`}
-                    </span>
-                  </h1>
-                  <p className="rx-muted mt-2 text-sm leading-relaxed sm:text-base">
-                    {nftDescription}
-                  </p>
-                </motion.div>
+                <div className="mt-auto pt-6">
+                  <motion.div
+                    className="relative"
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.08, duration: 0.38, ease: "easeOut" }}
+                  >
+                    <h1 className="text-2xl font-semibold tracking-tight font-display sm:text-3xl">
+                      <span
+                        style={{
+                          background: "linear-gradient(135deg, var(--gold), var(--gold2))",
+                          WebkitBackgroundClip: "text",
+                          WebkitTextFillColor: "transparent",
+                        }}
+                      >
+                        {metadata?.name ?? `RentX Booking #${tokenId}`}
+                      </span>
+                    </h1>
+                    <p className="rx-muted mt-2 text-sm leading-relaxed sm:text-base">
+                      {nftDescription}
+                    </p>
+                  </motion.div>
 
-                <motion.div
-                  className="relative mt-5"
-                  initial={{ opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.12, duration: 0.35, ease: "easeOut" }}
-                >
-                  <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4">
-                    <div className="text-sm font-semibold">Service description</div>
-                    {linkedServiceTitle && <div className="mt-1 text-sm font-medium">{linkedServiceTitle}</div>}
-                    <p className="rx-muted mt-2 text-sm leading-relaxed">{linkedServiceDescriptionText}</p>
-                  </div>
-                </motion.div>
-
-                <motion.div
-                  className="relative mt-6"
-                  initial={{ opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.15, duration: 0.35, ease: "easeOut" }}
-                >
-                  <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4">
-                    <div className="text-sm font-semibold">Traits</div>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {traits.length > 0 ? (
-                        traits.slice(0, 10).map((attr, index) => (
-                          <motion.span
-                            key={`${attr.trait_type ?? "trait"}-${index}`}
-                            className="rx-pill"
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.25, delay: 0.18 + index * 0.03, ease: "easeOut" }}
-                          >
-                            {attr.trait_type ?? "Attribute"}: {String(attr.value ?? "N/A")}
-                          </motion.span>
-                        ))
-                      ) : (
-                        <span className="rx-muted text-sm">No onchain traits were published for this token.</span>
-                      )}
+                  <motion.div
+                    className="relative mt-5"
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.12, duration: 0.35, ease: "easeOut" }}
+                  >
+                    <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4">
+                      <div className="text-sm font-semibold">Service description</div>
+                      {linkedServiceTitle && <div className="mt-1 text-sm font-medium">{linkedServiceTitle}</div>}
+                      <p className="rx-muted mt-2 text-sm leading-relaxed">{linkedServiceDescriptionText}</p>
                     </div>
-                  </div>
-                </motion.div>
+                  </motion.div>
+
+                  <motion.div
+                    className="relative mt-6"
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.15, duration: 0.35, ease: "easeOut" }}
+                  >
+                    <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4">
+                      <div className="text-sm font-semibold">Traits</div>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {traits.length > 0 ? (
+                          traits.slice(0, 10).map((attr, index) => (
+                            <motion.span
+                              key={`${attr.trait_type ?? "trait"}-${index}`}
+                              className="rx-pill"
+                              initial={{ opacity: 0, y: 8 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ duration: 0.25, delay: 0.18 + index * 0.03, ease: "easeOut" }}
+                            >
+                              {attr.trait_type ?? "Attribute"}: {String(attr.value ?? "N/A")}
+                            </motion.span>
+                          ))
+                        ) : (
+                          <span className="rx-muted text-sm">No onchain traits were published for this token.</span>
+                        )}
+                      </div>
+                    </div>
+                  </motion.div>
+                </div>
               </div>
             </motion.section>
 
