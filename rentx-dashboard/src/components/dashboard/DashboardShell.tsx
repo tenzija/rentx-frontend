@@ -58,6 +58,86 @@ const TOKEN_SYMBOL_HINT_BY_ADDRESS: Record<string, string> = {
   "0x514910771af9ca656af840dff83e8264ecf986ca": "LINK",
   "0x779877a7b0d9e8603169ddbd7836e478b4624789": "LINK",
 };
+type SidebarIconKey =
+  | "buy"
+  | "rent"
+  | "rent_daily"
+  | "rent_monthly"
+  | "flights"
+  | "activities";
+
+type SidebarIconMotion = {
+  animation: {
+    x?: number[];
+    y?: number[];
+    rotate?: number[];
+    scale?: number[];
+  };
+  duration: number;
+  transformOrigin?: string;
+};
+
+const SIDEBAR_ICON_IDLE_ANIMATION = { x: 0, y: 0, rotate: 0, scale: 1 };
+const SIDEBAR_ICON_HOVER_MOTION: Record<SidebarIconKey, SidebarIconMotion> = {
+  buy: {
+    animation: { y: [0, -2, 0], scale: [1, 1.08, 1] },
+    duration: 0.36,
+    transformOrigin: "50% 100%",
+  },
+  rent: {
+    animation: { rotate: [0, -8, 6, -3, 0], y: [0, -1, 0] },
+    duration: 0.5,
+    transformOrigin: "50% 80%",
+  },
+  rent_daily: {
+    animation: { y: [0, -2.5, 0], scale: [1, 1.06, 1] },
+    duration: 0.36,
+    transformOrigin: "50% 90%",
+  },
+  rent_monthly: {
+    animation: { scale: [1, 1.08, 0.98, 1], rotate: [0, -3, 3, 0] },
+    duration: 0.44,
+    transformOrigin: "50% 90%",
+  },
+  flights: {
+    animation: { x: [0, 4, -2, 0], y: [0, -3, -5, 0], rotate: [0, -8, 2, 0] },
+    duration: 0.58,
+  },
+  activities: {
+    animation: { rotate: [0, -12, 9, -5, 0], scale: [1, 1.08, 1] },
+    duration: 0.52,
+  },
+};
+
+function SidebarAnimatedIcon({
+  item,
+  hoveredItem,
+  className,
+  children,
+}: {
+  item: SidebarIconKey;
+  hoveredItem: SidebarIconKey | null;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const isHovered = hoveredItem === item;
+  const motionConfig = SIDEBAR_ICON_HOVER_MOTION[item];
+
+  return (
+    <motion.span
+      className={className}
+      style={{ display: "inline-flex", transformOrigin: motionConfig.transformOrigin ?? "50% 50%" }}
+      animate={isHovered ? motionConfig.animation : SIDEBAR_ICON_IDLE_ANIMATION}
+      transition={
+        isHovered
+          ? { duration: motionConfig.duration, ease: "easeOut" }
+          : { duration: 0.18, ease: "easeOut" }
+      }
+    >
+      {children}
+    </motion.span>
+  );
+}
 
 function tabForServiceType(serviceType?: number): TabKey | null {
   switch (serviceType) {
@@ -190,6 +270,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
   const [rentOpen, setRentOpen] = React.useState(
     active === "rent_daily" || active === "rent_monthly"
   );
+  const [hoveredSidebarItem, setHoveredSidebarItem] = React.useState<SidebarIconKey | null>(null);
 
   React.useEffect(() => {
     if (active === "rent_daily" || active === "rent_monthly") setRentOpen(true);
@@ -440,6 +521,15 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
     setTheme(next);
   }
 
+  function sidebarHoverHandlers(item: SidebarIconKey) {
+    return {
+      onMouseEnter: () => setHoveredSidebarItem(item),
+      onMouseLeave: () => setHoveredSidebarItem((current) => (current === item ? null : current)),
+      onFocus: () => setHoveredSidebarItem(item),
+      onBlur: () => setHoveredSidebarItem((current) => (current === item ? null : current)),
+    };
+  }
+
   const role = String(user?.role ?? "").toUpperCase();
   const showClientDashboard = role === "CLIENT";
   const userEmail = user?.email ?? "Account";
@@ -508,9 +598,12 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                       : "hover:bg-[color:var(--bg)]/40"
                   }`}
                   type="button"
+                  {...sidebarHoverHandlers("buy")}
                 >
                   <div className="flex items-center gap-3">
-                    <Building2 size={18} className="shrink-0" />
+                    <SidebarAnimatedIcon item="buy" hoveredItem={hoveredSidebarItem} className="shrink-0">
+                      <Building2 size={18} />
+                    </SidebarAnimatedIcon>
                     <span className="font-semibold">Buy</span>
                   </div>
                 </button>
@@ -529,10 +622,13 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                         ? "bg-[color:var(--bg)]/40"
                         : "hover:bg-[color:var(--bg)]/30"
                     }`}
+                    {...sidebarHoverHandlers("rent")}
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <Home size={18} className="shrink-0" />
+                        <SidebarAnimatedIcon item="rent" hoveredItem={hoveredSidebarItem} className="shrink-0">
+                          <Home size={18} />
+                        </SidebarAnimatedIcon>
                         <span className="font-semibold">Rent</span>
                       </div>
                       {rentOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
@@ -562,9 +658,12 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                             : "hover:bg-[color:var(--bg)]/40"
                         }`}
                         type="button"
+                        {...sidebarHoverHandlers("rent_daily")}
                       >
                         <div className="flex items-center gap-3">
-                          <Home size={16} className="shrink-0 opacity-80" />
+                          <SidebarAnimatedIcon item="rent_daily" hoveredItem={hoveredSidebarItem} className="shrink-0 opacity-80">
+                            <Home size={16} />
+                          </SidebarAnimatedIcon>
                           <span className="font-semibold">Daily</span>
                         </div>
                       </button>
@@ -577,9 +676,12 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                             : "hover:bg-[color:var(--bg)]/40"
                         }`}
                         type="button"
+                        {...sidebarHoverHandlers("rent_monthly")}
                       >
                         <div className="flex items-center gap-3">
-                          <Home size={16} className="shrink-0 opacity-80" />
+                          <SidebarAnimatedIcon item="rent_monthly" hoveredItem={hoveredSidebarItem} className="shrink-0 opacity-80">
+                            <Home size={16} />
+                          </SidebarAnimatedIcon>
                           <span className="font-semibold">Monthly</span>
                         </div>
                       </button>
@@ -596,9 +698,12 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                       : "hover:bg-[color:var(--bg)]/40"
                   }`}
                   type="button"
+                  {...sidebarHoverHandlers("flights")}
                 >
                   <div className="flex items-center gap-3">
-                    <Plane size={18} className="shrink-0" />
+                    <SidebarAnimatedIcon item="flights" hoveredItem={hoveredSidebarItem} className="shrink-0">
+                      <Plane size={18} />
+                    </SidebarAnimatedIcon>
                     <span className="font-semibold">Flights</span>
                   </div>
                 </button>
@@ -612,9 +717,12 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
                       : "hover:bg-[color:var(--bg)]/40"
                   }`}
                   type="button"
+                  {...sidebarHoverHandlers("activities")}
                 >
                   <div className="flex items-center gap-3">
-                    <Ticket size={18} className="shrink-0" />
+                    <SidebarAnimatedIcon item="activities" hoveredItem={hoveredSidebarItem} className="shrink-0">
+                      <Ticket size={18} />
+                    </SidebarAnimatedIcon>
                     <span className="font-semibold">Activities</span>
                   </div>
                 </button>
