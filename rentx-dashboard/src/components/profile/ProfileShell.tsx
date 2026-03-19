@@ -11,7 +11,6 @@ import {
   CalendarClock,
   ChevronDown,
   ChevronUp,
-  Check,
   CheckCircle2,
   Clock3,
   Copy,
@@ -196,7 +195,7 @@ export default function ProfileShell({
   const [nftMetadata, setNftMetadata] = React.useState<Record<string, NftMetadata>>({});
   const [tokenSymbolByAddress, setTokenSymbolByAddress] = React.useState<Record<string, string>>({});
   const [nativeTokenSymbol, setNativeTokenSymbol] = React.useState("ETH");
-  const [copySuccess, setCopySuccess] = React.useState(false);
+  const [copiedField, setCopiedField] = React.useState<string | null>(null);
   const [walletLinkLoading, setWalletLinkLoading] = React.useState(false);
   const [walletLinkError, setWalletLinkError] = React.useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
@@ -540,12 +539,15 @@ export default function ProfileShell({
 
   async function copyWalletAddress() {
     if (!walletAddress) return;
+    const field = "walletAddress";
     try {
       await navigator.clipboard.writeText(walletAddress);
-      setCopySuccess(true);
-      window.setTimeout(() => setCopySuccess(false), 1400);
+      setCopiedField(field);
+      window.setTimeout(() => {
+        setCopiedField((current) => (current === field ? null : current));
+      }, 1200);
     } catch {
-      setCopySuccess(false);
+      setCopiedField(null);
     }
   }
 
@@ -793,13 +795,11 @@ export default function ProfileShell({
                     {walletAddress ? (
                       <button
                         type="button"
-                        className={`rx-btn mt-3 px-3 py-2 text-xs transition-all duration-250 ${
-                          copySuccess ? "rx-btn-primary animate-pulse" : "rx-btn-ghost"
-                        }`}
+                        className="rx-btn rx-btn-ghost mt-3 px-2.5 py-1.5 text-[11px]"
                         onClick={() => void copyWalletAddress()}
                       >
-                        {copySuccess ? <Check size={14} /> : <Copy size={14} />}
-                        {copySuccess ? "Copied" : "Copy address"}
+                        <Copy size={12} />
+                        {copiedField === "walletAddress" ? "Copied" : "Copy address"}
                       </button>
                     ) : (
                       <button
