@@ -136,4 +136,14 @@ html {
     -moz-appearance: textfield;
     appearance: textfield;
   }
+
+  .rx-scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .rx-scrollbar-none::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
 }
