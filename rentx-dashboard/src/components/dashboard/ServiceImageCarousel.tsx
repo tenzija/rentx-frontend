@@ -4,6 +4,10 @@ import * as React from "react";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+function isRemoteImageUrl(value: string) {
+  return /^https?:\/\//i.test(String(value ?? "").trim());
+}
+
 function normalizeImages(images: string[]) {
   const seen = new Set<string>();
   const result: string[] = [];
@@ -54,6 +58,7 @@ export default function ServiceImageCarousel({
           alt={alt}
           fill
           priority
+          unoptimized={isRemoteImageUrl(image)}
           sizes="(max-width: 768px) 100vw, 80vw"
           className="object-cover"
         />
@@ -70,6 +75,7 @@ export default function ServiceImageCarousel({
           alt={`${alt} image ${index + 1}`}
           fill
           priority={index === 0}
+          unoptimized={isRemoteImageUrl(image)}
           sizes="(max-width: 768px) 100vw, 80vw"
           className={`object-cover transition-opacity duration-300 ${
             index === activeIndex ? "opacity-100" : "opacity-0"
