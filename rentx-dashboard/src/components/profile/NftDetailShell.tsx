@@ -1320,12 +1320,10 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
               initial={{
                 backgroundColor: "rgba(0, 0, 0, 0)",
                 backdropFilter: "blur(0px)",
-                WebkitBackdropFilter: "blur(0px)",
               }}
               animate={{
                 backgroundColor: "rgba(0, 0, 0, 0.55)",
                 backdropFilter: "blur(4px)",
-                WebkitBackdropFilter: "blur(4px)",
                 transition: {
                   duration: reduceMotion ? 0 : 0.34,
                   ease: "easeInOut",
@@ -1334,7 +1332,6 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
               exit={{
                 backgroundColor: "rgba(0, 0, 0, 0)",
                 backdropFilter: "blur(0px)",
-                WebkitBackdropFilter: "blur(0px)",
                 transition: {
                   duration: reduceMotion ? 0 : 0.22,
                   ease: "easeOut",
