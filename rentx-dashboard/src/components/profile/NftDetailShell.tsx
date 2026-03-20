@@ -83,7 +83,7 @@ type NftMetadata = {
   properties?: Record<string, unknown>;
 };
 
-const ERC20_SYMBOL_ABI = ["function symbol() view returns (string)"] as const;
+const ERC20_METADATA_ABI = ["function symbol() view returns (string)", "function decimals() view returns (uint8)"] as const;
 
 function shortAddr(value?: string | null) {
   if (!value || !value.startsWith("0x") || value.length < 10) return value ?? "N/A";
@@ -156,6 +156,13 @@ function serviceTypeLabel(type?: number) {
   if (type === 3) return "Flights";
   if (type === 4) return "Activities";
   return "Unknown";
+}
+
+function safeTokenDecimals(value: unknown, fallback = 18) {
+  const parsed =
+    typeof value === "bigint" ? Number(value) : typeof value === "number" ? value : Number.NaN;
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 255) return fallback;
+  return parsed;
 }
 
 function getErrorMessage(error: unknown, fallback: string) {
@@ -308,6 +315,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   });
   const [linkedServiceLoading, setLinkedServiceLoading] = React.useState(false);
   const [paymentSymbol, setPaymentSymbol] = React.useState<string>("ETH");
+  const [paymentDecimals, setPaymentDecimals] = React.useState<number>(18);
   const [copiedField, setCopiedField] = React.useState<string | null>(null);
 
   React.useEffect(() => setMounted(true), []);
@@ -450,6 +458,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   React.useEffect(() => {
     if (!ownedBooking) {
       setPaymentSymbol("ETH");
+      setPaymentDecimals(18);
       return;
     }
     const booking = ownedBooking;
@@ -458,7 +467,10 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
     async function loadPaymentSymbol() {
       const normalizedPaymentToken = normalizeTokenAddress(booking.paymentToken);
       if (!normalizedPaymentToken) {
-        if (!cancelled) setPaymentSymbol("N/A");
+        if (!cancelled) {
+          setPaymentSymbol("N/A");
+          setPaymentDecimals(18);
+        }
         return;
       }
 
@@ -480,27 +492,46 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
       }
 
       if (normalizedPaymentToken === ethers.ZeroAddress) {
-        if (!cancelled) setPaymentSymbol(nativeSymbol);
+        if (!cancelled) {
+          setPaymentSymbol(nativeSymbol);
+          setPaymentDecimals(18);
+        }
         return;
       }
 
       if (!ethers.isAddress(normalizedPaymentToken)) {
-        if (!cancelled) setPaymentSymbol(shortAddr(normalizedPaymentToken));
+        if (!cancelled) {
+          setPaymentSymbol(shortAddr(normalizedPaymentToken));
+          setPaymentDecimals(18);
+        }
         return;
       }
 
       if (!provider) {
-        if (!cancelled) setPaymentSymbol(shortAddr(normalizedPaymentToken));
+        if (!cancelled) {
+          setPaymentSymbol(shortAddr(normalizedPaymentToken));
+          setPaymentDecimals(18);
+        }
         return;
       }
 
       try {
-        const contract = new ethers.Contract(normalizedPaymentToken, ERC20_SYMBOL_ABI, provider);
-        const symbolRaw = await contract.symbol();
+        const contract = new ethers.Contract(normalizedPaymentToken, ERC20_METADATA_ABI, provider);
+        const [symbolRaw, decimalsRaw] = await Promise.all([
+          contract.symbol().catch(() => null),
+          contract.decimals().catch(() => null),
+        ]);
         const symbol = String(symbolRaw ?? "").trim();
-        if (!cancelled) setPaymentSymbol(symbol || shortAddr(normalizedPaymentToken));
+        const decimals = safeTokenDecimals(decimalsRaw, 18);
+        if (!cancelled) {
+          setPaymentSymbol(symbol || shortAddr(normalizedPaymentToken));
+          setPaymentDecimals(decimals);
+        }
       } catch {
-        if (!cancelled) setPaymentSymbol(shortAddr(normalizedPaymentToken));
+        if (!cancelled) {
+          setPaymentSymbol(shortAddr(normalizedPaymentToken));
+          setPaymentDecimals(18);
+        }
       }
     }
 
@@ -536,7 +567,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
       : "No linked service description is available for this booking.");
 
   const imageUrl = metadataImageUrl(metadata);
-  const amountLabel = formatTokenAmount(ownedBooking?.price, 18);
+  const amountLabel = formatTokenAmount(ownedBooking?.price, paymentDecimals);
   const isDark =
     mounted &&
     (theme === "dark" ||
@@ -986,12 +1017,18 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                             const traitType = attr.trait_type ?? "Attribute";
                             const rawValue = String(attr.value ?? "N/A");
                             const normalizedTraitType = normalizeTraitType(attr.trait_type);
+                            const normalizedPriceValue =
+                              normalizedTraitType === "price" ? formatTokenAmount(rawValue, paymentDecimals) : rawValue;
+                            const valueWithSymbol =
+                              normalizedTraitType === "price" && normalizedPriceValue !== "N/A" && paymentSymbol !== "N/A"
+                                ? `${normalizedPriceValue} ${paymentSymbol}`
+                                : normalizedPriceValue;
                             const mobileValue =
                               normalizedTraitType === "provider"
                                 ? shortAddr(rawValue)
                                 : normalizedTraitType === "paymenttoken"
                                 ? paymentSymbol
-                                : rawValue;
+                                : valueWithSymbol;
 
                             return (
                               <motion.span
@@ -1005,7 +1042,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                                   {traitType}: {mobileValue}
                                 </span>
                                 <span className="hidden sm:inline">
-                                  {traitType}: {rawValue}
+                                  {traitType}: {valueWithSymbol}
                                 </span>
                               </motion.span>
                             );
