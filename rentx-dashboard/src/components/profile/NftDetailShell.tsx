@@ -942,7 +942,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.12, duration: 0.35, ease: "easeOut" }}
                   >
-                    <div className="max-h-[113.5px] overflow-y-auto rx-scrollbar-none rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4">
+                    <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4 sm:max-h-[113.5px] sm:overflow-y-auto sm:rx-scrollbar-none">
                       <div className="text-sm font-semibold">Service description</div>
                       {linkedServiceTitle && <div className="mt-1 text-sm font-medium">{linkedServiceTitle}</div>}
                       <p className="rx-muted mt-2 text-sm leading-relaxed break-words">
