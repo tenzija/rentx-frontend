@@ -234,6 +234,13 @@ function firstNonEmptyString(...values: unknown[]): string | null {
   return null;
 }
 
+function normalizeTraitType(value?: string) {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, "");
+}
+
 function extractBookingServiceSnapshot(booking: Booking | null) {
   if (!booking) {
     return {
@@ -961,17 +968,34 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                       <div className="text-sm font-semibold">Traits</div>
                       <div className="mt-3 flex flex-wrap gap-2">
                         {traits.length > 0 ? (
-                          traits.slice(0, 10).map((attr, index) => (
-                            <motion.span
-                              key={`${attr.trait_type ?? "trait"}-${index}`}
-                              className="rx-pill"
-                              initial={{ opacity: 0, y: 8 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ duration: 0.25, delay: 0.18 + index * 0.03, ease: "easeOut" }}
-                            >
-                              {attr.trait_type ?? "Attribute"}: {String(attr.value ?? "N/A")}
-                            </motion.span>
-                          ))
+                          traits.slice(0, 10).map((attr, index) => {
+                            const traitType = attr.trait_type ?? "Attribute";
+                            const rawValue = String(attr.value ?? "N/A");
+                            const normalizedTraitType = normalizeTraitType(attr.trait_type);
+                            const mobileValue =
+                              normalizedTraitType === "provider"
+                                ? shortAddr(rawValue)
+                                : normalizedTraitType === "paymenttoken"
+                                ? paymentSymbol
+                                : rawValue;
+
+                            return (
+                              <motion.span
+                                key={`${attr.trait_type ?? "trait"}-${index}`}
+                                className="rx-pill"
+                                initial={{ opacity: 0, y: 8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.25, delay: 0.18 + index * 0.03, ease: "easeOut" }}
+                              >
+                                <span className="sm:hidden">
+                                  {traitType}: {mobileValue}
+                                </span>
+                                <span className="hidden sm:inline">
+                                  {traitType}: {rawValue}
+                                </span>
+                              </motion.span>
+                            );
+                          })
                         ) : (
                           <span className="rx-muted text-sm">No onchain traits were published for this token.</span>
                         )}
