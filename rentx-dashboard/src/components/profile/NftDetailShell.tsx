@@ -800,7 +800,21 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                           transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
                         /> */}
                         <motion.div
-                          className="pointer-events-none absolute -inset-x-24 -top-30 -bottom-26"
+                          className="pointer-events-none absolute -inset-x-24 -top-30 -bottom-40 sm:hidden"
+                          style={{
+                            backgroundImage:
+                              "radial-gradient(color-mix(in srgb, var(--gold) 42%, transparent) 1.65px, transparent 1.65px)",
+                            backgroundSize: "20px 20px",
+                            maskImage:
+                              "linear-gradient(to bottom, transparent, black 14%, black 100%)",
+                            WebkitMaskImage:
+                              "linear-gradient(to bottom, transparent, black 14%, black 100%)",
+                          }}
+                          animate={{ x: [-10, 8, -10], y: [0, -24, 16, 0], opacity: [0.15, 0.3, 0.18, 0.15] }}
+                          transition={{ duration: 9.2, repeat: Infinity, ease: "easeInOut" }}
+                        />
+                        <motion.div
+                          className="pointer-events-none absolute -inset-x-24 -top-30 -bottom-26 hidden sm:block"
                           style={{
                             backgroundImage:
                               "radial-gradient(color-mix(in srgb, var(--gold) 42%, transparent) 1.65px, transparent 1.65px)",
