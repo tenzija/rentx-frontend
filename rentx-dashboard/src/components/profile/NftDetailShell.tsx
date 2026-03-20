@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTheme } from "next-themes";
 import {
   AnimatePresence,
+  animate as motionAnimate,
   motion,
   useMotionTemplate,
   useMotionValue,
@@ -645,9 +646,11 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
     : "/images/realchainx-nft-universal-light.svg";
   const tiltX = useMotionValue(0);
   const tiltY = useMotionValue(0);
+  const floatY = useMotionValue(0);
   const smoothTiltX = useSpring(tiltX, { stiffness: 170, damping: 24, mass: 0.45 });
   const smoothTiltY = useSpring(tiltY, { stiffness: 170, damping: 24, mass: 0.45 });
-  const cardTransform = useMotionTemplate`perspective(1200px) rotateX(${smoothTiltX}deg) rotateY(${smoothTiltY}deg)`;
+  const smoothFloatY = useSpring(floatY, { stiffness: 130, damping: 22, mass: 0.55 });
+  const cardTransform = useMotionTemplate`perspective(1200px) translateY(${smoothFloatY}px) rotateX(${smoothTiltX}deg) rotateY(${smoothTiltY}deg)`;
   const glowX = useTransform(smoothTiltY, [-7, 7], ["28%", "72%"]);
   const glowY = useTransform(smoothTiltX, [-7, 7], ["22%", "72%"]);
   const interactiveGlow = useMotionTemplate`radial-gradient(520px circle at ${glowX} ${glowY}, color-mix(in srgb, var(--gold) 34%, transparent), transparent 66%)`;
@@ -680,7 +683,47 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   function clearHeroTilt() {
     tiltX.set(0);
     tiltY.set(0);
+    floatY.set(0);
   }
+
+  React.useEffect(() => {
+    if (reduceMotion) {
+      tiltX.set(0);
+      tiltY.set(0);
+      floatY.set(0);
+      return;
+    }
+
+    if (desktopViewport) {
+      floatY.set(0);
+      return;
+    }
+
+    const tiltXControls = motionAnimate(tiltX, [0, 2.8, -2.2, 1.8, 0], {
+      duration: 7.6,
+      ease: "easeInOut",
+      repeat: Infinity,
+    });
+    const tiltYControls = motionAnimate(tiltY, [-2.8, 2.2, -1.4, 2, -2.8], {
+      duration: 8.4,
+      ease: "easeInOut",
+      repeat: Infinity,
+    });
+    const floatControls = motionAnimate(floatY, [0, -6, 0, -3, 0], {
+      duration: 6.2,
+      ease: "easeInOut",
+      repeat: Infinity,
+    });
+
+    return () => {
+      tiltXControls.stop();
+      tiltYControls.stop();
+      floatControls.stop();
+      tiltX.set(0);
+      tiltY.set(0);
+      floatY.set(0);
+    };
+  }, [desktopViewport, floatY, reduceMotion, tiltX, tiltY]);
 
   function openServiceDescriptionModal() {
     if (!desktopViewport) return;
@@ -936,8 +979,8 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
 
                   <motion.div
                     className="group relative mx-auto max-w-[530px]"
-                    onPointerMove={updateHeroTilt}
-                    onPointerLeave={clearHeroTilt}
+                    onPointerMove={desktopViewport ? updateHeroTilt : undefined}
+                    onPointerLeave={desktopViewport ? clearHeroTilt : undefined}
                   >
                     {!reduceMotion && (
                       <>
