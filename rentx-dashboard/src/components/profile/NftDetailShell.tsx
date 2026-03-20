@@ -5,6 +5,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import {
+  AnimatePresence,
   motion,
   useMotionTemplate,
   useMotionValue,
@@ -364,6 +365,8 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   const [paymentSymbol, setPaymentSymbol] = React.useState<string>("ETH");
   const [paymentDecimals, setPaymentDecimals] = React.useState<number>(18);
   const [copiedField, setCopiedField] = React.useState<string | null>(null);
+  const [desktopViewport, setDesktopViewport] = React.useState(false);
+  const [serviceDescriptionModalOpen, setServiceDescriptionModalOpen] = React.useState(false);
 
   React.useEffect(() => setMounted(true), []);
 
@@ -676,6 +679,55 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
     tiltX.set(0);
     tiltY.set(0);
   }
+
+  function openServiceDescriptionModal() {
+    if (!desktopViewport) return;
+    setServiceDescriptionModalOpen(true);
+  }
+
+  function closeServiceDescriptionModal() {
+    setServiceDescriptionModalOpen(false);
+  }
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mediaQuery = window.matchMedia("(min-width: 640px)");
+    setDesktopViewport(mediaQuery.matches);
+
+    const onChange = (event: MediaQueryListEvent) => {
+      setDesktopViewport(event.matches);
+    };
+
+    mediaQuery.addEventListener("change", onChange);
+    return () => {
+      mediaQuery.removeEventListener("change", onChange);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (!desktopViewport && serviceDescriptionModalOpen) {
+      setServiceDescriptionModalOpen(false);
+    }
+  }, [desktopViewport, serviceDescriptionModalOpen]);
+
+  React.useEffect(() => {
+    if (!serviceDescriptionModalOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setServiceDescriptionModalOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [serviceDescriptionModalOpen]);
 
   return (
     <div className="min-h-screen bg-[color:var(--bg)]">
@@ -1055,12 +1107,26 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.12, duration: 0.35, ease: "easeOut" }}
                   >
-                    <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4 sm:max-h-[113.5px] sm:overflow-y-auto sm:rx-scrollbar-none">
+                    <div
+                      className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4 sm:max-h-[113.5px] sm:cursor-pointer sm:overflow-y-auto sm:rx-scrollbar-none sm:transition-colors sm:hover:border-[color:var(--gold)]/50"
+                      onClick={openServiceDescriptionModal}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          openServiceDescriptionModal();
+                        }
+                      }}
+                      role={desktopViewport ? "button" : undefined}
+                      tabIndex={desktopViewport ? 0 : undefined}
+                      aria-haspopup={desktopViewport ? "dialog" : undefined}
+                      aria-expanded={desktopViewport ? serviceDescriptionModalOpen : undefined}
+                    >
                       <div className="text-sm font-semibold">Service description</div>
                       {linkedServiceTitle && <div className="mt-1 text-sm font-medium">{linkedServiceTitle}</div>}
                       <p className="rx-muted mt-2 text-sm leading-relaxed break-words">
                         {linkedServiceDescriptionText}
                       </p>
+                      <div className="rx-muted mt-3 hidden text-[11px] sm:block">Click to open full description</div>
                     </div>
                   </motion.div>
 
@@ -1239,6 +1305,63 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
           </div>
         )}
       </div>
+
+      <AnimatePresence>
+        {serviceDescriptionModalOpen && (
+          <motion.div
+            className="fixed inset-0 z-[140] hidden items-center justify-center p-6 sm:flex"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <button
+              type="button"
+              className="absolute inset-0 bg-black/55 backdrop-blur-sm"
+              onClick={closeServiceDescriptionModal}
+              aria-label="Close service description dialog"
+            />
+
+            <motion.div
+              className="relative w-full max-w-3xl overflow-hidden rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)]/95 shadow-[0_28px_88px_rgba(0,0,0,0.45)]"
+              initial={{ opacity: 0, y: 22, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 18, scale: 0.98 }}
+              transition={{ duration: 0.24, ease: "easeOut" }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Service description"
+            >
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "radial-gradient(680px circle at 12% 12%, color-mix(in srgb, var(--gold) 22%, transparent), transparent 58%), radial-gradient(720px circle at 86% 84%, color-mix(in srgb, var(--gold2) 18%, transparent), transparent 62%)",
+                }}
+              />
+
+              <div className="relative p-5 sm:p-6">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="text-base font-semibold">Service description</div>
+                    {linkedServiceTitle && <div className="rx-muted mt-1 text-xs">{linkedServiceTitle}</div>}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={closeServiceDescriptionModal}
+                    className="rx-btn rx-btn-ghost px-3 py-1.5 text-xs"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                <div className="mt-4 max-h-[68vh] overflow-y-auto pr-1 sm:rx-scrollbar-none">
+                  <p className="text-sm leading-relaxed break-words sm:text-base">{linkedServiceDescriptionText}</p>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
