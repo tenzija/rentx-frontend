@@ -5,6 +5,8 @@ import * as React from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import {
+  AnimatePresence,
+  animate as motionAnimate,
   motion,
   useMotionTemplate,
   useMotionValue,
@@ -83,7 +85,7 @@ type NftMetadata = {
   properties?: Record<string, unknown>;
 };
 
-const ERC20_SYMBOL_ABI = ["function symbol() view returns (string)"] as const;
+const ERC20_METADATA_ABI = ["function symbol() view returns (string)", "function decimals() view returns (uint8)"] as const;
 
 function shortAddr(value?: string | null) {
   if (!value || !value.startsWith("0x") || value.length < 10) return value ?? "N/A";
@@ -156,6 +158,13 @@ function serviceTypeLabel(type?: number) {
   if (type === 3) return "Flights";
   if (type === 4) return "Activities";
   return "Unknown";
+}
+
+function safeTokenDecimals(value: unknown, fallback = 18) {
+  const parsed =
+    typeof value === "bigint" ? Number(value) : typeof value === "number" ? value : Number.NaN;
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 255) return fallback;
+  return parsed;
 }
 
 function getErrorMessage(error: unknown, fallback: string) {
@@ -234,6 +243,60 @@ function firstNonEmptyString(...values: unknown[]): string | null {
   return null;
 }
 
+function normalizeTraitType(value?: string) {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, "");
+}
+
+function parseIntegerLike(value: unknown): number | null {
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) ? value : null;
+  }
+
+  if (typeof value === "bigint") {
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+  }
+
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!/^-?\d+$/.test(trimmed)) return null;
+    const parsed = Number(trimmed);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+  }
+
+  return null;
+}
+
+function traitLabel(type?: string) {
+  const raw = String(type ?? "").trim();
+  if (!raw) return "Attribute";
+
+  const normalized = normalizeTraitType(raw);
+  const mapped: Record<string, string> = {
+    servicetype: "Service type",
+    paymenttoken: "Payment token",
+    bookingid: "Booking ID",
+    tokenid: "Token ID",
+    serviceid: "Service ID",
+    offchainref: "Offchain reference",
+    metadatahash: "Metadata hash",
+  };
+
+  const knownLabel = mapped[normalized];
+  if (knownLabel) return knownLabel;
+
+  return raw
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
 function extractBookingServiceSnapshot(booking: Booking | null) {
   if (!booking) {
     return {
@@ -301,7 +364,12 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   });
   const [linkedServiceLoading, setLinkedServiceLoading] = React.useState(false);
   const [paymentSymbol, setPaymentSymbol] = React.useState<string>("ETH");
+  const [paymentDecimals, setPaymentDecimals] = React.useState<number>(18);
   const [copiedField, setCopiedField] = React.useState<string | null>(null);
+  const [desktopViewport, setDesktopViewport] = React.useState(false);
+  const [serviceDescriptionModalOpen, setServiceDescriptionModalOpen] = React.useState(false);
+  const [desktopServiceDescriptionTooLong, setDesktopServiceDescriptionTooLong] = React.useState(false);
+  const serviceDescriptionMeasureRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => setMounted(true), []);
 
@@ -443,6 +511,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   React.useEffect(() => {
     if (!ownedBooking) {
       setPaymentSymbol("ETH");
+      setPaymentDecimals(18);
       return;
     }
     const booking = ownedBooking;
@@ -451,7 +520,10 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
     async function loadPaymentSymbol() {
       const normalizedPaymentToken = normalizeTokenAddress(booking.paymentToken);
       if (!normalizedPaymentToken) {
-        if (!cancelled) setPaymentSymbol("N/A");
+        if (!cancelled) {
+          setPaymentSymbol("N/A");
+          setPaymentDecimals(18);
+        }
         return;
       }
 
@@ -473,27 +545,46 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
       }
 
       if (normalizedPaymentToken === ethers.ZeroAddress) {
-        if (!cancelled) setPaymentSymbol(nativeSymbol);
+        if (!cancelled) {
+          setPaymentSymbol(nativeSymbol);
+          setPaymentDecimals(18);
+        }
         return;
       }
 
       if (!ethers.isAddress(normalizedPaymentToken)) {
-        if (!cancelled) setPaymentSymbol(shortAddr(normalizedPaymentToken));
+        if (!cancelled) {
+          setPaymentSymbol(shortAddr(normalizedPaymentToken));
+          setPaymentDecimals(18);
+        }
         return;
       }
 
       if (!provider) {
-        if (!cancelled) setPaymentSymbol(shortAddr(normalizedPaymentToken));
+        if (!cancelled) {
+          setPaymentSymbol(shortAddr(normalizedPaymentToken));
+          setPaymentDecimals(18);
+        }
         return;
       }
 
       try {
-        const contract = new ethers.Contract(normalizedPaymentToken, ERC20_SYMBOL_ABI, provider);
-        const symbolRaw = await contract.symbol();
+        const contract = new ethers.Contract(normalizedPaymentToken, ERC20_METADATA_ABI, provider);
+        const [symbolRaw, decimalsRaw] = await Promise.all([
+          contract.symbol().catch(() => null),
+          contract.decimals().catch(() => null),
+        ]);
         const symbol = String(symbolRaw ?? "").trim();
-        if (!cancelled) setPaymentSymbol(symbol || shortAddr(normalizedPaymentToken));
+        const decimals = safeTokenDecimals(decimalsRaw, 18);
+        if (!cancelled) {
+          setPaymentSymbol(symbol || shortAddr(normalizedPaymentToken));
+          setPaymentDecimals(decimals);
+        }
       } catch {
-        if (!cancelled) setPaymentSymbol(shortAddr(normalizedPaymentToken));
+        if (!cancelled) {
+          setPaymentSymbol(shortAddr(normalizedPaymentToken));
+          setPaymentDecimals(18);
+        }
       }
     }
 
@@ -507,6 +598,20 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
     if (!metadata?.attributes) return [];
     return metadata.attributes.filter((attr) => attr.trait_type || attr.value != null);
   }, [metadata?.attributes]);
+  const metadataServiceType = React.useMemo(() => {
+    const trait = traits.find((attr) => normalizeTraitType(attr.trait_type) === "servicetype");
+    return parseIntegerLike(trait?.value);
+  }, [traits]);
+  const bookingServiceType = parseIntegerLike(ownedBooking?.serviceType);
+  const resolvedServiceType = bookingServiceType ?? metadataServiceType;
+  const hideStartEndTraits = resolvedServiceType === 0;
+  const visibleTraits = React.useMemo(() => {
+    return traits.filter((attr) => {
+      const normalized = normalizeTraitType(attr.trait_type);
+      if (hideStartEndTraits && (normalized === "start" || normalized === "end")) return false;
+      return true;
+    });
+  }, [hideStartEndTraits, traits]);
 
   const activeDays = React.useMemo(() => {
     if (!ownedBooking?.start || !ownedBooking?.end) return null;
@@ -529,7 +634,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
       : "No linked service description is available for this booking.");
 
   const imageUrl = metadataImageUrl(metadata);
-  const amountLabel = formatTokenAmount(ownedBooking?.price, 18);
+  const amountLabel = formatTokenAmount(ownedBooking?.price, paymentDecimals);
   const isDark =
     mounted &&
     (theme === "dark" ||
@@ -541,9 +646,14 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
     : "/images/realchainx-nft-universal-light.svg";
   const tiltX = useMotionValue(0);
   const tiltY = useMotionValue(0);
+  const floatY = useMotionValue(0);
+  const pulseScale = useMotionValue(1);
   const smoothTiltX = useSpring(tiltX, { stiffness: 170, damping: 24, mass: 0.45 });
   const smoothTiltY = useSpring(tiltY, { stiffness: 170, damping: 24, mass: 0.45 });
-  const cardTransform = useMotionTemplate`perspective(1200px) rotateX(${smoothTiltX}deg) rotateY(${smoothTiltY}deg)`;
+  const smoothFloatY = useSpring(floatY, { stiffness: 130, damping: 22, mass: 0.55 });
+  const smoothPulseScale = useSpring(pulseScale, { stiffness: 120, damping: 20, mass: 0.6 });
+  const rollZ = useTransform(smoothTiltY, [-10, 10], [-1.1, 1.1]);
+  const cardTransform = useMotionTemplate`perspective(1200px) translateY(${smoothFloatY}px) rotateX(${smoothTiltX}deg) rotateY(${smoothTiltY}deg) rotateZ(${rollZ}deg) scale(${smoothPulseScale})`;
   const glowX = useTransform(smoothTiltY, [-7, 7], ["28%", "72%"]);
   const glowY = useTransform(smoothTiltX, [-7, 7], ["22%", "72%"]);
   const interactiveGlow = useMotionTemplate`radial-gradient(520px circle at ${glowX} ${glowY}, color-mix(in srgb, var(--gold) 34%, transparent), transparent 66%)`;
@@ -576,7 +686,126 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   function clearHeroTilt() {
     tiltX.set(0);
     tiltY.set(0);
+    floatY.set(0);
+    pulseScale.set(1);
   }
+
+  React.useEffect(() => {
+    if (reduceMotion) {
+      tiltX.set(0);
+      tiltY.set(0);
+      floatY.set(0);
+      pulseScale.set(1);
+      return;
+    }
+
+    if (desktopViewport) {
+      floatY.set(0);
+      pulseScale.set(1);
+      return;
+    }
+
+    const tiltXControls = motionAnimate(tiltX, [0, 4.4, -3.4, 2.8, 0], {
+      duration: 6.8,
+      ease: "easeInOut",
+      repeat: Infinity,
+    });
+    const tiltYControls = motionAnimate(tiltY, [-4.6, 3.8, -2.4, 3.2, -4.6], {
+      duration: 7.4,
+      ease: "easeInOut",
+      repeat: Infinity,
+    });
+    const floatControls = motionAnimate(floatY, [0, -10, 0, -5, 0], {
+      duration: 5.6,
+      ease: "easeInOut",
+      repeat: Infinity,
+    });
+    const scaleControls = motionAnimate(pulseScale, [1, 1.03, 0.992, 1.018, 1], {
+      duration: 6.1,
+      ease: "easeInOut",
+      repeat: Infinity,
+    });
+
+    return () => {
+      tiltXControls.stop();
+      tiltYControls.stop();
+      floatControls.stop();
+      scaleControls.stop();
+      tiltX.set(0);
+      tiltY.set(0);
+      floatY.set(0);
+      pulseScale.set(1);
+    };
+  }, [desktopViewport, floatY, pulseScale, reduceMotion, tiltX, tiltY]);
+
+  function openServiceDescriptionModal() {
+    if (!desktopViewport) return;
+    setServiceDescriptionModalOpen(true);
+  }
+
+  function closeServiceDescriptionModal() {
+    setServiceDescriptionModalOpen(false);
+  }
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mediaQuery = window.matchMedia("(min-width: 640px)");
+    setDesktopViewport(mediaQuery.matches);
+
+    const onChange = (event: MediaQueryListEvent) => {
+      setDesktopViewport(event.matches);
+    };
+
+    mediaQuery.addEventListener("change", onChange);
+    return () => {
+      mediaQuery.removeEventListener("change", onChange);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (!desktopViewport && serviceDescriptionModalOpen) {
+      setServiceDescriptionModalOpen(false);
+    }
+  }, [desktopViewport, serviceDescriptionModalOpen]);
+
+  React.useEffect(() => {
+    if (!serviceDescriptionModalOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setServiceDescriptionModalOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [serviceDescriptionModalOpen]);
+
+  React.useEffect(() => {
+    if (!desktopViewport) {
+      setDesktopServiceDescriptionTooLong(false);
+      return;
+    }
+
+    const measureOverflow = () => {
+      const element = serviceDescriptionMeasureRef.current;
+      if (!element) return;
+      setDesktopServiceDescriptionTooLong(element.scrollHeight - element.clientHeight > 1);
+    };
+
+    const frame = window.requestAnimationFrame(measureOverflow);
+    window.addEventListener("resize", measureOverflow);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", measureOverflow);
+    };
+  }, [desktopViewport, linkedServiceTitle, linkedServiceDescriptionText]);
 
   return (
     <div className="min-h-screen bg-[color:var(--bg)]">
@@ -763,8 +992,8 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
 
                   <motion.div
                     className="group relative mx-auto max-w-[530px]"
-                    onPointerMove={updateHeroTilt}
-                    onPointerLeave={clearHeroTilt}
+                    onPointerMove={desktopViewport ? updateHeroTilt : undefined}
+                    onPointerLeave={desktopViewport ? clearHeroTilt : undefined}
                   >
                     {!reduceMotion && (
                       <>
@@ -793,7 +1022,21 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                           transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
                         /> */}
                         <motion.div
-                          className="pointer-events-none absolute -inset-x-24 -top-30 -bottom-26"
+                          className="pointer-events-none absolute -inset-x-24 -top-30 -bottom-40 sm:hidden"
+                          style={{
+                            backgroundImage:
+                              "radial-gradient(color-mix(in srgb, var(--gold) 42%, transparent) 1.65px, transparent 1.65px)",
+                            backgroundSize: "20px 20px",
+                            maskImage:
+                              "linear-gradient(to bottom, transparent, black 14%, black 100%)",
+                            WebkitMaskImage:
+                              "linear-gradient(to bottom, transparent, black 14%, black 100%)",
+                          }}
+                          animate={{ x: [-16, 14, -12], y: [0, -36, 24, 0], opacity: [0.14, 0.38, 0.2, 0.14] }}
+                          transition={{ duration: 8.2, repeat: Infinity, ease: "easeInOut" }}
+                        />
+                        <motion.div
+                          className="pointer-events-none absolute -inset-x-24 -top-30 -bottom-26 hidden sm:block"
                           style={{
                             backgroundImage:
                               "radial-gradient(color-mix(in srgb, var(--gold) 42%, transparent) 1.65px, transparent 1.65px)",
@@ -942,12 +1185,44 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.12, duration: 0.35, ease: "easeOut" }}
                   >
-                    <div className="max-h-[113.5px] overflow-y-auto rx-scrollbar-none rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4">
+                    <div
+                      ref={serviceDescriptionMeasureRef}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-0 right-0 top-0 -z-10 hidden max-h-[113.5px] overflow-hidden p-4 sm:block"
+                      style={{ visibility: "hidden" }}
+                    >
                       <div className="text-sm font-semibold">Service description</div>
                       {linkedServiceTitle && <div className="mt-1 text-sm font-medium">{linkedServiceTitle}</div>}
                       <p className="rx-muted mt-2 text-sm leading-relaxed break-words">
                         {linkedServiceDescriptionText}
                       </p>
+                      <div className="rx-muted mt-3 text-[11px]">Click to open full description</div>
+                    </div>
+
+                    <div
+                      className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4 sm:max-h-[113.5px] sm:cursor-pointer sm:overflow-hidden sm:transition-colors sm:hover:border-[color:var(--gold)]/50"
+                      onClick={openServiceDescriptionModal}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          openServiceDescriptionModal();
+                        }
+                      }}
+                      role={desktopViewport ? "button" : undefined}
+                      tabIndex={desktopViewport ? 0 : undefined}
+                      aria-haspopup={desktopViewport ? "dialog" : undefined}
+                      aria-expanded={desktopViewport ? serviceDescriptionModalOpen : undefined}
+                    >
+                      <div className="text-sm font-semibold">Service description</div>
+                      {linkedServiceTitle && <div className="mt-1 text-sm font-medium">{linkedServiceTitle}</div>}
+                      {(!desktopViewport || !desktopServiceDescriptionTooLong) && (
+                        <p className="rx-muted mt-2 text-sm leading-relaxed break-words">
+                          {linkedServiceDescriptionText}
+                        </p>
+                      )}
+                      {(desktopServiceDescriptionTooLong || !desktopViewport) && (
+                        <div className="rx-muted mt-3 hidden text-[11px] sm:block">Click to open full description</div>
+                      )}
                     </div>
                   </motion.div>
 
@@ -960,18 +1235,50 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                     <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4">
                       <div className="text-sm font-semibold">Traits</div>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {traits.length > 0 ? (
-                          traits.slice(0, 10).map((attr, index) => (
-                            <motion.span
-                              key={`${attr.trait_type ?? "trait"}-${index}`}
-                              className="rx-pill"
-                              initial={{ opacity: 0, y: 8 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ duration: 0.25, delay: 0.18 + index * 0.03, ease: "easeOut" }}
-                            >
-                              {attr.trait_type ?? "Attribute"}: {String(attr.value ?? "N/A")}
-                            </motion.span>
-                          ))
+                        {visibleTraits.length > 0 ? (
+                          visibleTraits.slice(0, 10).map((attr, index) => {
+                            const traitType = traitLabel(attr.trait_type);
+                            const rawValue = String(attr.value ?? "N/A");
+                            const normalizedTraitType = normalizeTraitType(attr.trait_type);
+                            const mappedServiceTypeValue =
+                              normalizedTraitType === "servicetype"
+                                ? (() => {
+                                    const parsed = parseIntegerLike(attr.value);
+                                    return parsed == null ? rawValue : serviceTypeLabel(parsed);
+                                  })()
+                                : rawValue;
+                            const normalizedPriceValue =
+                              normalizedTraitType === "price"
+                                ? formatTokenAmount(mappedServiceTypeValue, paymentDecimals)
+                                : mappedServiceTypeValue;
+                            const valueWithSymbol =
+                              normalizedTraitType === "price" && normalizedPriceValue !== "N/A" && paymentSymbol !== "N/A"
+                                ? `${normalizedPriceValue} ${paymentSymbol}`
+                                : normalizedPriceValue;
+                            const mobileValue =
+                              normalizedTraitType === "provider"
+                                ? shortAddr(rawValue)
+                                : normalizedTraitType === "paymenttoken"
+                                ? paymentSymbol
+                                : valueWithSymbol;
+
+                            return (
+                              <motion.span
+                                key={`${attr.trait_type ?? "trait"}-${index}`}
+                                className="rx-pill"
+                                initial={{ opacity: 0, y: 8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.25, delay: 0.18 + index * 0.03, ease: "easeOut" }}
+                              >
+                                <span className="sm:hidden">
+                                  {traitType}: {mobileValue}
+                                </span>
+                                <span className="hidden sm:inline">
+                                  {traitType}: {valueWithSymbol}
+                                </span>
+                              </motion.span>
+                            );
+                          })
                         ) : (
                           <span className="rx-muted text-sm">No onchain traits were published for this token.</span>
                         )}
@@ -1094,6 +1401,83 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
           </div>
         )}
       </div>
+
+      <AnimatePresence>
+        {serviceDescriptionModalOpen && (
+          <motion.div
+            className="fixed inset-0 z-[140] hidden items-center justify-center p-6 sm:flex"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.button
+              type="button"
+              className="absolute inset-0"
+              initial={{
+                backgroundColor: "rgba(0, 0, 0, 0)",
+                backdropFilter: "blur(0px)",
+              }}
+              animate={{
+                backgroundColor: "rgba(0, 0, 0, 0.55)",
+                backdropFilter: "blur(4px)",
+                transition: {
+                  duration: reduceMotion ? 0 : 0.34,
+                  ease: "easeInOut",
+                },
+              }}
+              exit={{
+                backgroundColor: "rgba(0, 0, 0, 0)",
+                backdropFilter: "blur(0px)",
+                transition: {
+                  duration: reduceMotion ? 0 : 0.22,
+                  ease: "easeOut",
+                },
+              }}
+              onClick={closeServiceDescriptionModal}
+              aria-label="Close service description dialog"
+            />
+
+            <motion.div
+              className="relative w-full max-w-3xl overflow-hidden rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)]/95 shadow-[0_28px_88px_rgba(0,0,0,0.45)]"
+              initial={{ opacity: 0, y: 22, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 18, scale: 0.98 }}
+              transition={{ duration: 0.24, ease: "easeOut" }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Service description"
+            >
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "radial-gradient(680px circle at 12% 12%, color-mix(in srgb, var(--gold) 22%, transparent), transparent 58%), radial-gradient(720px circle at 86% 84%, color-mix(in srgb, var(--gold2) 18%, transparent), transparent 62%)",
+                }}
+              />
+
+              <div className="relative p-5 sm:p-6">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="text-base font-semibold">Service description</div>
+                    {linkedServiceTitle && <div className="rx-muted mt-1 text-xs">{linkedServiceTitle}</div>}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={closeServiceDescriptionModal}
+                    className="rx-btn rx-btn-ghost px-3 py-1.5 text-xs"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                <div className="mt-4 max-h-[68vh] overflow-y-auto pr-1 sm:rx-scrollbar-none">
+                  <p className="text-sm leading-relaxed break-words sm:text-base">{linkedServiceDescriptionText}</p>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
