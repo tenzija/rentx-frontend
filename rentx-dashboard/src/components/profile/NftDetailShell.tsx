@@ -647,10 +647,13 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   const tiltX = useMotionValue(0);
   const tiltY = useMotionValue(0);
   const floatY = useMotionValue(0);
+  const pulseScale = useMotionValue(1);
   const smoothTiltX = useSpring(tiltX, { stiffness: 170, damping: 24, mass: 0.45 });
   const smoothTiltY = useSpring(tiltY, { stiffness: 170, damping: 24, mass: 0.45 });
   const smoothFloatY = useSpring(floatY, { stiffness: 130, damping: 22, mass: 0.55 });
-  const cardTransform = useMotionTemplate`perspective(1200px) translateY(${smoothFloatY}px) rotateX(${smoothTiltX}deg) rotateY(${smoothTiltY}deg)`;
+  const smoothPulseScale = useSpring(pulseScale, { stiffness: 120, damping: 20, mass: 0.6 });
+  const rollZ = useTransform(smoothTiltY, [-10, 10], [-1.1, 1.1]);
+  const cardTransform = useMotionTemplate`perspective(1200px) translateY(${smoothFloatY}px) rotateX(${smoothTiltX}deg) rotateY(${smoothTiltY}deg) rotateZ(${rollZ}deg) scale(${smoothPulseScale})`;
   const glowX = useTransform(smoothTiltY, [-7, 7], ["28%", "72%"]);
   const glowY = useTransform(smoothTiltX, [-7, 7], ["22%", "72%"]);
   const interactiveGlow = useMotionTemplate`radial-gradient(520px circle at ${glowX} ${glowY}, color-mix(in srgb, var(--gold) 34%, transparent), transparent 66%)`;
@@ -684,6 +687,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
     tiltX.set(0);
     tiltY.set(0);
     floatY.set(0);
+    pulseScale.set(1);
   }
 
   React.useEffect(() => {
@@ -691,26 +695,33 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
       tiltX.set(0);
       tiltY.set(0);
       floatY.set(0);
+      pulseScale.set(1);
       return;
     }
 
     if (desktopViewport) {
       floatY.set(0);
+      pulseScale.set(1);
       return;
     }
 
-    const tiltXControls = motionAnimate(tiltX, [0, 2.8, -2.2, 1.8, 0], {
-      duration: 7.6,
+    const tiltXControls = motionAnimate(tiltX, [0, 4.4, -3.4, 2.8, 0], {
+      duration: 6.8,
       ease: "easeInOut",
       repeat: Infinity,
     });
-    const tiltYControls = motionAnimate(tiltY, [-2.8, 2.2, -1.4, 2, -2.8], {
-      duration: 8.4,
+    const tiltYControls = motionAnimate(tiltY, [-4.6, 3.8, -2.4, 3.2, -4.6], {
+      duration: 7.4,
       ease: "easeInOut",
       repeat: Infinity,
     });
-    const floatControls = motionAnimate(floatY, [0, -6, 0, -3, 0], {
-      duration: 6.2,
+    const floatControls = motionAnimate(floatY, [0, -10, 0, -5, 0], {
+      duration: 5.6,
+      ease: "easeInOut",
+      repeat: Infinity,
+    });
+    const scaleControls = motionAnimate(pulseScale, [1, 1.03, 0.992, 1.018, 1], {
+      duration: 6.1,
       ease: "easeInOut",
       repeat: Infinity,
     });
@@ -719,11 +730,13 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
       tiltXControls.stop();
       tiltYControls.stop();
       floatControls.stop();
+      scaleControls.stop();
       tiltX.set(0);
       tiltY.set(0);
       floatY.set(0);
+      pulseScale.set(1);
     };
-  }, [desktopViewport, floatY, reduceMotion, tiltX, tiltY]);
+  }, [desktopViewport, floatY, pulseScale, reduceMotion, tiltX, tiltY]);
 
   function openServiceDescriptionModal() {
     if (!desktopViewport) return;
@@ -1019,8 +1032,8 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                             WebkitMaskImage:
                               "linear-gradient(to bottom, transparent, black 14%, black 100%)",
                           }}
-                          animate={{ x: [-10, 8, -10], y: [0, -24, 16, 0], opacity: [0.15, 0.3, 0.18, 0.15] }}
-                          transition={{ duration: 9.2, repeat: Infinity, ease: "easeInOut" }}
+                          animate={{ x: [-16, 14, -12], y: [0, -36, 24, 0], opacity: [0.14, 0.38, 0.2, 0.14] }}
+                          transition={{ duration: 8.2, repeat: Infinity, ease: "easeInOut" }}
                         />
                         <motion.div
                           className="pointer-events-none absolute -inset-x-24 -top-30 -bottom-26 hidden sm:block"
