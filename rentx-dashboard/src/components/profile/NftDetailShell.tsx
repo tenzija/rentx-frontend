@@ -367,6 +367,8 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   const [copiedField, setCopiedField] = React.useState<string | null>(null);
   const [desktopViewport, setDesktopViewport] = React.useState(false);
   const [serviceDescriptionModalOpen, setServiceDescriptionModalOpen] = React.useState(false);
+  const [desktopServiceDescriptionTooLong, setDesktopServiceDescriptionTooLong] = React.useState(false);
+  const serviceDescriptionMeasureRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => setMounted(true), []);
 
@@ -728,6 +730,26 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
       document.body.style.overflow = previousOverflow;
     };
   }, [serviceDescriptionModalOpen]);
+
+  React.useEffect(() => {
+    if (!desktopViewport) {
+      setDesktopServiceDescriptionTooLong(false);
+      return;
+    }
+
+    const measureOverflow = () => {
+      const element = serviceDescriptionMeasureRef.current;
+      if (!element) return;
+      setDesktopServiceDescriptionTooLong(element.scrollHeight - element.clientHeight > 1);
+    };
+
+    const frame = window.requestAnimationFrame(measureOverflow);
+    window.addEventListener("resize", measureOverflow);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", measureOverflow);
+    };
+  }, [desktopViewport, linkedServiceTitle, linkedServiceDescriptionText]);
 
   return (
     <div className="min-h-screen bg-[color:var(--bg)]">
@@ -1108,7 +1130,21 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                     transition={{ delay: 0.12, duration: 0.35, ease: "easeOut" }}
                   >
                     <div
-                      className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4 sm:max-h-[113.5px] sm:cursor-pointer sm:overflow-y-auto sm:rx-scrollbar-none sm:transition-colors sm:hover:border-[color:var(--gold)]/50"
+                      ref={serviceDescriptionMeasureRef}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-0 right-0 top-0 -z-10 hidden max-h-[113.5px] overflow-hidden p-4 sm:block"
+                      style={{ visibility: "hidden" }}
+                    >
+                      <div className="text-sm font-semibold">Service description</div>
+                      {linkedServiceTitle && <div className="mt-1 text-sm font-medium">{linkedServiceTitle}</div>}
+                      <p className="rx-muted mt-2 text-sm leading-relaxed break-words">
+                        {linkedServiceDescriptionText}
+                      </p>
+                      <div className="rx-muted mt-3 text-[11px]">Click to open full description</div>
+                    </div>
+
+                    <div
+                      className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4 sm:max-h-[113.5px] sm:cursor-pointer sm:overflow-hidden sm:transition-colors sm:hover:border-[color:var(--gold)]/50"
                       onClick={openServiceDescriptionModal}
                       onKeyDown={(event) => {
                         if (event.key === "Enter" || event.key === " ") {
@@ -1123,10 +1159,14 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                     >
                       <div className="text-sm font-semibold">Service description</div>
                       {linkedServiceTitle && <div className="mt-1 text-sm font-medium">{linkedServiceTitle}</div>}
-                      <p className="rx-muted mt-2 text-sm leading-relaxed break-words">
-                        {linkedServiceDescriptionText}
-                      </p>
-                      <div className="rx-muted mt-3 hidden text-[11px] sm:block">Click to open full description</div>
+                      {(!desktopViewport || !desktopServiceDescriptionTooLong) && (
+                        <p className="rx-muted mt-2 text-sm leading-relaxed break-words">
+                          {linkedServiceDescriptionText}
+                        </p>
+                      )}
+                      {(desktopServiceDescriptionTooLong || !desktopViewport) && (
+                        <div className="rx-muted mt-3 hidden text-[11px] sm:block">Click to open full description</div>
+                      )}
                     </div>
                   </motion.div>
 
