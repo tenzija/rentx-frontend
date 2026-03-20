@@ -1314,9 +1314,32 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-            <button
+            <motion.button
               type="button"
-              className="absolute inset-0 bg-black/55 backdrop-blur-sm"
+              className="absolute inset-0"
+              initial={{
+                backgroundColor: "rgba(0, 0, 0, 0)",
+                backdropFilter: "blur(0px)",
+                WebkitBackdropFilter: "blur(0px)",
+              }}
+              animate={{
+                backgroundColor: "rgba(0, 0, 0, 0.55)",
+                backdropFilter: "blur(4px)",
+                WebkitBackdropFilter: "blur(4px)",
+                transition: {
+                  duration: reduceMotion ? 0 : 0.34,
+                  ease: "easeInOut",
+                },
+              }}
+              exit={{
+                backgroundColor: "rgba(0, 0, 0, 0)",
+                backdropFilter: "blur(0px)",
+                WebkitBackdropFilter: "blur(0px)",
+                transition: {
+                  duration: reduceMotion ? 0 : 0.22,
+                  ease: "easeOut",
+                },
+              }}
               onClick={closeServiceDescriptionModal}
               aria-label="Close service description dialog"
             />
