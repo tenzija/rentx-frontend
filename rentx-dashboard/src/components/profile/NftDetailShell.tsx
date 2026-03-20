@@ -248,6 +248,53 @@ function normalizeTraitType(value?: string) {
     .replace(/[\s_-]+/g, "");
 }
 
+function parseIntegerLike(value: unknown): number | null {
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) ? value : null;
+  }
+
+  if (typeof value === "bigint") {
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+  }
+
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!/^-?\d+$/.test(trimmed)) return null;
+    const parsed = Number(trimmed);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+  }
+
+  return null;
+}
+
+function traitLabel(type?: string) {
+  const raw = String(type ?? "").trim();
+  if (!raw) return "Attribute";
+
+  const normalized = normalizeTraitType(raw);
+  const mapped: Record<string, string> = {
+    servicetype: "Service type",
+    paymenttoken: "Payment token",
+    bookingid: "Booking ID",
+    tokenid: "Token ID",
+    serviceid: "Service ID",
+    offchainref: "Offchain reference",
+    metadatahash: "Metadata hash",
+  };
+
+  const knownLabel = mapped[normalized];
+  if (knownLabel) return knownLabel;
+
+  return raw
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
 function extractBookingServiceSnapshot(booking: Booking | null) {
   if (!booking) {
     return {
@@ -545,6 +592,20 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
     if (!metadata?.attributes) return [];
     return metadata.attributes.filter((attr) => attr.trait_type || attr.value != null);
   }, [metadata?.attributes]);
+  const metadataServiceType = React.useMemo(() => {
+    const trait = traits.find((attr) => normalizeTraitType(attr.trait_type) === "servicetype");
+    return parseIntegerLike(trait?.value);
+  }, [traits]);
+  const bookingServiceType = parseIntegerLike(ownedBooking?.serviceType);
+  const resolvedServiceType = bookingServiceType ?? metadataServiceType;
+  const hideStartEndTraits = resolvedServiceType === 0;
+  const visibleTraits = React.useMemo(() => {
+    return traits.filter((attr) => {
+      const normalized = normalizeTraitType(attr.trait_type);
+      if (hideStartEndTraits && (normalized === "start" || normalized === "end")) return false;
+      return true;
+    });
+  }, [hideStartEndTraits, traits]);
 
   const activeDays = React.useMemo(() => {
     if (!ownedBooking?.start || !ownedBooking?.end) return null;
@@ -1012,13 +1073,22 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                     <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4">
                       <div className="text-sm font-semibold">Traits</div>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {traits.length > 0 ? (
-                          traits.slice(0, 10).map((attr, index) => {
-                            const traitType = attr.trait_type ?? "Attribute";
+                        {visibleTraits.length > 0 ? (
+                          visibleTraits.slice(0, 10).map((attr, index) => {
+                            const traitType = traitLabel(attr.trait_type);
                             const rawValue = String(attr.value ?? "N/A");
                             const normalizedTraitType = normalizeTraitType(attr.trait_type);
+                            const mappedServiceTypeValue =
+                              normalizedTraitType === "servicetype"
+                                ? (() => {
+                                    const parsed = parseIntegerLike(attr.value);
+                                    return parsed == null ? rawValue : serviceTypeLabel(parsed);
+                                  })()
+                                : rawValue;
                             const normalizedPriceValue =
-                              normalizedTraitType === "price" ? formatTokenAmount(rawValue, paymentDecimals) : rawValue;
+                              normalizedTraitType === "price"
+                                ? formatTokenAmount(mappedServiceTypeValue, paymentDecimals)
+                                : mappedServiceTypeValue;
                             const valueWithSymbol =
                               normalizedTraitType === "price" && normalizedPriceValue !== "N/A" && paymentSymbol !== "N/A"
                                 ? `${normalizedPriceValue} ${paymentSymbol}`
