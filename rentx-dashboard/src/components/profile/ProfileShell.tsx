@@ -132,7 +132,7 @@ type ProfileBookingsCacheEntry = {
 const profileBookingsCache = new Map<string, ProfileBookingsCacheEntry>();
 const profileNftMetadataCache = new Map<string, Record<string, NftMetadata>>();
 
-const ERC20_SYMBOL_ABI = ["function symbol() view returns (string)"] as const;
+const ERC20_METADATA_ABI = ["function symbol() view returns (string)", "function decimals() view returns (uint8)"] as const;
 
 const TAB_META: Record<
   ProfileTab,
@@ -183,6 +183,60 @@ function serviceTypeLabel(type?: number) {
   if (type === 3) return "Flights";
   if (type === 4) return "Activities";
   return "Unknown";
+}
+
+function normalizeTraitType(value?: string) {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, "");
+}
+
+function parseIntegerLike(value: unknown): number | null {
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) ? value : null;
+  }
+
+  if (typeof value === "bigint") {
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+  }
+
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!/^-?\d+$/.test(trimmed)) return null;
+    const parsed = Number(trimmed);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+  }
+
+  return null;
+}
+
+function traitLabel(type?: string) {
+  const raw = String(type ?? "").trim();
+  if (!raw) return "Attribute";
+
+  const normalized = normalizeTraitType(raw);
+  const mapped: Record<string, string> = {
+    servicetype: "Service type",
+    paymenttoken: "Payment token",
+    bookingid: "Booking ID",
+    tokenid: "Token ID",
+    serviceid: "Service ID",
+    offchainref: "Offchain reference",
+    metadatahash: "Metadata hash",
+  };
+
+  const knownLabel = mapped[normalized];
+  if (knownLabel) return knownLabel;
+
+  return raw
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
 }
 
 function getErrorMessage(error: unknown, fallback: string) {
@@ -245,6 +299,23 @@ function nativeSymbolForChain(chainId?: bigint) {
   return "ETH";
 }
 
+function safeTokenDecimals(value: unknown, fallback = 18) {
+  const parsed =
+    typeof value === "bigint" ? Number(value) : typeof value === "number" ? value : Number.NaN;
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 255) return fallback;
+  return parsed;
+}
+
+function formatTokenAmount(rawAmount?: string, decimals = 18) {
+  const raw = String(rawAmount ?? "").trim();
+  if (!/^\d+$/.test(raw)) return raw || "N/A";
+  try {
+    return ethers.formatUnits(BigInt(raw), decimals);
+  } catch {
+    return raw;
+  }
+}
+
 export default function ProfileShell({
   activeTab,
   currentPage = 1,
@@ -272,6 +343,7 @@ export default function ProfileShell({
   const [nftsError, setNftsError] = React.useState<string | null>(null);
   const [nftMetadata, setNftMetadata] = React.useState<Record<string, NftMetadata>>({});
   const [tokenSymbolByAddress, setTokenSymbolByAddress] = React.useState<Record<string, string>>({});
+  const [tokenDecimalsByAddress, setTokenDecimalsByAddress] = React.useState<Record<string, number>>({});
   const [nativeTokenSymbol, setNativeTokenSymbol] = React.useState("ETH");
   const [copiedField, setCopiedField] = React.useState<string | null>(null);
   const [walletLinkLoading, setWalletLinkLoading] = React.useState(false);
@@ -537,6 +609,7 @@ export default function ProfileShell({
   React.useEffect(() => {
     if (activeTab !== "nfts" || bookingsWithTokenIds.length === 0) {
       setTokenSymbolByAddress({});
+      setTokenDecimalsByAddress({});
       setNativeTokenSymbol("ETH");
       return;
     }
@@ -551,7 +624,10 @@ export default function ProfileShell({
       }
 
       if (tokens.size === 0) {
-        if (!cancelled) setTokenSymbolByAddress({});
+        if (!cancelled) {
+          setTokenSymbolByAddress({});
+          setTokenDecimalsByAddress({});
+        }
         return;
       }
 
@@ -573,31 +649,40 @@ export default function ProfileShell({
 
       const nextNativeSymbol = nativeSymbolForChain(chainId);
       const nextSymbols: Record<string, string> = {};
+      const nextDecimals: Record<string, number> = {};
 
       await Promise.all(
         Array.from(tokens).map(async (token) => {
           if (token === ethers.ZeroAddress) {
             nextSymbols[token] = nextNativeSymbol;
+            nextDecimals[token] = 18;
             return;
           }
 
           if (!ethers.isAddress(token)) {
             nextSymbols[token] = shortAddr(token);
+            nextDecimals[token] = 18;
             return;
           }
 
           if (!provider) {
             nextSymbols[token] = shortAddr(token);
+            nextDecimals[token] = 18;
             return;
           }
 
           try {
-            const contract = new ethers.Contract(token, ERC20_SYMBOL_ABI, provider);
-            const symbolRaw = await contract.symbol();
+            const contract = new ethers.Contract(token, ERC20_METADATA_ABI, provider);
+            const [symbolRaw, decimalsRaw] = await Promise.all([
+              contract.symbol().catch(() => null),
+              contract.decimals().catch(() => null),
+            ]);
             const symbol = String(symbolRaw ?? "").trim();
             nextSymbols[token] = symbol || shortAddr(token);
+            nextDecimals[token] = safeTokenDecimals(decimalsRaw, 18);
           } catch {
             nextSymbols[token] = shortAddr(token);
+            nextDecimals[token] = 18;
           }
         })
       );
@@ -605,6 +690,7 @@ export default function ProfileShell({
       if (!cancelled) {
         setNativeTokenSymbol(nextNativeSymbol);
         setTokenSymbolByAddress(nextSymbols);
+        setTokenDecimalsByAddress(nextDecimals);
       }
     }
 
@@ -1119,8 +1205,9 @@ export default function ProfileShell({
                           const paymentTokenLabel =
                             tokenSymbolByAddress[normalizedPaymentToken] ??
                             (normalizedPaymentToken === ethers.ZeroAddress ? nativeTokenSymbol : shortAddr(booking.paymentToken));
+                          const paymentTokenDecimals = tokenDecimalsByAddress[normalizedPaymentToken] ?? 18;
                           return (
-                            <article data-page-card key={tokenId} className="rx-card overflow-hidden text-sm">
+                            <article data-page-card key={tokenId} className="rx-card h-full overflow-hidden text-sm flex flex-col">
                               <div
                                 className="relative isolate overflow-hidden p-4"
                                 style={{
@@ -1161,16 +1248,55 @@ export default function ProfileShell({
                                 </div>
                               </div>
 
-                              <div className="p-4">
+                              <div className="p-4 flex flex-1 flex-col justify-end">
                                 <div className="text-sm font-semibold">{metadata?.name ?? `RealChainX Booking #${tokenId}`}</div>
                                 <div className="rx-muted mt-1 text-sm">{metadata?.description ?? "Booking receipt NFT metadata."}</div>
 
                                 <div className="mt-3 flex flex-wrap gap-2">
-                                  {(metadata?.attributes ?? []).slice(0, 4).map((attr, index) => (
-                                    <span key={`${attr.trait_type ?? "attr"}-${index}`} className="rx-pill">
-                                      {attr.trait_type}: {String(attr.value ?? "N/A")}
-                                    </span>
-                                  ))}
+                                  {(() => {
+                                    const attributes = metadata?.attributes ?? [];
+                                    const metadataServiceType = parseIntegerLike(
+                                      attributes.find((attr) => normalizeTraitType(attr.trait_type) === "servicetype")?.value
+                                    );
+                                    const bookingServiceType = parseIntegerLike(booking.serviceType);
+                                    const hideStartEndTraits = (bookingServiceType ?? metadataServiceType) === 0;
+
+                                    return attributes
+                                      .filter((attr) => {
+                                        const normalizedTraitType = normalizeTraitType(attr.trait_type);
+                                        if (normalizedTraitType === "provider") return false;
+                                        if (normalizedTraitType === "paymenttoken") return false;
+                                        if (hideStartEndTraits && (normalizedTraitType === "start" || normalizedTraitType === "end")) {
+                                          return false;
+                                        }
+                                        return true;
+                                      })
+                                      .slice(0, 4)
+                                      .map((attr, index) => {
+                                        const normalizedTraitType = normalizeTraitType(attr.trait_type);
+                                        const label = traitLabel(attr.trait_type);
+                                        const rawValue = String(attr.value ?? "N/A");
+                                        const value =
+                                          normalizedTraitType === "servicetype"
+                                            ? (() => {
+                                                const parsed = parseIntegerLike(attr.value);
+                                                return parsed == null ? rawValue : serviceTypeLabel(parsed);
+                                              })()
+                                            : normalizedTraitType === "price"
+                                            ? (() => {
+                                                const amount = formatTokenAmount(rawValue, paymentTokenDecimals);
+                                                if (amount === "N/A") return amount;
+                                                return paymentTokenLabel ? `${amount} ${paymentTokenLabel}` : amount;
+                                              })()
+                                            : rawValue;
+
+                                        return (
+                                          <span key={`${attr.trait_type ?? "attr"}-${index}`} className="rx-pill">
+                                            {label}: {value}
+                                          </span>
+                                        );
+                                      });
+                                  })()}
                                 </div>
 
                                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
