@@ -1232,6 +1232,7 @@ export default function ProfileShell({
                                       .filter((attr) => {
                                         const normalizedTraitType = normalizeTraitType(attr.trait_type);
                                         if (normalizedTraitType === "provider") return false;
+                                        if (normalizedTraitType === "paymenttoken") return false;
                                         if (hideStartEndTraits && (normalizedTraitType === "start" || normalizedTraitType === "end")) {
                                           return false;
                                         }
