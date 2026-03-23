@@ -185,6 +185,60 @@ function serviceTypeLabel(type?: number) {
   return "Unknown";
 }
 
+function normalizeTraitType(value?: string) {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, "");
+}
+
+function parseIntegerLike(value: unknown): number | null {
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) ? value : null;
+  }
+
+  if (typeof value === "bigint") {
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+  }
+
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!/^-?\d+$/.test(trimmed)) return null;
+    const parsed = Number(trimmed);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+  }
+
+  return null;
+}
+
+function traitLabel(type?: string) {
+  const raw = String(type ?? "").trim();
+  if (!raw) return "Attribute";
+
+  const normalized = normalizeTraitType(raw);
+  const mapped: Record<string, string> = {
+    servicetype: "Service type",
+    paymenttoken: "Payment token",
+    bookingid: "Booking ID",
+    tokenid: "Token ID",
+    serviceid: "Service ID",
+    offchainref: "Offchain reference",
+    metadatahash: "Metadata hash",
+  };
+
+  const knownLabel = mapped[normalized];
+  if (knownLabel) return knownLabel;
+
+  return raw
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
 function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof Error && error.message) return error.message;
   return fallback;
@@ -1166,11 +1220,27 @@ export default function ProfileShell({
                                 <div className="rx-muted mt-1 text-sm">{metadata?.description ?? "Booking receipt NFT metadata."}</div>
 
                                 <div className="mt-3 flex flex-wrap gap-2">
-                                  {(metadata?.attributes ?? []).slice(0, 4).map((attr, index) => (
-                                    <span key={`${attr.trait_type ?? "attr"}-${index}`} className="rx-pill">
-                                      {attr.trait_type}: {String(attr.value ?? "N/A")}
-                                    </span>
-                                  ))}
+                                  {(metadata?.attributes ?? [])
+                                    .filter((attr) => normalizeTraitType(attr.trait_type) !== "provider")
+                                    .slice(0, 4)
+                                    .map((attr, index) => {
+                                      const normalizedTraitType = normalizeTraitType(attr.trait_type);
+                                      const label = traitLabel(attr.trait_type);
+                                      const rawValue = String(attr.value ?? "N/A");
+                                      const value =
+                                        normalizedTraitType === "servicetype"
+                                          ? (() => {
+                                              const parsed = parseIntegerLike(attr.value);
+                                              return parsed == null ? rawValue : serviceTypeLabel(parsed);
+                                            })()
+                                          : rawValue;
+
+                                      return (
+                                        <span key={`${attr.trait_type ?? "attr"}-${index}`} className="rx-pill">
+                                          {label}: {value}
+                                        </span>
+                                      );
+                                    })}
                                 </div>
 
                                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
