@@ -1220,27 +1220,43 @@ export default function ProfileShell({
                                 <div className="rx-muted mt-1 text-sm">{metadata?.description ?? "Booking receipt NFT metadata."}</div>
 
                                 <div className="mt-3 flex flex-wrap gap-2">
-                                  {(metadata?.attributes ?? [])
-                                    .filter((attr) => normalizeTraitType(attr.trait_type) !== "provider")
-                                    .slice(0, 4)
-                                    .map((attr, index) => {
-                                      const normalizedTraitType = normalizeTraitType(attr.trait_type);
-                                      const label = traitLabel(attr.trait_type);
-                                      const rawValue = String(attr.value ?? "N/A");
-                                      const value =
-                                        normalizedTraitType === "servicetype"
-                                          ? (() => {
-                                              const parsed = parseIntegerLike(attr.value);
-                                              return parsed == null ? rawValue : serviceTypeLabel(parsed);
-                                            })()
-                                          : rawValue;
+                                  {(() => {
+                                    const attributes = metadata?.attributes ?? [];
+                                    const metadataServiceType = parseIntegerLike(
+                                      attributes.find((attr) => normalizeTraitType(attr.trait_type) === "servicetype")?.value
+                                    );
+                                    const bookingServiceType = parseIntegerLike(booking.serviceType);
+                                    const hideStartEndTraits = (bookingServiceType ?? metadataServiceType) === 0;
 
-                                      return (
-                                        <span key={`${attr.trait_type ?? "attr"}-${index}`} className="rx-pill">
-                                          {label}: {value}
-                                        </span>
-                                      );
-                                    })}
+                                    return attributes
+                                      .filter((attr) => {
+                                        const normalizedTraitType = normalizeTraitType(attr.trait_type);
+                                        if (normalizedTraitType === "provider") return false;
+                                        if (hideStartEndTraits && (normalizedTraitType === "start" || normalizedTraitType === "end")) {
+                                          return false;
+                                        }
+                                        return true;
+                                      })
+                                      .slice(0, 4)
+                                      .map((attr, index) => {
+                                        const normalizedTraitType = normalizeTraitType(attr.trait_type);
+                                        const label = traitLabel(attr.trait_type);
+                                        const rawValue = String(attr.value ?? "N/A");
+                                        const value =
+                                          normalizedTraitType === "servicetype"
+                                            ? (() => {
+                                                const parsed = parseIntegerLike(attr.value);
+                                                return parsed == null ? rawValue : serviceTypeLabel(parsed);
+                                              })()
+                                            : rawValue;
+
+                                        return (
+                                          <span key={`${attr.trait_type ?? "attr"}-${index}`} className="rx-pill">
+                                            {label}: {value}
+                                          </span>
+                                        );
+                                      });
+                                  })()}
                                 </div>
 
                                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
