@@ -132,7 +132,7 @@ type ProfileBookingsCacheEntry = {
 const profileBookingsCache = new Map<string, ProfileBookingsCacheEntry>();
 const profileNftMetadataCache = new Map<string, Record<string, NftMetadata>>();
 
-const ERC20_SYMBOL_ABI = ["function symbol() view returns (string)"] as const;
+const ERC20_METADATA_ABI = ["function symbol() view returns (string)", "function decimals() view returns (uint8)"] as const;
 
 const TAB_META: Record<
   ProfileTab,
@@ -299,6 +299,23 @@ function nativeSymbolForChain(chainId?: bigint) {
   return "ETH";
 }
 
+function safeTokenDecimals(value: unknown, fallback = 18) {
+  const parsed =
+    typeof value === "bigint" ? Number(value) : typeof value === "number" ? value : Number.NaN;
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 255) return fallback;
+  return parsed;
+}
+
+function formatTokenAmount(rawAmount?: string, decimals = 18) {
+  const raw = String(rawAmount ?? "").trim();
+  if (!/^\d+$/.test(raw)) return raw || "N/A";
+  try {
+    return ethers.formatUnits(BigInt(raw), decimals);
+  } catch {
+    return raw;
+  }
+}
+
 export default function ProfileShell({
   activeTab,
   currentPage = 1,
@@ -326,6 +343,7 @@ export default function ProfileShell({
   const [nftsError, setNftsError] = React.useState<string | null>(null);
   const [nftMetadata, setNftMetadata] = React.useState<Record<string, NftMetadata>>({});
   const [tokenSymbolByAddress, setTokenSymbolByAddress] = React.useState<Record<string, string>>({});
+  const [tokenDecimalsByAddress, setTokenDecimalsByAddress] = React.useState<Record<string, number>>({});
   const [nativeTokenSymbol, setNativeTokenSymbol] = React.useState("ETH");
   const [copiedField, setCopiedField] = React.useState<string | null>(null);
   const [walletLinkLoading, setWalletLinkLoading] = React.useState(false);
@@ -591,6 +609,7 @@ export default function ProfileShell({
   React.useEffect(() => {
     if (activeTab !== "nfts" || bookingsWithTokenIds.length === 0) {
       setTokenSymbolByAddress({});
+      setTokenDecimalsByAddress({});
       setNativeTokenSymbol("ETH");
       return;
     }
@@ -605,7 +624,10 @@ export default function ProfileShell({
       }
 
       if (tokens.size === 0) {
-        if (!cancelled) setTokenSymbolByAddress({});
+        if (!cancelled) {
+          setTokenSymbolByAddress({});
+          setTokenDecimalsByAddress({});
+        }
         return;
       }
 
@@ -627,31 +649,40 @@ export default function ProfileShell({
 
       const nextNativeSymbol = nativeSymbolForChain(chainId);
       const nextSymbols: Record<string, string> = {};
+      const nextDecimals: Record<string, number> = {};
 
       await Promise.all(
         Array.from(tokens).map(async (token) => {
           if (token === ethers.ZeroAddress) {
             nextSymbols[token] = nextNativeSymbol;
+            nextDecimals[token] = 18;
             return;
           }
 
           if (!ethers.isAddress(token)) {
             nextSymbols[token] = shortAddr(token);
+            nextDecimals[token] = 18;
             return;
           }
 
           if (!provider) {
             nextSymbols[token] = shortAddr(token);
+            nextDecimals[token] = 18;
             return;
           }
 
           try {
-            const contract = new ethers.Contract(token, ERC20_SYMBOL_ABI, provider);
-            const symbolRaw = await contract.symbol();
+            const contract = new ethers.Contract(token, ERC20_METADATA_ABI, provider);
+            const [symbolRaw, decimalsRaw] = await Promise.all([
+              contract.symbol().catch(() => null),
+              contract.decimals().catch(() => null),
+            ]);
             const symbol = String(symbolRaw ?? "").trim();
             nextSymbols[token] = symbol || shortAddr(token);
+            nextDecimals[token] = safeTokenDecimals(decimalsRaw, 18);
           } catch {
             nextSymbols[token] = shortAddr(token);
+            nextDecimals[token] = 18;
           }
         })
       );
@@ -659,6 +690,7 @@ export default function ProfileShell({
       if (!cancelled) {
         setNativeTokenSymbol(nextNativeSymbol);
         setTokenSymbolByAddress(nextSymbols);
+        setTokenDecimalsByAddress(nextDecimals);
       }
     }
 
@@ -1173,6 +1205,7 @@ export default function ProfileShell({
                           const paymentTokenLabel =
                             tokenSymbolByAddress[normalizedPaymentToken] ??
                             (normalizedPaymentToken === ethers.ZeroAddress ? nativeTokenSymbol : shortAddr(booking.paymentToken));
+                          const paymentTokenDecimals = tokenDecimalsByAddress[normalizedPaymentToken] ?? 18;
                           return (
                             <article data-page-card key={tokenId} className="rx-card overflow-hidden text-sm">
                               <div
@@ -1248,6 +1281,12 @@ export default function ProfileShell({
                                             ? (() => {
                                                 const parsed = parseIntegerLike(attr.value);
                                                 return parsed == null ? rawValue : serviceTypeLabel(parsed);
+                                              })()
+                                            : normalizedTraitType === "price"
+                                            ? (() => {
+                                                const amount = formatTokenAmount(rawValue, paymentTokenDecimals);
+                                                if (amount === "N/A") return amount;
+                                                return paymentTokenLabel ? `${amount} ${paymentTokenLabel}` : amount;
                                               })()
                                             : rawValue;
 
