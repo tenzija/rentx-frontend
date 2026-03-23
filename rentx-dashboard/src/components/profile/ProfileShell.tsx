@@ -1207,7 +1207,7 @@ export default function ProfileShell({
                             (normalizedPaymentToken === ethers.ZeroAddress ? nativeTokenSymbol : shortAddr(booking.paymentToken));
                           const paymentTokenDecimals = tokenDecimalsByAddress[normalizedPaymentToken] ?? 18;
                           return (
-                            <article data-page-card key={tokenId} className="rx-card overflow-hidden text-sm">
+                            <article data-page-card key={tokenId} className="rx-card h-full overflow-hidden text-sm flex flex-col">
                               <div
                                 className="relative isolate overflow-hidden p-4"
                                 style={{
@@ -1248,7 +1248,7 @@ export default function ProfileShell({
                                 </div>
                               </div>
 
-                              <div className="p-4">
+                              <div className="p-4 flex flex-1 flex-col justify-end">
                                 <div className="text-sm font-semibold">{metadata?.name ?? `RealChainX Booking #${tokenId}`}</div>
                                 <div className="rx-muted mt-1 text-sm">{metadata?.description ?? "Booking receipt NFT metadata."}</div>
 
