@@ -279,11 +279,11 @@ export default async function Page({
           </div>
         </div>
 
-        <div className="mt-6">
+        {/* <div className="mt-6">
           <Link className="rx-pill hover:opacity-100 opacity-90" href="/dashboard">
             <ArrowLeft size={16} /> Back to dashboard
           </Link>
-        </div>
+        </div> */}
       </div>
     </div>
   );
