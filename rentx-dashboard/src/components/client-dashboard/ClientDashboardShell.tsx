@@ -121,13 +121,73 @@ type Booking = {
   bookingId?: string;
   offchainRef?: string;
   serviceType?: number;
+  serviceId?: string;
+  service_id?: string;
+  serviceName?: string;
+  service_name?: string;
+  serviceTitle?: string;
+  title?: string;
+  service?:
+    | {
+        _id?: string;
+        title?: string;
+      }
+    | string
+    | null;
+  serviceSnapshot?:
+    | {
+        _id?: string;
+        title?: string;
+      }
+    | string
+    | null;
+  item?:
+    | {
+        serviceId?: string;
+        service_id?: string;
+        title?: string;
+      }
+    | Array<{
+        serviceId?: string;
+        service_id?: string;
+        title?: string;
+      }>
+    | null;
+  items?: Array<
+    | {
+        serviceId?: string;
+        service_id?: string;
+        title?: string;
+      }
+    | null
+  >;
+  quoteItem?:
+    | {
+        serviceId?: string;
+        service_id?: string;
+        title?: string;
+      }
+    | Array<{
+        serviceId?: string;
+        service_id?: string;
+        title?: string;
+      }>
+    | null;
+  quoteItems?: Array<
+    | {
+        serviceId?: string;
+        service_id?: string;
+        title?: string;
+      }
+    | null
+  >;
   recipient?: string;
   paymentToken?: string;
   start?: number;
   end?: number;
   units?: number;
   status?: string;
-  tokenId?: number | null;
+  tokenId?: number | string | null;
 };
 
 type AddServiceForm = {
@@ -226,6 +286,7 @@ const SERVICE_TYPE_OPTIONS = [
 const MAX_SERVICE_IMAGES = 5;
 const SERVICE_IMAGE_ACCEPT = "image/jpeg,image/png,image/webp";
 const SERVICE_IMAGE_CONTENT_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const providerBookedServiceTitleCache = new Map<string, string | null>();
 
 function shortAddr(value?: string | null) {
   if (!value || !value.startsWith("0x") || value.length < 10) return value ?? "N/A";
@@ -257,6 +318,73 @@ function statusClass(status?: string) {
 function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof Error && error.message) return error.message;
   return fallback;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+function firstRecordFrom(value: unknown): Record<string, unknown> | null {
+  const direct = asRecord(value);
+  if (direct) return direct;
+  if (!Array.isArray(value)) return null;
+  for (const entry of value) {
+    const record = asRecord(entry);
+    if (record) return record;
+  }
+  return null;
+}
+
+function firstNonEmptyString(...values: unknown[]): string | null {
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    const trimmed = value.trim();
+    if (trimmed.length > 0) return trimmed;
+  }
+  return null;
+}
+
+function resolveBookingServiceId(booking: Booking): string | null {
+  const bookingRecord = booking as Record<string, unknown>;
+  const service = firstRecordFrom(bookingRecord.service) ?? firstRecordFrom(bookingRecord.serviceSnapshot);
+  const item = firstRecordFrom(bookingRecord.item) ?? firstRecordFrom(bookingRecord.items);
+  const quoteItem = firstRecordFrom(bookingRecord.quoteItem) ?? firstRecordFrom(bookingRecord.quoteItems);
+
+  return firstNonEmptyString(
+    booking.serviceId,
+    booking.service_id,
+    bookingRecord.service,
+    bookingRecord.serviceSnapshot,
+    service?._id,
+    item?.serviceId,
+    item?.service_id,
+    quoteItem?.serviceId,
+    quoteItem?.service_id
+  );
+}
+
+function resolveBookingServiceName(booking: Booking, serviceTitleById?: Record<string, string>): string | null {
+  const bookingRecord = booking as Record<string, unknown>;
+  const service = firstRecordFrom(bookingRecord.service) ?? firstRecordFrom(bookingRecord.serviceSnapshot);
+  const item = firstRecordFrom(bookingRecord.item) ?? firstRecordFrom(bookingRecord.items);
+  const quoteItem = firstRecordFrom(bookingRecord.quoteItem) ?? firstRecordFrom(bookingRecord.quoteItems);
+  const serviceId = resolveBookingServiceId(booking);
+
+  return firstNonEmptyString(
+    booking.title,
+    bookingRecord.title,
+    service?.title,
+    service?.name,
+    item?.title,
+    item?.name,
+    quoteItem?.title,
+    quoteItem?.name,
+    booking.serviceName,
+    booking.service_name,
+    booking.serviceTitle,
+    serviceId ? serviceTitleById?.[serviceId] : null
+  );
 }
 
 function formatAmount(token: string, amount: bigint, decimals = 18, isNative = false) {
@@ -390,6 +518,7 @@ export default function ClientDashboardShell({
   const [bookingsLoading, setBookingsLoading] = React.useState(false);
   const [bookingsFetched, setBookingsFetched] = React.useState(false);
   const [bookingsError, setBookingsError] = React.useState<string | null>(null);
+  const [serviceTitleById, setServiceTitleById] = React.useState<Record<string, string>>({});
   const [statusDraft, setStatusDraft] = React.useState<Record<string, string>>({});
   const [statusBusy, setStatusBusy] = React.useState<Record<string, boolean>>({});
   const [openStatusMenuKey, setOpenStatusMenuKey] = React.useState<string | null>(null);
@@ -792,6 +921,86 @@ export default function ClientDashboardShell({
       setBookingsFetched(true);
     }
   }, [effectiveAuthed, isClient, walletAddress]);
+
+  React.useEffect(() => {
+    if (activeTab !== "booked-services") return;
+
+    if (bookings.length === 0) {
+      setServiceTitleById((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+      return;
+    }
+
+    const linkedTitlesFromCache: Record<string, string> = {};
+    const pendingServiceIds = new Set<string>();
+
+    for (const booking of bookings) {
+      const resolvedTitle = resolveBookingServiceName(booking);
+      if (resolvedTitle) continue;
+
+      const serviceId = resolveBookingServiceId(booking);
+      if (!serviceId) continue;
+
+      const cachedTitle = providerBookedServiceTitleCache.get(serviceId);
+      if (cachedTitle === undefined) {
+        pendingServiceIds.add(serviceId);
+        continue;
+      }
+      if (cachedTitle) {
+        linkedTitlesFromCache[serviceId] = cachedTitle;
+      }
+    }
+
+    if (Object.keys(linkedTitlesFromCache).length > 0) {
+      setServiceTitleById((prev) => ({ ...prev, ...linkedTitlesFromCache }));
+    }
+
+    if (pendingServiceIds.size === 0) return;
+
+    let cancelled = false;
+    async function loadMissingServiceTitles() {
+      const resolved = await Promise.all(
+        Array.from(pendingServiceIds).map(async (serviceId) => {
+          try {
+            const res = await fetch(`/api/services/${encodeURIComponent(serviceId)}`, { cache: "no-store" });
+            const data = (await res.json().catch(() => ({}))) as {
+              service?: unknown;
+              data?: unknown;
+              services?: unknown;
+            } & Record<string, unknown>;
+            if (!res.ok) throw new Error("Failed to load linked service");
+
+            const servicePayload =
+              asRecord(data.service) ??
+              asRecord(data.data) ??
+              firstRecordFrom(data.services) ??
+              asRecord(data);
+            const title = firstNonEmptyString(servicePayload?.title, servicePayload?.name);
+            providerBookedServiceTitleCache.set(serviceId, title);
+            return { serviceId, title };
+          } catch {
+            providerBookedServiceTitleCache.set(serviceId, null);
+            return { serviceId, title: null };
+          }
+        })
+      );
+
+      if (cancelled) return;
+
+      const nextTitles: Record<string, string> = {};
+      for (const entry of resolved) {
+        if (entry.title) nextTitles[entry.serviceId] = entry.title;
+      }
+
+      if (Object.keys(nextTitles).length > 0) {
+        setServiceTitleById((prev) => ({ ...prev, ...nextTitles }));
+      }
+    }
+
+    void loadMissingServiceTitles();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, bookings]);
 
   React.useEffect(() => {
     if (activeTab === "my-services") {
@@ -2375,6 +2584,8 @@ export default function ClientDashboardShell({
                       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                         {visibleBookings.map((booking, index) => {
                           const offchainRef = String(booking.offchainRef ?? "");
+                          const bookingId = String(booking.bookingId ?? "").trim() || "N/A";
+                          const serviceName = resolveBookingServiceName(booking, serviceTitleById);
                           const currentDraft = statusDraft[offchainRef] ?? String(booking.status ?? "PENDING").toUpperCase();
                           const lastRowStart =
                             Math.floor((Math.max(visibleBookings.length, 1) - 1) / Math.max(bookingsGridCols, 1)) *
@@ -2385,7 +2596,9 @@ export default function ClientDashboardShell({
                               <div className="flex items-start justify-between gap-3">
                                 <div>
                                   <div className="text-sm rx-muted">Booking</div>
-                                  <div className="text-lg font-semibold font-display">{booking.bookingId ?? "N/A"}</div>
+                                  <div className="text-lg font-semibold font-display break-words">
+                                    {serviceName ? `${bookingId} | ${serviceName}` : bookingId}
+                                  </div>
                                 </div>
                                 <span className={`rx-pill ${statusClass(booking.status)}`}>{booking.status ?? "UNKNOWN"}</span>
                               </div>
