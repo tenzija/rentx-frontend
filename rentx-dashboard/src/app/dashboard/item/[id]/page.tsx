@@ -7,6 +7,7 @@ import { isAuthedServer } from "@/lib/auth-server";
 import { CATALOG, TabKey } from "@/lib/catalog";
 import ReserveWidget from "@/components/booking/ReserveWidget";
 import ServiceImageCarousel from "@/components/dashboard/ServiceImageCarousel";
+import ItemLocationMap from "@/components/dashboard/ItemLocationMap";
 
 type ServicePricing = {
   paymentToken: string;
@@ -24,12 +25,68 @@ type ServiceDetail = {
   providerAddress: string;
   pricing: ServicePricing[];
   images?: unknown[];
+  lat?: number | string;
+  lng?: number | string;
+  latitude?: number | string;
+  longitude?: number | string;
+  location?: {
+    lat?: number | string;
+    lng?: number | string;
+    latitude?: number | string;
+    longitude?: number | string;
+    address?: string;
+    label?: string;
+    city?: string;
+    country?: string;
+    coordinates?: unknown;
+  } | null;
 };
 
 type ItemPageSearchParams = {
   priceEur?: string | string[];
   priceCrypto?: string | string[];
 };
+
+type ResolvedMapLocation = {
+  latitude: number;
+  longitude: number;
+  streetLabel: string;
+  areaLabel: string;
+  isPlaceholder: boolean;
+};
+
+const NOVI_SAD_PLACEHOLDER_STREETS = [
+  {
+    streetLabel: "Zmaj Jovina Street",
+    areaLabel: "Stari Grad, Novi Sad, Serbia",
+    latitude: 45.25659,
+    longitude: 19.84564,
+  },
+  {
+    streetLabel: "Dunavska Street",
+    areaLabel: "Danube Park Quarter, Novi Sad, Serbia",
+    latitude: 45.25772,
+    longitude: 19.85053,
+  },
+  {
+    streetLabel: "Bulevar Oslobodjenja",
+    areaLabel: "City Center Axis, Novi Sad, Serbia",
+    latitude: 45.25233,
+    longitude: 19.83682,
+  },
+  {
+    streetLabel: "Jevrejska Street",
+    areaLabel: "Urban Core, Novi Sad, Serbia",
+    latitude: 45.25294,
+    longitude: 19.84013,
+  },
+  {
+    streetLabel: "Bulevar Mihajla Pupina",
+    areaLabel: "Boulevard District, Novi Sad, Serbia",
+    latitude: 45.25537,
+    longitude: 19.84779,
+  },
+] as const;
 
 function isMongoId(id: string) {
   return /^[a-fA-F0-9]{24}$/.test(id);
@@ -74,6 +131,89 @@ function toFiniteNumber(value: unknown): number | null {
   if (!trimmed) return null;
   const parsed = Number(trimmed);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+function isValidLatitude(value: number | null): value is number {
+  return value != null && value >= -90 && value <= 90;
+}
+
+function isValidLongitude(value: number | null): value is number {
+  return value != null && value >= -180 && value <= 180;
+}
+
+function hashStringToIndex(seed: string, modulo: number) {
+  if (modulo <= 0) return 0;
+  let hash = 0;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
+  }
+  return hash % modulo;
+}
+
+function extractCoordinates(value: unknown): { latitude: number; longitude: number } | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+
+  const latitude = toFiniteNumber(record.latitude ?? record.lat);
+  const longitude = toFiniteNumber(record.longitude ?? record.lng);
+  if (isValidLatitude(latitude) && isValidLongitude(longitude)) {
+    return { latitude, longitude };
+  }
+
+  const coordinates = record.coordinates;
+  if (Array.isArray(coordinates) && coordinates.length >= 2) {
+    const longitudeFromArray = toFiniteNumber(coordinates[0]);
+    const latitudeFromArray = toFiniteNumber(coordinates[1]);
+    if (isValidLatitude(latitudeFromArray) && isValidLongitude(longitudeFromArray)) {
+      return { latitude: latitudeFromArray, longitude: longitudeFromArray };
+    }
+  }
+
+  if (coordinates && typeof coordinates === "object") {
+    const nested = extractCoordinates(coordinates);
+    if (nested) return nested;
+  }
+
+  return null;
+}
+
+function firstNonEmptyString(...values: unknown[]) {
+  for (const value of values) {
+    const next = String(value ?? "").trim();
+    if (next) return next;
+  }
+  return "";
+}
+
+function resolveMapLocation(id: string, service: ServiceDetail | null): ResolvedMapLocation {
+  const fromService = extractCoordinates(service) ?? extractCoordinates(service?.location ?? null);
+  if (fromService) {
+    const locationRecord =
+      service?.location && typeof service.location === "object"
+        ? (service.location as Record<string, unknown>)
+        : null;
+    const streetLabel = firstNonEmptyString(locationRecord?.label, locationRecord?.address, "Service location");
+    const city = firstNonEmptyString(locationRecord?.city);
+    const country = firstNonEmptyString(locationRecord?.country);
+    const areaLabel = [city, country].filter((part) => part.length > 0).join(", ") || "Provider area";
+
+    return {
+      ...fromService,
+      streetLabel,
+      areaLabel,
+      isPlaceholder: false,
+    };
+  }
+
+  const fallbackIndex = hashStringToIndex(id, NOVI_SAD_PLACEHOLDER_STREETS.length);
+  const fallback = NOVI_SAD_PLACEHOLDER_STREETS[fallbackIndex];
+  return {
+    latitude: fallback.latitude,
+    longitude: fallback.longitude,
+    streetLabel: fallback.streetLabel,
+    areaLabel: fallback.areaLabel,
+    isPlaceholder: true,
+  };
 }
 
 function formatEur(value: number) {
@@ -149,6 +289,7 @@ export default async function Page({
   const images = Array.isArray(svc?.images) && svc.images.length > 0
     ? svc.images.map((value: unknown) => String(value ?? "")).filter((value: string) => value.trim().length > 0)
     : [demo ? demo.image : "/images/beograd.jpg"];
+  const mapLocation = resolveMapLocation(id, svc);
 
   return (
     <div className="min-h-screen bg-[color:var(--bg)]">
@@ -245,6 +386,17 @@ export default async function Page({
                     </span>
                   ))}
                 </div>
+
+                <div className="mt-6">
+                  <ItemLocationMap
+                    title={title}
+                    latitude={mapLocation.latitude}
+                    longitude={mapLocation.longitude}
+                    streetLabel={mapLocation.streetLabel}
+                    areaLabel={mapLocation.areaLabel}
+                    isPlaceholder={mapLocation.isPlaceholder}
+                  />
+                </div>
               </div>
 
               <div className="lg:col-span-4">
@@ -269,9 +421,11 @@ export default async function Page({
                 )}
 
                 <div className="mt-4 rx-card p-5">
-                  <div className="text-sm font-semibold">Location note</div>
+                  <div className="text-sm font-semibold">Location status</div>
                   <div className="rx-muted mt-2 text-sm">
-                    Add a map embed or neighborhood highlights here later.
+                    {mapLocation.isPlaceholder
+                      ? `Using placeholder coordinates near ${mapLocation.streetLabel} (Novi Sad) until listing coordinates are provided by backend.`
+                      : "Using listing coordinates from backend-provided location data."}
                   </div>
                 </div>
               </div>
