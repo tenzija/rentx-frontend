@@ -387,15 +387,17 @@ export default async function Page({
                   ))}
                 </div>
 
-                <div className="mt-6 lg:mt-auto">
-                  <ItemLocationMap
-                    title={title}
-                    latitude={mapLocation.latitude}
-                    longitude={mapLocation.longitude}
-                    streetLabel={mapLocation.streetLabel}
-                    areaLabel={mapLocation.areaLabel}
-                    isPlaceholder={mapLocation.isPlaceholder}
-                  />
+                <div className="lg:mt-auto">
+                  <div className="mt-6">
+                    <ItemLocationMap
+                      title={title}
+                      latitude={mapLocation.latitude}
+                      longitude={mapLocation.longitude}
+                      streetLabel={mapLocation.streetLabel}
+                      areaLabel={mapLocation.areaLabel}
+                      isPlaceholder={mapLocation.isPlaceholder}
+                    />
+                  </div>
                 </div>
               </div>
 
