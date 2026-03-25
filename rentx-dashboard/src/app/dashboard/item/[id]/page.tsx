@@ -290,6 +290,9 @@ export default async function Page({
     ? svc.images.map((value: unknown) => String(value ?? "")).filter((value: string) => value.trim().length > 0)
     : [demo ? demo.image : "/images/beograd.jpg"];
   const mapLocation = resolveMapLocation(id, svc);
+  const overviewPills = svc
+    ? ["Reserve on-chain", "Live token pricing", "Verified provider wallet", "Desktop + mobile supported"]
+    : ["Demo listing preview", "Pricing display preview", "Partner-ready structure", "Mobile-friendly details"];
 
   return (
     <div className="min-h-screen bg-[color:var(--bg)]">
@@ -380,7 +383,7 @@ export default async function Page({
                 </p>
 
                 <div className="mt-5 flex flex-wrap gap-2">
-                  {["Instant reservation intent", "Partner-ready flow", "Clear pricing", "Mobile-first UX"].map((t) => (
+                  {overviewPills.map((t) => (
                     <span key={t} className="rx-pill">
                       <Check size={16} /> {t}
                     </span>
@@ -435,11 +438,6 @@ export default async function Page({
           </div>
         </div>
 
-        {/* <div className="mt-6">
-          <Link className="rx-pill hover:opacity-100 opacity-90" href="/dashboard">
-            <ArrowLeft size={16} /> Back to dashboard
-          </Link>
-        </div> */}
       </div>
     </div>
   );
