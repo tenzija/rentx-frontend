@@ -1241,7 +1241,7 @@ export default function ProfileShell({
                       {walletAddress && (
                         <button
                           type="button"
-                          className="rx-btn rx-btn-ghost px-2.5 py-1.5 text-[11px]"
+                          className="rx-btn rx-btn-ghost px-3 py-2 text-xs"
                           onClick={() => void copyWalletAddress()}
                         >
                           <Copy size={12} />
