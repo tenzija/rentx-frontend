@@ -371,7 +371,7 @@ export default async function Page({
 
           <div className="p-5 sm:p-7">
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-              <div className="lg:col-span-8">
+              <div className="lg:col-span-8 lg:flex lg:min-h-full lg:flex-col">
                 <div className="text-lg font-semibold font-display">Overview</div>
                 <p className="rx-muted mt-2 text-sm leading-relaxed">
                   {svc
@@ -387,7 +387,7 @@ export default async function Page({
                   ))}
                 </div>
 
-                <div className="mt-6">
+                <div className="mt-6 lg:mt-auto">
                   <ItemLocationMap
                     title={title}
                     latitude={mapLocation.latitude}
@@ -399,7 +399,7 @@ export default async function Page({
                 </div>
               </div>
 
-              <div className="lg:col-span-4">
+              <div className="lg:col-span-4 lg:flex lg:min-h-full lg:flex-col lg:justify-end">
                 {svc ? (
                   <ReserveWidget service={svc} />
                 ) : (
