@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import { MapPin } from "lucide-react";
@@ -14,7 +14,10 @@ type ItemLocationMapProps = {
   isPlaceholder?: boolean;
 };
 
-const OSM_ATTRIBUTION_LABEL = "Map data OpenStreetMap contributors, basemap CARTO";
+const OSM_ATTRIBUTION_LABEL = "Map data from OpenStreetMap contributors";
+const OSM_ATTRIBUTION_URL = "https://www.openstreetmap.org/copyright";
+const CARTO_ATTRIBUTION_LABEL = "Basemap by CARTO";
+const CARTO_ATTRIBUTION_URL = "https://carto.com/attribution";
 
 function mapStyle(theme: "light" | "dark"): StyleSpecification {
   const tileVariant = theme === "dark" ? "dark_all" : "light_all";
@@ -59,8 +62,33 @@ export default function ItemLocationMap({
   const mapContainerRef = React.useRef<HTMLDivElement | null>(null);
   const mapRef = React.useRef<MapLibreMap | null>(null);
   const markerRef = React.useRef<MapLibreMarker | null>(null);
+  const attributionRootRef = React.useRef<HTMLDivElement | null>(null);
   const [isReady, setIsReady] = React.useState(false);
   const [hasError, setHasError] = React.useState(false);
+  const [isAttributionPinned, setIsAttributionPinned] = React.useState(false);
+  const [isAttributionHovered, setIsAttributionHovered] = React.useState(false);
+  const isAttributionOpen = isAttributionPinned || isAttributionHovered;
+
+  React.useEffect(() => {
+    if (!isAttributionPinned) return;
+
+    function onPointerDown(event: PointerEvent) {
+      if (!attributionRootRef.current) return;
+      if (attributionRootRef.current.contains(event.target as Node)) return;
+      setIsAttributionPinned(false);
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setIsAttributionPinned(false);
+    }
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isAttributionPinned]);
 
   React.useEffect(() => {
     const container = mapContainerRef.current;
@@ -182,15 +210,6 @@ export default function ItemLocationMap({
           ) : null}
         </div>
 
-        <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="rounded-full border border-[color:var(--border)] bg-[color:var(--bg)]/70 px-3 py-1 text-[11px] text-[color:var(--muted)] backdrop-blur-md">
-            Drag to explore - Scroll to zoom
-          </div>
-          <div className="rounded-full border border-[color:var(--border)] bg-[color:var(--bg)]/70 px-3 py-1 text-[11px] font-semibold backdrop-blur-md">
-            {formatCoord(latitude)}, {formatCoord(longitude)}
-          </div>
-        </div>
-
         {!isReady && !hasError ? (
           <div className="absolute inset-0 grid place-items-center bg-[color:var(--bg)]/35 backdrop-blur-[1.5px]">
             <div className="rx-pill">Loading map view...</div>
@@ -206,8 +225,46 @@ export default function ItemLocationMap({
           </div>
         ) : null}
 
-        <div className="pointer-events-none absolute bottom-1 right-3 text-[10px] text-white/80">
-          {OSM_ATTRIBUTION_LABEL}
+        <div className="pointer-events-none absolute bottom-2 right-3 z-10">
+          <div
+            ref={attributionRootRef}
+            className="pointer-events-auto relative"
+            onMouseEnter={() => setIsAttributionHovered(true)}
+            onMouseLeave={() => setIsAttributionHovered(false)}
+          >
+            {isAttributionOpen ? (
+              <div className="absolute bottom-0 right-8 max-w-[248px] rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/86 px-3 py-2 text-[11px] leading-relaxed shadow-[var(--shadow)] backdrop-blur-md">
+                <a
+                  className="underline decoration-[color:var(--border)] underline-offset-2 hover:text-[color:var(--text)]"
+                  href={OSM_ATTRIBUTION_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {OSM_ATTRIBUTION_LABEL}
+                </a>
+                <span className="text-[color:var(--muted)]"> | </span>
+                <a
+                  className="underline decoration-[color:var(--border)] underline-offset-2 hover:text-[color:var(--text)]"
+                  href={CARTO_ATTRIBUTION_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {CARTO_ATTRIBUTION_LABEL}
+                </a>
+              </div>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={() => setIsAttributionPinned((value) => !value)}
+              className="grid h-6 w-6 place-items-center rounded-full border border-[color:var(--border)] bg-[color:var(--bg)]/78 text-[11px] font-semibold text-[color:var(--muted)] shadow-[var(--shadow)] backdrop-blur-md transition hover:text-[color:var(--text)] focus-visible:outline-none focus-visible:shadow-[var(--ring)]"
+              aria-expanded={isAttributionOpen}
+              aria-label={isAttributionOpen ? "Hide map attribution" : "Show map attribution"}
+              title="Map attribution"
+            >
+              i
+            </button>
+          </div>
         </div>
       </div>
     </div>
