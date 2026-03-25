@@ -100,6 +100,63 @@ type Booking = {
   bookingId?: string;
   offchainRef?: string;
   serviceType?: number;
+  serviceId?: string;
+  service_id?: string;
+  serviceName?: string;
+  service_name?: string;
+  serviceTitle?: string;
+  title?: string;
+  service?:
+    | {
+        _id?: string;
+        title?: string;
+      }
+    | string
+    | null;
+  serviceSnapshot?:
+    | {
+        _id?: string;
+        title?: string;
+      }
+    | string
+    | null;
+  item?:
+    | {
+        serviceId?: string;
+        service_id?: string;
+        title?: string;
+      }
+    | Array<{
+        serviceId?: string;
+        service_id?: string;
+        title?: string;
+      }>
+    | null;
+  items?: Array<
+    | {
+        serviceId?: string;
+        service_id?: string;
+        title?: string;
+      }
+    | null
+  >;
+  quoteItem?:
+    | {
+        serviceId?: string;
+        service_id?: string;
+        title?: string;
+      }
+    | Array<{
+        serviceId?: string;
+        service_id?: string;
+        title?: string;
+      }>
+    | null;
+  quoteItems?: Array<{
+    serviceId?: string;
+    service_id?: string;
+    title?: string;
+  } | null>;
   payer?: string;
   recipient?: string;
   provider?: string;
@@ -131,6 +188,7 @@ type ProfileBookingsCacheEntry = {
 
 const profileBookingsCache = new Map<string, ProfileBookingsCacheEntry>();
 const profileNftMetadataCache = new Map<string, Record<string, NftMetadata>>();
+const profileServiceTitleCache = new Map<string, string | null>();
 
 const ERC20_METADATA_ABI = ["function symbol() view returns (string)", "function decimals() view returns (uint8)"] as const;
 
@@ -166,6 +224,73 @@ function shortAddr(value?: string | null) {
 function formatEpoch(value?: number) {
   if (!value || value <= 0) return "N/A";
   return new Date(value * 1000).toLocaleDateString();
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+function firstRecordFrom(value: unknown): Record<string, unknown> | null {
+  const direct = asRecord(value);
+  if (direct) return direct;
+  if (!Array.isArray(value)) return null;
+  for (const entry of value) {
+    const record = asRecord(entry);
+    if (record) return record;
+  }
+  return null;
+}
+
+function firstNonEmptyString(...values: unknown[]): string | null {
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    const trimmed = value.trim();
+    if (trimmed.length > 0) return trimmed;
+  }
+  return null;
+}
+
+function resolveBookingServiceId(booking: Booking): string | null {
+  const bookingRecord = booking as Record<string, unknown>;
+  const service = firstRecordFrom(bookingRecord.service) ?? firstRecordFrom(bookingRecord.serviceSnapshot);
+  const item = firstRecordFrom(bookingRecord.item) ?? firstRecordFrom(bookingRecord.items);
+  const quoteItem = firstRecordFrom(bookingRecord.quoteItem) ?? firstRecordFrom(bookingRecord.quoteItems);
+
+  return firstNonEmptyString(
+    booking.serviceId,
+    booking.service_id,
+    bookingRecord.service,
+    bookingRecord.serviceSnapshot,
+    service?._id,
+    item?.serviceId,
+    item?.service_id,
+    quoteItem?.serviceId,
+    quoteItem?.service_id
+  );
+}
+
+function resolveBookingServiceName(booking: Booking, serviceTitleById?: Record<string, string>): string | null {
+  const bookingRecord = booking as Record<string, unknown>;
+  const service = firstRecordFrom(bookingRecord.service) ?? firstRecordFrom(bookingRecord.serviceSnapshot);
+  const item = firstRecordFrom(bookingRecord.item) ?? firstRecordFrom(bookingRecord.items);
+  const quoteItem = firstRecordFrom(bookingRecord.quoteItem) ?? firstRecordFrom(bookingRecord.quoteItems);
+  const serviceId = resolveBookingServiceId(booking);
+
+  return firstNonEmptyString(
+    booking.title,
+    bookingRecord.title,
+    service?.title,
+    service?.name,
+    item?.title,
+    item?.name,
+    quoteItem?.title,
+    quoteItem?.name,
+    booking.serviceName,
+    booking.service_name,
+    booking.serviceTitle,
+    serviceId ? serviceTitleById?.[serviceId] : null
+  );
 }
 
 function statusClass(status?: string) {
@@ -335,6 +460,7 @@ export default function ProfileShell({
   const [bookingsFetched, setBookingsFetched] = React.useState(false);
   const [bookingsError, setBookingsError] = React.useState<string | null>(null);
   const [bookings, setBookings] = React.useState<Booking[]>([]);
+  const [serviceTitleById, setServiceTitleById] = React.useState<Record<string, string>>({});
   const [refundRequestLoadingByRef, setRefundRequestLoadingByRef] = React.useState<Record<string, boolean>>({});
   const [refundRequestDoneByRef, setRefundRequestDoneByRef] = React.useState<Record<string, boolean>>({});
   const [refundRequestFeedbackByRef, setRefundRequestFeedbackByRef] = React.useState<Record<string, RefundRequestFeedback>>({});
@@ -390,6 +516,7 @@ export default function ProfileShell({
   React.useEffect(() => {
     if (!effectiveAuthed || !hasWallet) {
       setBookings([]);
+      setServiceTitleById({});
       setBookingsError(null);
       setBookingsLoading(false);
       setBookingsFetched(true);
@@ -440,6 +567,77 @@ export default function ProfileShell({
       cancelled = true;
     };
   }, [activeTab, effectiveAuthed, hasWallet, walletAddress]);
+
+  React.useEffect(() => {
+    if (!effectiveAuthed || bookings.length === 0) return;
+
+    const linkedTitlesFromCache: Record<string, string> = {};
+    const pendingServiceIds = new Set<string>();
+
+    for (const booking of bookings) {
+      const resolvedTitle = resolveBookingServiceName(booking);
+      if (resolvedTitle) continue;
+
+      const serviceId = resolveBookingServiceId(booking);
+      if (!serviceId) continue;
+
+      const cachedTitle = profileServiceTitleCache.get(serviceId);
+      if (cachedTitle === undefined) {
+        pendingServiceIds.add(serviceId);
+        continue;
+      }
+      if (cachedTitle) {
+        linkedTitlesFromCache[serviceId] = cachedTitle;
+      }
+    }
+
+    if (Object.keys(linkedTitlesFromCache).length > 0) {
+      setServiceTitleById((prev) => ({ ...prev, ...linkedTitlesFromCache }));
+    }
+
+    if (pendingServiceIds.size === 0) return;
+
+    let cancelled = false;
+    async function loadMissingServiceTitles() {
+      const resolved = await Promise.all(
+        Array.from(pendingServiceIds).map(async (serviceId) => {
+          try {
+            const res = await fetch(`/api/services/${encodeURIComponent(serviceId)}`, { cache: "no-store" });
+            const data = (await res.json().catch(() => ({}))) as { service?: unknown } & Record<string, unknown>;
+            if (!res.ok) throw new Error("Failed to load linked service");
+
+            const servicePayload =
+              asRecord(data.service) ??
+              asRecord(data.data) ??
+              firstRecordFrom(data.services) ??
+              asRecord(data);
+            const title = firstNonEmptyString(servicePayload?.title, servicePayload?.name);
+            profileServiceTitleCache.set(serviceId, title);
+            return { serviceId, title };
+          } catch {
+            profileServiceTitleCache.set(serviceId, null);
+            return { serviceId, title: null };
+          }
+        })
+      );
+
+      if (cancelled) return;
+
+      const nextTitles: Record<string, string> = {};
+      for (const entry of resolved) {
+        if (entry.title) nextTitles[entry.serviceId] = entry.title;
+      }
+
+      if (Object.keys(nextTitles).length > 0) {
+        setServiceTitleById((prev) => ({ ...prev, ...nextTitles }));
+      }
+    }
+
+    void loadMissingServiceTitles();
+    return () => {
+      cancelled = true;
+    };
+  }, [bookings, effectiveAuthed]);
 
   const bookingsWithTokenIds = React.useMemo(() => {
     return bookings.filter((booking) => {
@@ -1039,6 +1237,8 @@ export default function ProfileShell({
                       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                         {visibleBookings.map((booking, index) => {
                           const offchainRef = String(booking.offchainRef ?? "").trim();
+                          const bookingId = String(booking.bookingId ?? "").trim() || "N/A";
+                          const serviceName = resolveBookingServiceName(booking, serviceTitleById);
                           const hasValidOffchainRef = isValidOffchainRef(offchainRef);
                           const isRefunded = String(booking.status ?? "").toUpperCase() === "REFUNDED";
                           const isRequesting = hasValidOffchainRef && Boolean(refundRequestLoadingByRef[offchainRef]);
@@ -1055,7 +1255,9 @@ export default function ProfileShell({
                               <div className="flex items-start justify-between gap-3">
                                 <div>
                                   <div className="text-sm rx-muted">Booking</div>
-                                  <div className="text-lg font-semibold font-display">{booking.bookingId ?? "N/A"}</div>
+                                  <div className="text-lg font-semibold font-display break-words">
+                                    {serviceName ? `${bookingId} | ${serviceName}` : bookingId}
+                                  </div>
                                 </div>
                                 <span className={`rx-pill ${statusClass(booking.status)}`}>{booking.status ?? "UNKNOWN"}</span>
                               </div>
