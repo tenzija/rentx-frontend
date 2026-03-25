@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   Clock3,
   Copy,
+  KeyRound,
   Moon,
   Sun,
   Ticket,
@@ -474,6 +475,13 @@ export default function ProfileShell({
   const [copiedField, setCopiedField] = React.useState<string | null>(null);
   const [walletLinkLoading, setWalletLinkLoading] = React.useState(false);
   const [walletLinkError, setWalletLinkError] = React.useState<string | null>(null);
+  const [walletLinkSuccess, setWalletLinkSuccess] = React.useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = React.useState("");
+  const [passwordUpdateLoading, setPasswordUpdateLoading] = React.useState(false);
+  const [passwordUpdateError, setPasswordUpdateError] = React.useState<string | null>(null);
+  const [passwordUpdateSuccess, setPasswordUpdateSuccess] = React.useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const [mobileNavPrefLoaded, setMobileNavPrefLoaded] = React.useState(false);
   const [mobileNavTransitionsEnabled, setMobileNavTransitionsEnabled] = React.useState(false);
@@ -962,7 +970,9 @@ export default function ProfileShell({
     if (walletLinkLoading) return;
     setWalletLinkLoading(true);
     setWalletLinkError(null);
+    setWalletLinkSuccess(null);
     try {
+      const hadWallet = hasWallet;
       const ethereum = getInjectedEip1193Provider();
       if (!ethereum) {
         throw new Error("No wallet found. Install an EIP-1193 wallet.");
@@ -972,6 +982,10 @@ export default function ProfileShell({
       await browser.send("eth_requestAccounts", []);
       const signer = await browser.getSigner();
       const signerAddress = ethers.getAddress(await signer.getAddress());
+      if (walletAddress && signerAddress.toLowerCase() === walletAddress.toLowerCase()) {
+        setWalletLinkSuccess("This wallet is already linked to your account.");
+        return;
+      }
 
       const res = await fetch("/api/auth/me", {
         method: "PATCH",
@@ -984,10 +998,61 @@ export default function ProfileShell({
       }
 
       await refresh();
+      setWalletLinkSuccess(hadWallet ? "Wallet address updated." : "Wallet linked successfully.");
     } catch (error: unknown) {
       setWalletLinkError(getErrorMessage(error, "Failed to link wallet"));
     } finally {
       setWalletLinkLoading(false);
+    }
+  }
+
+  async function updatePassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (passwordUpdateLoading) return;
+
+    setPasswordUpdateError(null);
+    setPasswordUpdateSuccess(null);
+
+    if (!currentPassword || !newPassword || !confirmNewPassword) {
+      setPasswordUpdateError("Fill in current password, new password, and confirmation.");
+      return;
+    }
+    if (newPassword.length < 8) {
+      setPasswordUpdateError("New password must be at least 8 characters.");
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setPasswordUpdateError("New password and confirmation do not match.");
+      return;
+    }
+    if (currentPassword === newPassword) {
+      setPasswordUpdateError("New password must be different from current password.");
+      return;
+    }
+
+    setPasswordUpdateLoading(true);
+    try {
+      const res = await fetch("/api/auth/me", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(String(data?.error ?? "Failed to update password"));
+      }
+
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setPasswordUpdateSuccess("Password updated successfully.");
+    } catch (error: unknown) {
+      setPasswordUpdateError(getErrorMessage(error, "Failed to update password"));
+    } finally {
+      setPasswordUpdateLoading(false);
     }
   }
 
@@ -1172,30 +1237,96 @@ export default function ProfileShell({
                   <div className="mt-4 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/55 p-4">
                     <div className="rx-muted text-xs">Primary wallet_address</div>
                     <div className="mt-1 text-base font-semibold break-all">{walletAddress ?? "Not connected"}</div>
-                    {walletAddress ? (
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      {walletAddress && (
+                        <button
+                          type="button"
+                          className="rx-btn rx-btn-ghost px-2.5 py-1.5 text-[11px]"
+                          onClick={() => void copyWalletAddress()}
+                        >
+                          <Copy size={12} />
+                          {copiedField === "walletAddress" ? "Copied" : "Copy address"}
+                        </button>
+                      )}
                       <button
                         type="button"
-                        className="rx-btn rx-btn-ghost mt-3 px-2.5 py-1.5 text-[11px]"
-                        onClick={() => void copyWalletAddress()}
-                      >
-                        <Copy size={12} />
-                        {copiedField === "walletAddress" ? "Copied" : "Copy address"}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="rx-btn rx-btn-primary mt-3 px-3 py-2 text-xs"
+                        className="rx-btn rx-btn-primary px-3 py-2 text-xs"
                         disabled={walletLinkLoading}
                         onClick={() => void linkWalletAddress()}
                       >
                         <Wallet size={14} />
-                        {walletLinkLoading ? "Linking..." : "Link wallet"}
+                        {walletLinkLoading ? (hasWallet ? "Updating..." : "Linking...") : hasWallet ? "Change wallet" : "Link wallet"}
                       </button>
-                    )}
+                    </div>
                     {walletLinkError && <div className="mt-2 text-xs text-rose-500">{walletLinkError}</div>}
+                    {walletLinkSuccess && <div className="mt-2 text-xs text-emerald-500">{walletLinkSuccess}</div>}
                   </div>
                   <div className="rx-muted mt-3 text-sm">
-                    Bookings and NFT metadata panels rely on this value to query your records.
+                    {hasWallet
+                      ? "Bookings and NFT metadata panels rely on this value to query your records."
+                      : "Link a wallet first, then you can replace it from this same panel."}
+                  </div>
+                </div>
+
+                <div className="rx-card p-5 xl:col-span-2">
+                  <div className="flex items-center gap-2 text-lg font-semibold font-display">
+                    <KeyRound size={18} />
+                    Password
+                  </div>
+                  <div className="rx-muted mt-1 text-sm">Update your account password using your current credentials.</div>
+
+                  <form className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3" onSubmit={updatePassword}>
+                    <input
+                      type="password"
+                      className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-4 py-3 text-sm outline-none focus:shadow-[var(--ring)]"
+                      autoComplete="current-password"
+                      placeholder="Current password"
+                      value={currentPassword}
+                      onChange={(event) => {
+                        setCurrentPassword(event.target.value);
+                        if (passwordUpdateError) setPasswordUpdateError(null);
+                        if (passwordUpdateSuccess) setPasswordUpdateSuccess(null);
+                      }}
+                    />
+                    <input
+                      type="password"
+                      className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-4 py-3 text-sm outline-none focus:shadow-[var(--ring)]"
+                      autoComplete="new-password"
+                      placeholder="New password"
+                      value={newPassword}
+                      onChange={(event) => {
+                        setNewPassword(event.target.value);
+                        if (passwordUpdateError) setPasswordUpdateError(null);
+                        if (passwordUpdateSuccess) setPasswordUpdateSuccess(null);
+                      }}
+                    />
+                    <input
+                      type="password"
+                      className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-4 py-3 text-sm outline-none focus:shadow-[var(--ring)]"
+                      autoComplete="new-password"
+                      placeholder="Confirm new password"
+                      value={confirmNewPassword}
+                      onChange={(event) => {
+                        setConfirmNewPassword(event.target.value);
+                        if (passwordUpdateError) setPasswordUpdateError(null);
+                        if (passwordUpdateSuccess) setPasswordUpdateSuccess(null);
+                      }}
+                    />
+                    <div className="md:col-span-3">
+                      <button
+                        type="submit"
+                        className="rx-btn rx-btn-primary px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+                        disabled={passwordUpdateLoading}
+                      >
+                        {passwordUpdateLoading ? "Updating..." : "Update password"}
+                      </button>
+                    </div>
+                  </form>
+
+                  {passwordUpdateError && <div className="mt-3 text-sm text-rose-500">{passwordUpdateError}</div>}
+                  {passwordUpdateSuccess && <div className="mt-3 text-sm text-emerald-500">{passwordUpdateSuccess}</div>}
+                  <div className="rx-muted mt-3 text-xs">
+                    Password updates require both `currentPassword` and `newPassword`.
                   </div>
                 </div>
               </div>
