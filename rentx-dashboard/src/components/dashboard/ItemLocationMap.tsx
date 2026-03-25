@@ -85,7 +85,9 @@ export default function ItemLocationMap({
           pitch: 38,
           bearing: -12,
           attributionControl: false,
-          antialias: true,
+          canvasContextAttributes: {
+            antialias: true,
+          },
         });
 
         map.dragRotate.disable();
