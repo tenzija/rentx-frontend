@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import { MapPin } from "lucide-react";
@@ -69,6 +69,16 @@ export default function ItemLocationMap({
     let isActive = true;
     let localMap: MapLibreMap | null = null;
     let localMarker: MapLibreMarker | null = null;
+    let resizeObserver: ResizeObserver | null = null;
+    let resizeRafId = 0;
+
+    function scheduleMapResize() {
+      if (!localMap) return;
+      if (resizeRafId) cancelAnimationFrame(resizeRafId);
+      resizeRafId = requestAnimationFrame(() => {
+        localMap?.resize();
+      });
+    }
 
     async function initMap() {
       try {
@@ -104,6 +114,7 @@ export default function ItemLocationMap({
 
         map.once("load", () => {
           if (!isActive) return;
+          scheduleMapResize();
           setIsReady(true);
         });
 
@@ -111,6 +122,14 @@ export default function ItemLocationMap({
         localMarker = marker;
         mapRef.current = map;
         markerRef.current = marker;
+
+        scheduleMapResize();
+
+        resizeObserver = new ResizeObserver(() => {
+          scheduleMapResize();
+        });
+        resizeObserver.observe(mapContainerRef.current);
+        window.addEventListener("resize", scheduleMapResize, { passive: true });
       } catch {
         if (!isActive) return;
         setHasError(true);
@@ -123,6 +142,9 @@ export default function ItemLocationMap({
 
     return () => {
       isActive = false;
+      if (resizeRafId) cancelAnimationFrame(resizeRafId);
+      window.removeEventListener("resize", scheduleMapResize);
+      resizeObserver?.disconnect();
       localMarker?.remove();
       localMap?.remove();
       markerRef.current = null;
@@ -133,7 +155,11 @@ export default function ItemLocationMap({
   return (
     <div className="rx-card overflow-hidden">
       <div className="relative h-[280px] w-full overflow-hidden rounded-2xl sm:h-[340px]">
-        <div ref={mapContainerRef} className="absolute inset-0" aria-label={`${title} location map`} />
+        <div
+          ref={mapContainerRef}
+          className="rx-map-root absolute inset-0 h-full w-full"
+          aria-label={`${title} location map`}
+        />
 
         <div
           className="pointer-events-none absolute inset-0"

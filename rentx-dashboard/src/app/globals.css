@@ -170,6 +170,13 @@ html {
   animation: rx-map-pulse 2.5s ease-out infinite;
 }
 
+.rx-map-root,
+.rx-map-root .maplibregl-canvas-container,
+.rx-map-root .maplibregl-canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
 @keyframes rx-map-pulse {
   0% {
     opacity: 0.9;
