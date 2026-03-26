@@ -15,6 +15,7 @@ import {
   ChevronUp,
   CircleDollarSign,
   ListChecks,
+  MapPin,
   Moon,
   PlusSquare,
   RefreshCw,
@@ -104,12 +105,38 @@ type ServicePricingRow = {
   amountPerUnit: string;
 };
 
+type ServiceAddress = {
+  street?: string | null;
+  houseNumber?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postalCode?: string | null;
+  country?: string | null;
+  formatted?: string | null;
+};
+
+type ServiceAddressDraft = {
+  street: string;
+  houseNumber: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+};
+
 type Service = {
   _id?: string;
   serviceType?: number;
   title?: string;
   description?: string;
   providerAddress?: string;
+  address?: ServiceAddress | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
+  lat?: number | string | null;
+  lng?: number | string | null;
+  coordinates?: unknown;
+  geocodedAt?: string | Date | null;
   pricing?: ServicePricingRow[];
   published?: boolean;
   imageKeys?: string[];
@@ -195,6 +222,7 @@ type AddServiceForm = {
   title: string;
   description: string;
   providerAddress: string;
+  address: ServiceAddressDraft;
   published: boolean;
   pricing: ServicePricingRow[];
 };
@@ -204,6 +232,7 @@ type ServiceDraftForm = {
   title: string;
   description: string;
   providerAddress: string;
+  address: ServiceAddressDraft;
   pricing: ServicePricingRow[];
 };
 
@@ -437,6 +466,96 @@ function normalizePricingRows(rows?: ServicePricingRow[]) {
   return normalized.length > 0 ? normalized : [{ paymentToken: "", amountPerUnit: "" }];
 }
 
+function createEmptyServiceAddressDraft(): ServiceAddressDraft {
+  return {
+    street: "",
+    houseNumber: "",
+    city: "",
+    state: "",
+    postalCode: "",
+    country: "",
+  };
+}
+
+function toServiceAddressDraft(address?: ServiceAddress | null): ServiceAddressDraft {
+  return {
+    street: String(address?.street ?? "").trim(),
+    houseNumber: String(address?.houseNumber ?? "").trim(),
+    city: String(address?.city ?? "").trim(),
+    state: String(address?.state ?? "").trim(),
+    postalCode: String(address?.postalCode ?? "").trim(),
+    country: String(address?.country ?? "").trim(),
+  };
+}
+
+function normalizeOptionalAddressValue(value: string): string | undefined {
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function serviceAddressLine(address?: ServiceAddress | null) {
+  const street = String(address?.street ?? "").trim();
+  const houseNumber = String(address?.houseNumber ?? "").trim();
+  const line = [houseNumber, street].filter(Boolean).join(" ").trim();
+  if (line) return line;
+
+  const formatted = String(address?.formatted ?? "").trim();
+  if (!formatted) return "";
+  return formatted.split(",")[0]?.trim() ?? "";
+}
+
+function serviceAddressArea(address?: ServiceAddress | null) {
+  const city = String(address?.city ?? "").trim();
+  const state = String(address?.state ?? "").trim();
+  const postalCode = String(address?.postalCode ?? "").trim();
+  const country = String(address?.country ?? "").trim();
+  const composed = [city, state, postalCode, country].filter(Boolean).join(", ");
+  if (composed) return composed;
+
+  const formatted = String(address?.formatted ?? "").trim();
+  if (!formatted) return "";
+  const segments = formatted
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return segments.slice(1).join(", ");
+}
+
+function toFiniteNumber(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function isValidLatitude(value: number | null): value is number {
+  return value != null && value >= -90 && value <= 90;
+}
+
+function isValidLongitude(value: number | null): value is number {
+  return value != null && value >= -180 && value <= 180;
+}
+
+function extractServiceCoordinates(service: Service) {
+  const latitude = toFiniteNumber(service.latitude ?? service.lat);
+  const longitude = toFiniteNumber(service.longitude ?? service.lng);
+  if (isValidLatitude(latitude) && isValidLongitude(longitude)) {
+    return { latitude, longitude };
+  }
+
+  if (Array.isArray(service.coordinates) && service.coordinates.length >= 2) {
+    const longitudeFromArray = toFiniteNumber(service.coordinates[0]);
+    const latitudeFromArray = toFiniteNumber(service.coordinates[1]);
+    if (isValidLatitude(latitudeFromArray) && isValidLongitude(longitudeFromArray)) {
+      return { latitude: latitudeFromArray, longitude: longitudeFromArray };
+    }
+  }
+
+  return null;
+}
+
 function createPendingServiceImageId() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
@@ -461,6 +580,29 @@ function validateServiceMutationInput(input: ServiceDraftForm) {
     return "Description must be at least 10 characters.";
   }
 
+  const street = input.address.street.trim();
+  if (street.length < 2) {
+    return "Street must be at least 2 characters.";
+  }
+
+  const houseNumber = input.address.houseNumber.trim();
+  if (houseNumber.length < 1) {
+    return "House number is required.";
+  }
+
+  const optionalAddressFields: Array<{ label: string; value: string }> = [
+    { label: "City", value: input.address.city },
+    { label: "State", value: input.address.state },
+    { label: "Postal code", value: input.address.postalCode },
+    { label: "Country", value: input.address.country },
+  ];
+  for (const field of optionalAddressFields) {
+    const next = field.value.trim();
+    if (next.length > 0 && next.length < 2) {
+      return `${field.label} must be at least 2 characters when provided.`;
+    }
+  }
+
   const pricing = normalizePricingRows(input.pricing);
   for (const row of pricing) {
     if (!ethers.isAddress(row.paymentToken)) {
@@ -475,11 +617,26 @@ function validateServiceMutationInput(input: ServiceDraftForm) {
 }
 
 function toServiceMutationPayload(input: ServiceDraftForm) {
+  const street = input.address.street.trim();
+  const houseNumber = input.address.houseNumber.trim();
+  const city = normalizeOptionalAddressValue(input.address.city);
+  const state = normalizeOptionalAddressValue(input.address.state);
+  const postalCode = normalizeOptionalAddressValue(input.address.postalCode);
+  const country = normalizeOptionalAddressValue(input.address.country);
+
   return {
     serviceType: Math.floor(input.serviceType),
     title: input.title.trim(),
     description: input.description.trim(),
     providerAddress: ethers.getAddress(input.providerAddress.trim()),
+    address: {
+      street,
+      houseNumber,
+      ...(city ? { city } : {}),
+      ...(state ? { state } : {}),
+      ...(postalCode ? { postalCode } : {}),
+      ...(country ? { country } : {}),
+    },
     pricing: normalizePricingRows(input.pricing).map((row) => ({
       paymentToken: ethers.getAddress(row.paymentToken),
       amountPerUnit: row.amountPerUnit,
@@ -537,6 +694,7 @@ export default function ClientDashboardShell({
     title: "",
     description: "",
     providerAddress: walletAddress,
+    address: createEmptyServiceAddressDraft(),
     published: true,
     pricing: [{ paymentToken: "", amountPerUnit: "" }],
   });
@@ -883,7 +1041,7 @@ export default function ClientDashboardShell({
     setServicesLoading(true);
     setServicesError(null);
     try {
-      const res = await fetch("/api/services", { cache: "no-store" });
+      const res = await fetch("/api/services/me", { cache: "no-store", credentials: "same-origin" });
       const data = (await res.json().catch(() => ({}))) as { error?: string; items?: Service[] };
       if (!res.ok) throw new Error(String(data.error ?? "Failed to load services"));
       setServices(Array.isArray(data.items) ? data.items : []);
@@ -1121,6 +1279,7 @@ export default function ClientDashboardShell({
       title: String(service.title ?? ""),
       description: String(service.description ?? ""),
       providerAddress: String(service.providerAddress ?? walletAddress).trim(),
+      address: toServiceAddressDraft(service.address),
       pricing: normalizePricingRows(service.pricing),
     };
   }
@@ -1472,6 +1631,7 @@ export default function ClientDashboardShell({
       title: "",
       description: "",
       providerAddress: walletAddress,
+      address: createEmptyServiceAddressDraft(),
       published: true,
       pricing: [{ paymentToken: "", amountPerUnit: "" }],
     });
@@ -1489,6 +1649,7 @@ export default function ClientDashboardShell({
       title: form.title,
       description: form.description,
       providerAddress: form.providerAddress,
+      address: form.address,
       pricing: form.pricing,
     };
     const validationError = validateServiceMutationInput(input);
@@ -1838,6 +1999,9 @@ export default function ClientDashboardShell({
                           const serviceId = String(service._id ?? "").trim();
                           const canMutate = Boolean(serviceId);
                           const modalOpen = Boolean(editingServiceId || deleteTarget);
+                          const addressLine = serviceAddressLine(service.address);
+                          const areaLine = serviceAddressArea(service.address);
+                          const coordinates = extractServiceCoordinates(service);
 
                           return (
                             <article data-page-card key={service._id ?? `service-${index}`} className="rx-card min-h-[290px] p-5 flex flex-col">
@@ -1869,6 +2033,25 @@ export default function ClientDashboardShell({
                               </div>
 
                               <div className="rx-muted mt-3 text-sm">{service.description ?? "No description"}</div>
+
+                              <div className="mt-3 rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                                <div className="flex items-start gap-2">
+                                  <MapPin size={14} className="mt-0.5 shrink-0 text-[color:var(--gold2)]" />
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-semibold break-words">
+                                      {addressLine || "Address pending"}
+                                    </div>
+                                    <div className="rx-muted mt-1 text-xs break-words">
+                                      {areaLine || "City/country pending"}
+                                    </div>
+                                    <div className="rx-muted mt-1 text-[11px]">
+                                      {coordinates
+                                        ? `lat ${coordinates.latitude.toFixed(5)}, lng ${coordinates.longitude.toFixed(5)}`
+                                        : "Coordinates pending geocoding"}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
 
                               <div className="mt-auto grid grid-cols-1 gap-2 pt-4">
                                 {(service.pricing ?? []).map((price, rowIndex) => (
@@ -2052,6 +2235,98 @@ export default function ClientDashboardShell({
                                 placeholder="Minimum 10 characters"
                               />
                             </label>
+
+                            <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3 text-xs">
+                              <div className="text-xs font-semibold">Service address</div>
+                              <div className="rx-muted mt-1">
+                                Street and house number are required. Coordinates are geocoded server-side.
+                              </div>
+                              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <label className="text-xs">
+                                  <div className="rx-muted mb-1">Street *</div>
+                                  <input
+                                    className="h-[42px] w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 text-sm outline-none focus:shadow-[var(--ring)]"
+                                    value={editDraft.address.street}
+                                    onChange={(event) =>
+                                      setEditDraft((prev) =>
+                                        prev ? { ...prev, address: { ...prev.address, street: event.target.value } } : prev
+                                      )
+                                    }
+                                    placeholder="Main street"
+                                  />
+                                </label>
+
+                                <label className="text-xs">
+                                  <div className="rx-muted mb-1">House number *</div>
+                                  <input
+                                    className="h-[42px] w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 text-sm outline-none focus:shadow-[var(--ring)]"
+                                    value={editDraft.address.houseNumber}
+                                    onChange={(event) =>
+                                      setEditDraft((prev) =>
+                                        prev ? { ...prev, address: { ...prev.address, houseNumber: event.target.value } } : prev
+                                      )
+                                    }
+                                    placeholder="12A"
+                                  />
+                                </label>
+
+                                <label className="text-xs">
+                                  <div className="rx-muted mb-1">City</div>
+                                  <input
+                                    className="h-[42px] w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 text-sm outline-none focus:shadow-[var(--ring)]"
+                                    value={editDraft.address.city}
+                                    onChange={(event) =>
+                                      setEditDraft((prev) =>
+                                        prev ? { ...prev, address: { ...prev.address, city: event.target.value } } : prev
+                                      )
+                                    }
+                                    placeholder="Belgrade"
+                                  />
+                                </label>
+
+                                <label className="text-xs">
+                                  <div className="rx-muted mb-1">State / region</div>
+                                  <input
+                                    className="h-[42px] w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 text-sm outline-none focus:shadow-[var(--ring)]"
+                                    value={editDraft.address.state}
+                                    onChange={(event) =>
+                                      setEditDraft((prev) =>
+                                        prev ? { ...prev, address: { ...prev.address, state: event.target.value } } : prev
+                                      )
+                                    }
+                                    placeholder="Central Serbia"
+                                  />
+                                </label>
+
+                                <label className="text-xs">
+                                  <div className="rx-muted mb-1">Postal code</div>
+                                  <input
+                                    className="h-[42px] w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 text-sm outline-none focus:shadow-[var(--ring)]"
+                                    value={editDraft.address.postalCode}
+                                    onChange={(event) =>
+                                      setEditDraft((prev) =>
+                                        prev ? { ...prev, address: { ...prev.address, postalCode: event.target.value } } : prev
+                                      )
+                                    }
+                                    placeholder="11000"
+                                  />
+                                </label>
+
+                                <label className="text-xs">
+                                  <div className="rx-muted mb-1">Country</div>
+                                  <input
+                                    className="h-[42px] w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 text-sm outline-none focus:shadow-[var(--ring)]"
+                                    value={editDraft.address.country}
+                                    onChange={(event) =>
+                                      setEditDraft((prev) =>
+                                        prev ? { ...prev, address: { ...prev.address, country: event.target.value } } : prev
+                                      )
+                                    }
+                                    placeholder="Serbia"
+                                  />
+                                </label>
+                              </div>
+                            </div>
 
                             <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3 text-xs">
                               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2388,6 +2663,87 @@ export default function ClientDashboardShell({
                           placeholder="Minimum 10 characters"
                         />
                       </label>
+
+                      <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/35 p-4 text-sm">
+                        <div className="text-sm font-semibold">Service address</div>
+                        <div className="rx-muted mt-1 text-xs">
+                          Street and house number are required. The backend geocodes this address for map usage.
+                        </div>
+
+                        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <label className="text-sm">
+                            <div className="rx-muted text-xs mb-1.5">Street *</div>
+                            <input
+                              className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
+                              value={form.address.street}
+                              onChange={(event) =>
+                                setForm((prev) => ({ ...prev, address: { ...prev.address, street: event.target.value } }))
+                              }
+                              placeholder="Main street"
+                            />
+                          </label>
+
+                          <label className="text-sm">
+                            <div className="rx-muted text-xs mb-1.5">House number *</div>
+                            <input
+                              className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
+                              value={form.address.houseNumber}
+                              onChange={(event) =>
+                                setForm((prev) => ({ ...prev, address: { ...prev.address, houseNumber: event.target.value } }))
+                              }
+                              placeholder="12A"
+                            />
+                          </label>
+
+                          <label className="text-sm">
+                            <div className="rx-muted text-xs mb-1.5">City</div>
+                            <input
+                              className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
+                              value={form.address.city}
+                              onChange={(event) =>
+                                setForm((prev) => ({ ...prev, address: { ...prev.address, city: event.target.value } }))
+                              }
+                              placeholder="Belgrade"
+                            />
+                          </label>
+
+                          <label className="text-sm">
+                            <div className="rx-muted text-xs mb-1.5">State / region</div>
+                            <input
+                              className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
+                              value={form.address.state}
+                              onChange={(event) =>
+                                setForm((prev) => ({ ...prev, address: { ...prev.address, state: event.target.value } }))
+                              }
+                              placeholder="Central Serbia"
+                            />
+                          </label>
+
+                          <label className="text-sm">
+                            <div className="rx-muted text-xs mb-1.5">Postal code</div>
+                            <input
+                              className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
+                              value={form.address.postalCode}
+                              onChange={(event) =>
+                                setForm((prev) => ({ ...prev, address: { ...prev.address, postalCode: event.target.value } }))
+                              }
+                              placeholder="11000"
+                            />
+                          </label>
+
+                          <label className="text-sm">
+                            <div className="rx-muted text-xs mb-1.5">Country</div>
+                            <input
+                              className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/60 px-3 py-2.5 outline-none focus:shadow-[var(--ring)]"
+                              value={form.address.country}
+                              onChange={(event) =>
+                                setForm((prev) => ({ ...prev, address: { ...prev.address, country: event.target.value } }))
+                              }
+                              placeholder="Serbia"
+                            />
+                          </label>
+                        </div>
+                      </div>
 
                       <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/35 p-4 text-sm">
                         <div className="flex flex-wrap items-center justify-between gap-2">

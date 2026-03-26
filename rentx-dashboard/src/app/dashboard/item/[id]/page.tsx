@@ -17,18 +17,31 @@ type ServicePricing = {
   amountPerUnitEur?: number | string | null;
 };
 
+type ServiceAddress = {
+  street?: string | null;
+  houseNumber?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postalCode?: string | null;
+  country?: string | null;
+  formatted?: string | null;
+};
+
 type ServiceDetail = {
   _id: string;
   serviceType: number;
   title: string;
   description: string;
   providerAddress: string;
+  address?: ServiceAddress | null;
   pricing: ServicePricing[];
   images?: unknown[];
   lat?: number | string;
   lng?: number | string;
   latitude?: number | string;
   longitude?: number | string;
+  coordinates?: unknown;
+  geocodedAt?: string | Date | null;
   location?: {
     lat?: number | string;
     lng?: number | string;
@@ -185,6 +198,53 @@ function firstNonEmptyString(...values: unknown[]) {
   return "";
 }
 
+function sanitizeAddressPart(value: unknown) {
+  const next = String(value ?? "").trim();
+  return next.length > 0 ? next : "";
+}
+
+function serviceStreetLabel(address?: ServiceAddress | null) {
+  const street = sanitizeAddressPart(address?.street);
+  const houseNumber = sanitizeAddressPart(address?.houseNumber);
+  const line = [houseNumber, street].filter(Boolean).join(" ").trim();
+  if (line) return line;
+
+  const formatted = sanitizeAddressPart(address?.formatted);
+  if (!formatted) return "";
+  return formatted.split(",")[0]?.trim() ?? "";
+}
+
+function serviceAreaLabel(address?: ServiceAddress | null) {
+  const city = sanitizeAddressPart(address?.city);
+  const state = sanitizeAddressPart(address?.state);
+  const postalCode = sanitizeAddressPart(address?.postalCode);
+  const country = sanitizeAddressPart(address?.country);
+  const composed = [city, state, postalCode, country].filter(Boolean).join(", ");
+  if (composed) return composed;
+
+  const formatted = sanitizeAddressPart(address?.formatted);
+  if (!formatted) return "";
+  const segments = formatted
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return segments.slice(1).join(", ");
+}
+
+function serviceHeroLocation(service: ServiceDetail | null, providerLabel: string) {
+  const area = serviceAreaLabel(service?.address);
+  if (area) return area;
+  return `Provider ${providerLabel}`;
+}
+
+function serviceHeroSubtitle(service: ServiceDetail | null) {
+  const street = serviceStreetLabel(service?.address);
+  if (street) return street;
+  const description = String(service?.description ?? "").trim();
+  if (!description) return "";
+  return description.slice(0, 40) + (description.length > 40 ? "..." : "");
+}
+
 function resolveMapLocation(id: string, service: ServiceDetail | null): ResolvedMapLocation {
   const fromService = extractCoordinates(service) ?? extractCoordinates(service?.location ?? null);
   if (fromService) {
@@ -192,10 +252,17 @@ function resolveMapLocation(id: string, service: ServiceDetail | null): Resolved
       service?.location && typeof service.location === "object"
         ? (service.location as Record<string, unknown>)
         : null;
-    const streetLabel = firstNonEmptyString(locationRecord?.label, locationRecord?.address, "Service location");
-    const city = firstNonEmptyString(locationRecord?.city);
-    const country = firstNonEmptyString(locationRecord?.country);
-    const areaLabel = [city, country].filter((part) => part.length > 0).join(", ") || "Provider area";
+    const streetLabel = firstNonEmptyString(
+      serviceStreetLabel(service?.address),
+      locationRecord?.label,
+      locationRecord?.address,
+      "Service location"
+    );
+    const areaLabel = firstNonEmptyString(
+      serviceAreaLabel(service?.address),
+      [firstNonEmptyString(locationRecord?.city), firstNonEmptyString(locationRecord?.country)].filter(Boolean).join(", "),
+      "Provider area"
+    );
 
     return {
       ...fromService,
@@ -283,15 +350,21 @@ export default async function Page({
   const providerLabel = svc ? shortAddr(String(svc.providerAddress ?? "")) : "N/A";
 
   const title = svc ? String(svc.title) : demo!.title;
-  const location = svc ? `Provider ${providerLabel}` : demo!.location;
-  const subtitle = svc ? String(svc.description ?? "").slice(0, 40) + "..." : demo!.subtitle;
+  const location = svc ? serviceHeroLocation(svc, providerLabel) : demo!.location;
+  const subtitle = svc ? serviceHeroSubtitle(svc) : demo!.subtitle;
 
   const images = Array.isArray(svc?.images) && svc.images.length > 0
     ? svc.images.map((value: unknown) => String(value ?? "")).filter((value: string) => value.trim().length > 0)
     : [demo ? demo.image : "/images/beograd.jpg"];
   const mapLocation = resolveMapLocation(id, svc);
+  const geocodedAtLabel = (() => {
+    if (!svc?.geocodedAt) return "";
+    const date = new Date(svc.geocodedAt);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleString();
+  })();
   const overviewPills = svc
-    ? ["Reserve on-chain", "Live token pricing", "Verified provider wallet", "Desktop + mobile supported"]
+    ? ["Reserve on-chain", "Live token pricing", "Verified provider wallet", "Geocoded location ready"]
     : ["Demo listing preview", "Pricing display preview", "Partner-ready structure", "Mobile-friendly details"];
 
   return (
@@ -354,7 +427,7 @@ export default async function Page({
                   <div className="mt-2 flex items-center gap-2 text-white/85">
                     <MapPin size={16} className="shrink-0" />
                     <p className="text-sm sm:text-base">
-                      {location} - {subtitle}
+                      {subtitle ? `${location} - ${subtitle}` : location}
                     </p>
                   </div>
                 </div>
@@ -430,7 +503,9 @@ export default async function Page({
                   <div className="rx-muted mt-2 text-sm">
                     {mapLocation.isPlaceholder
                       ? `Using placeholder coordinates near ${mapLocation.streetLabel} (Novi Sad) until listing coordinates are provided by backend.`
-                      : "Using listing coordinates from backend-provided location data."}
+                      : geocodedAtLabel
+                      ? `Using backend geocoded coordinates (last updated ${geocodedAtLabel}).`
+                      : "Using backend geocoded coordinates from the service listing."}
                   </div>
                 </div>
               </div>
