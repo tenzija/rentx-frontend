@@ -41,6 +41,20 @@ type BackendService = {
   title?: string;
   description?: string;
   providerAddress?: string;
+  address?: {
+    street?: string | null;
+    houseNumber?: string | null;
+    city?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    country?: string | null;
+    formatted?: string | null;
+  } | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
+  lat?: number | string | null;
+  lng?: number | string | null;
+  coordinates?: unknown;
   images?: string[];
   pricing?: Array<{
     paymentToken: string;
@@ -235,6 +249,44 @@ function formatEur(value: number) {
   }).format(value);
 }
 
+function sanitizeAddressPart(value: unknown) {
+  const next = String(value ?? "").trim();
+  return next.length > 0 ? next : "";
+}
+
+function serviceStreetLabel(address: BackendService["address"]) {
+  const street = sanitizeAddressPart(address?.street);
+  const houseNumber = sanitizeAddressPart(address?.houseNumber);
+  const line = [houseNumber, street].filter(Boolean).join(" ").trim();
+  if (line) return line;
+
+  const formatted = sanitizeAddressPart(address?.formatted);
+  if (!formatted) return "";
+  return formatted.split(",")[0]?.trim() ?? "";
+}
+
+function serviceAreaLabel(address: BackendService["address"]) {
+  const city = sanitizeAddressPart(address?.city);
+  const state = sanitizeAddressPart(address?.state);
+  const country = sanitizeAddressPart(address?.country);
+  const composed = [city, state, country].filter(Boolean).join(", ");
+  if (composed) return composed;
+
+  const formatted = sanitizeAddressPart(address?.formatted);
+  if (!formatted) return "";
+  const segments = formatted
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return segments.slice(1).join(", ");
+}
+
+function serviceLocationLabel(service: BackendService) {
+  const area = serviceAreaLabel(service.address);
+  if (area) return area;
+  return `Provider ${shortAddr(String(service.providerAddress ?? ""))}`;
+}
+
 export default function DashboardShell({ initialAuthed }: { initialAuthed: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -369,12 +421,19 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
             ? [formattedAmount, tokenSymbol].filter((part) => part && part !== "—").join(" ") || "—"
             : "—";
 
+          const description = String(s.description ?? "").trim();
+          const streetLabel = serviceStreetLabel(s.address);
+          const subtitle =
+            description.length > 0
+              ? description.slice(0, 30) + (description.length > 30 ? "..." : "")
+              : streetLabel || "Location coming soon";
+
           return {
             id: String(s._id),
             kind: itemTab,
             title: String(s.title ?? "Untitled"),
-            location: `Provider ${shortAddr(String(s.providerAddress ?? ""))}`,
-            subtitle: String(s.description ?? "").slice(0, 30) + (String(s.description ?? "").length > 30 ? "..." : ""),
+            location: serviceLocationLabel(s),
+            subtitle,
             image: Array.isArray(s.images) && s.images[0] ? String(s.images[0]) : fallbackImageForTab(itemTab),
             priceEur: firstPricing ? priceInEurLabel : "—",
             priceBtc: firstPricing ? amountAndSymbolLabel : "—",
