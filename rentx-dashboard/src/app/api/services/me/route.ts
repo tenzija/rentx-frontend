@@ -1,25 +1,88 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
-import { ACCESS_COOKIE } from "@/lib/auth";
-import { callBackend } from "@/lib/backend-server";
+import { ACCESS_COOKIE, SESSION_COOKIE } from "@/lib/auth";
+import { callBackend, cookieSecureFlag, extractSetCookieValue, forwardSetCookies } from "@/lib/backend-server";
 
 export const runtime = "nodejs";
 
-export async function GET(req: Request) {
-  const access = (await cookies()).get(ACCESS_COOKIE)?.value;
+function resolveAccessToken(value: unknown) {
+  if (typeof value !== "string") return null;
+  const token = value.trim();
+  return token.length > 10 ? token : null;
+}
 
-  if (!access) {
-    return NextResponse.json({ ok: false, error: "Not authenticated" }, { status: 401 });
+function resolveAccessTokenFromResponse(backendRes: Response) {
+  return resolveAccessToken(extractSetCookieValue(backendRes, "access_token"));
+}
+
+export async function GET(req: Request) {
+  const cookieStore = await cookies();
+  let accessToken = resolveAccessToken(cookieStore.get(ACCESS_COOKIE)?.value ?? cookieStore.get("access_token")?.value);
+  let refreshRes: Response | null = null;
+
+  async function getWithToken(token?: string | null) {
+    const headers = new Headers();
+    if (token) {
+      headers.set("authorization", `Bearer ${token}`);
+      headers.set("x-access-token", token);
+    }
+
+    return callBackend(req, "/api/services/me", {
+      method: "GET",
+      headers,
+    });
   }
 
-  const backendRes = await callBackend(req, "/api/services/me", {
-    method: "GET",
-    headers: {
-      authorization: `Bearer ${access}`,
-    },
-  });
+  if (!accessToken) {
+    refreshRes = await callBackend(req, "/api/auth/refresh", { method: "POST" });
+    if (refreshRes.ok) {
+      const refreshData = (await refreshRes.json().catch(() => ({}))) as { accessToken?: unknown };
+      const refreshedAccessToken = resolveAccessToken(refreshData.accessToken) ?? resolveAccessTokenFromResponse(refreshRes);
+      if (refreshedAccessToken) accessToken = refreshedAccessToken;
+    }
+  }
+
+  let backendRes = await getWithToken(accessToken);
+  if ((backendRes.status === 401 || backendRes.status === 403) && !refreshRes) {
+    refreshRes = await callBackend(req, "/api/auth/refresh", { method: "POST" });
+    if (refreshRes.ok) {
+      const refreshData = (await refreshRes.json().catch(() => ({}))) as { accessToken?: unknown };
+      const refreshedAccessToken = resolveAccessToken(refreshData.accessToken) ?? resolveAccessTokenFromResponse(refreshRes);
+      if (refreshedAccessToken) {
+        accessToken = refreshedAccessToken;
+        backendRes = await getWithToken(accessToken);
+      }
+    }
+  }
 
   const data = await backendRes.json().catch(() => ({}));
-  return NextResponse.json(data, { status: backendRes.status });
+  const res = NextResponse.json(data, { status: backendRes.status });
+
+  if (refreshRes) {
+    forwardSetCookies(refreshRes, res);
+  }
+  forwardSetCookies(backendRes, res);
+
+  if (accessToken) {
+    res.cookies.set(ACCESS_COOKIE, accessToken, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: cookieSecureFlag(),
+      path: "/",
+      maxAge: 60 * 15,
+    });
+  }
+
+  if (backendRes.ok) {
+    res.cookies.set(SESSION_COOKIE, "1", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: cookieSecureFlag(),
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+  }
+
+  return res;
 }

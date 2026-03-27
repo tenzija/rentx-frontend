@@ -8,7 +8,7 @@ import {
   sanitizeAuthUserProfile,
   serializeAuthUserProfileCookie,
 } from "@/lib/auth";
-import { callBackend, forwardSetCookies, cookieSecureFlag } from "@/lib/backend-server";
+import { callBackend, forwardSetCookies, cookieSecureFlag, extractSetCookieValue } from "@/lib/backend-server";
 
 export const runtime = "nodejs";
 
@@ -20,6 +20,16 @@ type PatchProfileErrorPayload = {
   keyPattern?: unknown;
   keyValue?: unknown;
 };
+
+function resolveAccessToken(value: unknown) {
+  if (typeof value !== "string") return null;
+  const token = value.trim();
+  return token.length > 10 ? token : null;
+}
+
+function resolveAccessTokenFromResponse(backendRes: Response) {
+  return resolveAccessToken(extractSetCookieValue(backendRes, "access_token"));
+}
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== "object") return null;
@@ -88,7 +98,7 @@ export async function GET(req: Request) {
   const cachedUser = deserializeAuthUserProfileCookie(cookieStore.get(USER_PROFILE_COOKIE)?.value ?? null);
   const rawCookie = req.headers.get("cookie") ?? "";
 
-  let accessToken = cookieStore.get(ACCESS_COOKIE)?.value ?? cookieStore.get("access_token")?.value;
+  let accessToken = resolveAccessToken(cookieStore.get(ACCESS_COOKIE)?.value ?? cookieStore.get("access_token")?.value);
 
   // Primary check: try refresh.
   const refreshRes = await callBackend(req, "/api/auth/refresh", {
@@ -96,8 +106,9 @@ export async function GET(req: Request) {
   });
   const refreshData = await refreshRes.json().catch(() => ({} as { user?: unknown; accessToken?: unknown }));
 
-  if (typeof refreshData?.accessToken === "string" && refreshData.accessToken.length > 10) {
-    accessToken = refreshData.accessToken;
+  const refreshedAccessToken = resolveAccessToken(refreshData?.accessToken) ?? resolveAccessTokenFromResponse(refreshRes);
+  if (refreshedAccessToken) {
+    accessToken = refreshedAccessToken;
   }
 
   let authed = refreshRes.ok;
@@ -125,8 +136,10 @@ export async function GET(req: Request) {
     if (accessCheckRes.ok) {
       authed = true;
       user = sanitizeAuthUserProfile(accessCheckData?.user) ?? user;
-      if (typeof accessCheckData?.accessToken === "string" && accessCheckData.accessToken.length > 10) {
-        accessToken = accessCheckData.accessToken;
+      const accessCheckToken =
+        resolveAccessToken(accessCheckData?.accessToken) ?? resolveAccessTokenFromResponse(accessCheckRes);
+      if (accessCheckToken) {
+        accessToken = accessCheckToken;
       }
     }
   }
@@ -176,12 +189,12 @@ export async function GET(req: Request) {
 
 export async function PATCH(req: Request) {
   const cookieStore = await cookies();
-  let accessToken = cookieStore.get(ACCESS_COOKIE)?.value ?? cookieStore.get("access_token")?.value;
+  let accessToken = resolveAccessToken(cookieStore.get(ACCESS_COOKIE)?.value ?? cookieStore.get("access_token")?.value);
   let refreshRes: Response | null = null;
   const requestBody = await req.text();
   const requestedWalletAddress = parseRequestedWalletAddress(requestBody);
 
-  async function patchWithToken(token?: string) {
+  async function patchWithToken(token?: string | null) {
     const headers: HeadersInit = { "content-type": "application/json" };
     if (token) {
       headers.authorization = `Bearer ${token}`;
@@ -198,9 +211,10 @@ export async function PATCH(req: Request) {
   if (!accessToken) {
     refreshRes = await callBackend(req, "/api/auth/refresh", { method: "POST" });
     if (refreshRes.ok) {
-      const refreshData = (await refreshRes.json().catch(() => ({}))) as { accessToken?: string };
-      if (typeof refreshData.accessToken === "string" && refreshData.accessToken.length > 10) {
-        accessToken = refreshData.accessToken;
+      const refreshData = (await refreshRes.json().catch(() => ({}))) as { accessToken?: unknown };
+      const refreshedAccessToken = resolveAccessToken(refreshData.accessToken) ?? resolveAccessTokenFromResponse(refreshRes);
+      if (refreshedAccessToken) {
+        accessToken = refreshedAccessToken;
       }
     }
   }
@@ -209,9 +223,10 @@ export async function PATCH(req: Request) {
   if ((backendRes.status === 401 || backendRes.status === 403) && !refreshRes) {
     refreshRes = await callBackend(req, "/api/auth/refresh", { method: "POST" });
     if (refreshRes.ok) {
-      const refreshData = (await refreshRes.json().catch(() => ({}))) as { accessToken?: string };
-      if (typeof refreshData.accessToken === "string" && refreshData.accessToken.length > 10) {
-        accessToken = refreshData.accessToken;
+      const refreshData = (await refreshRes.json().catch(() => ({}))) as { accessToken?: unknown };
+      const refreshedAccessToken = resolveAccessToken(refreshData.accessToken) ?? resolveAccessTokenFromResponse(refreshRes);
+      if (refreshedAccessToken) {
+        accessToken = refreshedAccessToken;
         backendRes = await patchWithToken(accessToken);
       }
     }

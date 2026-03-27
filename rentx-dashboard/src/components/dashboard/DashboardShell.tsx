@@ -291,8 +291,8 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { authed, user, refresh } = useAuth();
-  const effectiveAuthed = authed || initialAuthed;
+  const { authed, user, ready, refresh } = useAuth();
+  const effectiveAuthed = ready ? authed : authed || initialAuthed;
 
   const active = tabFromSearchParam(searchParams.get("tab"));
   const normalizedPage = pageFromSearchParam(searchParams.get("page"));

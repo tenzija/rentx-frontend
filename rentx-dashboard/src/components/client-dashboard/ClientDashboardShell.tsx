@@ -654,8 +654,8 @@ export default function ClientDashboardShell({
   currentPage?: number;
 }) {
   const router = useRouter();
-  const { authed, user } = useAuth();
-  const effectiveAuthed = authed || initialAuthed;
+  const { authed, user, ready } = useAuth();
+  const effectiveAuthed = ready ? authed : authed || initialAuthed;
   const role = String(user?.role ?? "").toUpperCase();
   const isClient = role === "CLIENT";
   const walletAddress = user?.wallet_address ?? "";
@@ -1035,7 +1035,7 @@ export default function ClientDashboardShell({
   }, [safePage, totalPages]);
 
   const loadServices = React.useCallback(async () => {
-    if (!effectiveAuthed || !isClient) return;
+    if (!ready || !authed || !isClient) return;
 
     setServicesFetched(false);
     setServicesLoading(true);
@@ -1052,10 +1052,10 @@ export default function ClientDashboardShell({
       setServicesLoading(false);
       setServicesFetched(true);
     }
-  }, [effectiveAuthed, isClient]);
+  }, [authed, isClient, ready]);
 
   const loadBookings = React.useCallback(async () => {
-    if (!effectiveAuthed || !isClient || !ethers.isAddress(walletAddress)) return;
+    if (!ready || !authed || !isClient || !ethers.isAddress(walletAddress)) return;
 
     setBookingsFetched(false);
     setBookingsLoading(true);
@@ -1078,7 +1078,7 @@ export default function ClientDashboardShell({
       setBookingsLoading(false);
       setBookingsFetched(true);
     }
-  }, [effectiveAuthed, isClient, walletAddress]);
+  }, [authed, isClient, ready, walletAddress]);
 
   React.useEffect(() => {
     if (activeTab !== "booked-services") return;
