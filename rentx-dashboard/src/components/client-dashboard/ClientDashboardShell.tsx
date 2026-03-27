@@ -1295,12 +1295,10 @@ export default function ClientDashboardShell({
   }
 
   function toServiceEditImageRefs(service: Service): string[] {
-    const hasImageKeys = Array.isArray(service.imageKeys) && service.imageKeys.length > 0;
-    const refs = hasImageKeys
-      ? service.imageKeys
-      : Array.isArray(service.images) && service.images.length > 0
-      ? service.images
-      : [];
+    const imageKeys = Array.isArray(service.imageKeys) ? service.imageKeys : [];
+    const imageRefs = Array.isArray(service.images) ? service.images : [];
+    const hasImageKeys = imageKeys.length > 0;
+    const refs = hasImageKeys ? imageKeys : imageRefs;
 
     const seen = new Set<string>();
     const normalized: string[] = [];
