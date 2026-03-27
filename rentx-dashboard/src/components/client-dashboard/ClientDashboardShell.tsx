@@ -349,6 +349,10 @@ function getErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
+function isHttpImageRef(value: string) {
+  return /^https?:\/\//i.test(String(value ?? "").trim());
+}
+
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   return value as Record<string, unknown>;
@@ -708,6 +712,8 @@ export default function ClientDashboardShell({
   const [editingServiceId, setEditingServiceId] = React.useState<string | null>(null);
   const [editDraft, setEditDraft] = React.useState<ServiceDraftForm | null>(null);
   const [editImageRefs, setEditImageRefs] = React.useState<string[]>([]);
+  const [editInitialImageKeyCount, setEditInitialImageKeyCount] = React.useState(0);
+  const [editHasUnresolvedImageUrls, setEditHasUnresolvedImageUrls] = React.useState(false);
   const [editPendingImages, setEditPendingImages] = React.useState<PendingServiceImage[]>([]);
   const [editImageError, setEditImageError] = React.useState<string | null>(null);
   const [saveServiceLoading, setSaveServiceLoading] = React.useState(false);
@@ -1285,16 +1291,30 @@ export default function ClientDashboardShell({
   }
 
   function toServiceEditImageRefs(service: Service): string[] {
-    const refs = Array.isArray(service.images) && service.images.length > 0
-      ? service.images
-      : Array.isArray(service.imageKeys)
+    const hasImageKeys = Array.isArray(service.imageKeys) && service.imageKeys.length > 0;
+    const refs = hasImageKeys
       ? service.imageKeys
+      : Array.isArray(service.images) && service.images.length > 0
+      ? service.images
       : [];
 
-    return refs
-      .map((value) => String(value ?? "").trim())
-      .filter(Boolean)
-      .slice(0, MAX_SERVICE_IMAGES);
+    const seen = new Set<string>();
+    const normalized: string[] = [];
+    for (const value of refs) {
+      const ref = String(value ?? "").trim();
+      if (!ref || seen.has(ref)) continue;
+      if (!hasImageKeys && isHttpImageRef(ref)) continue;
+      seen.add(ref);
+      normalized.push(ref);
+      if (normalized.length >= MAX_SERVICE_IMAGES) break;
+    }
+    return normalized;
+  }
+
+  function hasServiceImageUrlsWithoutKeys(service: Service) {
+    const hasImageKeys = Array.isArray(service.imageKeys) && service.imageKeys.some((value) => String(value ?? "").trim().length > 0);
+    if (hasImageKeys || !Array.isArray(service.images)) return false;
+    return service.images.some((value) => isHttpImageRef(String(value ?? "").trim()));
   }
 
   function clearEditPendingImages() {
@@ -1308,6 +1328,8 @@ export default function ClientDashboardShell({
 
   function resetEditImageDraft() {
     setEditImageRefs([]);
+    setEditInitialImageKeyCount(0);
+    setEditHasUnresolvedImageUrls(false);
     clearEditPendingImages();
     setEditImageError(null);
   }
@@ -1333,6 +1355,10 @@ export default function ClientDashboardShell({
     const selectedFiles = Array.from(event.target.files ?? []);
     event.currentTarget.value = "";
     if (selectedFiles.length === 0) return;
+    if (editHasUnresolvedImageUrls) {
+      setEditImageError("Existing service images are view-only in this editor. Save text/pricing changes without modifying images.");
+      return;
+    }
 
     setServiceActionError(null);
     setServiceActionSuccess(null);
@@ -1395,7 +1421,10 @@ export default function ClientDashboardShell({
     setOpenEditServiceTypeMenu(false);
     clearEditPendingImages();
     setEditImageError(null);
-    setEditImageRefs(toServiceEditImageRefs(service));
+    const initialImageRefs = toServiceEditImageRefs(service);
+    setEditImageRefs(initialImageRefs);
+    setEditInitialImageKeyCount(initialImageRefs.length);
+    setEditHasUnresolvedImageUrls(initialImageRefs.length === 0 && hasServiceImageUrlsWithoutKeys(service));
     setEditingServiceId(serviceId);
     setEditDraft(toServiceDraftForm(service));
   }
@@ -1422,6 +1451,10 @@ export default function ClientDashboardShell({
       setEditImageError(`You can upload up to ${MAX_SERVICE_IMAGES} images per service.`);
       return;
     }
+    if (editHasUnresolvedImageUrls && editPendingImages.length > 0) {
+      setEditImageError("Existing service images are view-only in this editor. Save without adding images.");
+      return;
+    }
 
     setSaveServiceLoading(true);
     setServiceActionError(null);
@@ -1429,9 +1462,10 @@ export default function ClientDashboardShell({
     try {
       const uploadedImageKeys = editPendingImages.length > 0 ? await uploadServiceImages(editPendingImages) : [];
       const nextImageRefs = [...editImageRefs, ...uploadedImageKeys].slice(0, MAX_SERVICE_IMAGES);
+      const shouldSendImageKeys = editInitialImageKeyCount > 0 || nextImageRefs.length > 0;
       const payload = {
         ...toServiceMutationPayload(editDraft),
-        imageKeys: nextImageRefs,
+        ...(shouldSendImageKeys ? { imageKeys: nextImageRefs } : {}),
       };
       const res = await fetch(`/api/services/${encodeURIComponent(serviceId)}`, {
         method: "PATCH",
@@ -2342,7 +2376,11 @@ export default function ClientDashboardShell({
                                     className="sr-only"
                                     accept={SERVICE_IMAGE_ACCEPT}
                                     multiple
-                                    disabled={saveServiceLoading || editImageRefs.length + editPendingImages.length >= MAX_SERVICE_IMAGES}
+                                    disabled={
+                                      saveServiceLoading ||
+                                      editHasUnresolvedImageUrls ||
+                                      editImageRefs.length + editPendingImages.length >= MAX_SERVICE_IMAGES
+                                    }
                                     onChange={handleEditImageInputChange}
                                   />
                                   Add images
@@ -2351,7 +2389,9 @@ export default function ClientDashboardShell({
 
                               {editImageRefs.length === 0 && editPendingImages.length === 0 && (
                                 <div className="rx-muted mt-3 rounded-xl border border-dashed border-[color:var(--border)] bg-[color:var(--bg)]/35 p-3">
-                                  No images selected for this service.
+                                  {editHasUnresolvedImageUrls
+                                    ? "Existing images are attached, but this editor only accepts upload keys. Save to update non-image fields."
+                                    : "No images selected for this service."}
                                 </div>
                               )}
 
@@ -2363,7 +2403,7 @@ export default function ClientDashboardShell({
                                       className="overflow-hidden rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/35"
                                     >
                                       <div className="aspect-[4/3] bg-[color:var(--bg)]/55">
-                                        {/^https?:\/\//i.test(imageRef) ? (
+                                        {isHttpImageRef(imageRef) ? (
                                           // eslint-disable-next-line @next/next/no-img-element
                                           <img src={imageRef} alt={`Service image ${imageIndex + 1}`} className="h-full w-full object-cover" />
                                         ) : (
