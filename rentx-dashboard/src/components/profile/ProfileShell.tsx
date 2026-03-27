@@ -452,8 +452,8 @@ export default function ProfileShell({
   initialAuthed?: boolean;
 }) {
   const router = useRouter();
-  const { authed, user, refresh } = useAuth();
-  const effectiveAuthed = authed || initialAuthed;
+  const { authed, user, ready, refresh } = useAuth();
+  const effectiveAuthed = ready ? authed : authed || initialAuthed;
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
 
@@ -522,7 +522,9 @@ export default function ProfileShell({
     : "/images/realchainx-nft-universal-light.svg";
 
   React.useEffect(() => {
-    if (!effectiveAuthed || !hasWallet) {
+    if (!ready) return;
+
+    if (!authed || !hasWallet) {
       setBookings([]);
       setServiceTitleById({});
       setBookingsError(null);
@@ -574,10 +576,10 @@ export default function ProfileShell({
     return () => {
       cancelled = true;
     };
-  }, [activeTab, effectiveAuthed, hasWallet, walletAddress]);
+  }, [activeTab, authed, hasWallet, ready, walletAddress]);
 
   React.useEffect(() => {
-    if (!effectiveAuthed || bookings.length === 0) return;
+    if (!ready || !authed || bookings.length === 0) return;
 
     const linkedTitlesFromCache: Record<string, string> = {};
     const pendingServiceIds = new Set<string>();
@@ -645,7 +647,7 @@ export default function ProfileShell({
     return () => {
       cancelled = true;
     };
-  }, [bookings, effectiveAuthed]);
+  }, [authed, bookings, ready]);
 
   const bookingsWithTokenIds = React.useMemo(() => {
     return bookings.filter((booking) => {

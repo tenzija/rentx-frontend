@@ -29,11 +29,7 @@ export async function callBackend(req: Request, backendPathWithQuery: string, in
   });
 }
 
-/**
- * Append Set-Cookie headers from backend response to Next response.
- * (Needed so backend refresh_token cookie reaches the browser)
- */
-export function forwardSetCookies(backendRes: Response, nextRes: NextResponse) {
+export function getSetCookieHeaders(backendRes: Response): string[] {
   const anyHeaders = backendRes.headers as any;
 
   const setCookies: string[] =
@@ -44,7 +40,41 @@ export function forwardSetCookies(backendRes: Response, nextRes: NextResponse) {
           return v ? [v] : [];
         })();
 
-  for (const c of setCookies) {
+  return setCookies;
+}
+
+export function extractSetCookieValue(backendRes: Response, cookieName: string): string | null {
+  const cookieToken = `${cookieName.toLowerCase()}=`;
+  for (const setCookie of getSetCookieHeaders(backendRes)) {
+    const normalized = setCookie.toLowerCase();
+    const startIndex = normalized.indexOf(cookieToken);
+    if (startIndex < 0) continue;
+
+    const valueStart = startIndex + cookieToken.length;
+    const valueEnd = setCookie.indexOf(";", valueStart);
+    const rawValue = setCookie.slice(valueStart, valueEnd < 0 ? setCookie.length : valueEnd).trim();
+    if (!rawValue) return null;
+
+    const unquoted =
+      rawValue.startsWith("\"") && rawValue.endsWith("\"") && rawValue.length >= 2
+        ? rawValue.slice(1, -1)
+        : rawValue;
+
+    try {
+      return decodeURIComponent(unquoted);
+    } catch {
+      return unquoted;
+    }
+  }
+  return null;
+}
+
+/**
+ * Append Set-Cookie headers from backend response to Next response.
+ * (Needed so backend refresh_token cookie reaches the browser)
+ */
+export function forwardSetCookies(backendRes: Response, nextRes: NextResponse) {
+  for (const c of getSetCookieHeaders(backendRes)) {
     nextRes.headers.append("set-cookie", c);
   }
 }

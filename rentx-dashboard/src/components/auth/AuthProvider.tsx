@@ -12,7 +12,7 @@ export type AuthUser = AuthUserProfile;
 
 type User = AuthUser | null;
 
-type AuthState = { authed: boolean; user: User; refresh: () => Promise<void> };
+type AuthState = { authed: boolean; user: User; ready: boolean; refresh: () => Promise<void> };
 
 const USER_CACHE_KEY = "rentx_user_cache";
 
@@ -61,6 +61,7 @@ function writeCachedUser(user: User) {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authed, setAuthed] = React.useState(false);
   const [user, setUser] = React.useState<User>(null);
+  const [ready, setReady] = React.useState(false);
 
   React.useEffect(() => {
     const cached = readCachedUser();
@@ -68,37 +69,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refresh = React.useCallback(async () => {
-    const r = await fetch("/api/auth/me", { cache: "no-store" });
-    const j = (await r.json().catch(() => ({}))) as { authed?: boolean; user?: AuthUser | null };
-    const nextAuthed = Boolean(j.authed);
-    const nextUser = sanitizeAuthUserProfile(j.user ?? null);
+    try {
+      const r = await fetch("/api/auth/me", { cache: "no-store" });
+      const j = (await r.json().catch(() => ({}))) as { authed?: boolean; user?: AuthUser | null };
+      const nextAuthed = Boolean(j.authed);
+      const nextUser = sanitizeAuthUserProfile(j.user ?? null);
 
-    setAuthed(nextAuthed);
-    setUser((prev) => {
-      if (nextUser) {
-        writeCachedUser(nextUser);
-        return nextUser;
-      }
+      setAuthed(nextAuthed);
+      setUser((prev) => {
+        if (nextUser) {
+          writeCachedUser(nextUser);
+          return nextUser;
+        }
 
-      // Keep previously known profile if session is still authenticated
-      // but /api/auth/me response lacks user payload.
-      if (nextAuthed) return prev;
+        // Keep previously known profile if session is still authenticated
+        // but /api/auth/me response lacks user payload.
+        if (nextAuthed) return prev;
 
-      // Avoid flipping UI to "Account" on transient auth refresh failures.
-      // Prefer cached cookie/localStorage profile if available.
-      const fallbackUser = readCachedUser();
-      if (fallbackUser) return fallbackUser;
+        // Avoid flipping UI to "Account" on transient auth refresh failures.
+        // Prefer cached cookie/localStorage profile if available.
+        const fallbackUser = readCachedUser();
+        if (fallbackUser) return fallbackUser;
 
-      writeCachedUser(null);
-      return null;
-    });
+        writeCachedUser(null);
+        return null;
+      });
+    } finally {
+      setReady(true);
+    }
   }, []);
 
   React.useEffect(() => {
     void refresh();
   }, [refresh]);
 
-  return <AuthCtx.Provider value={{ authed, user, refresh }}>{children}</AuthCtx.Provider>;
+  return <AuthCtx.Provider value={{ authed, user, ready, refresh }}>{children}</AuthCtx.Provider>;
 }
 
 export function useAuth() {

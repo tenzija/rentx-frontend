@@ -1,13 +1,20 @@
 import { NextResponse } from "next/server";
 import {
+  ACCESS_COOKIE,
   SESSION_COOKIE,
   USER_PROFILE_COOKIE,
   sanitizeAuthUserProfile,
   serializeAuthUserProfileCookie,
 } from "@/lib/auth";
-import { callBackend, cookieSecureFlag } from "@/lib/backend-server";
+import { callBackend, cookieSecureFlag, extractSetCookieValue, forwardSetCookies } from "@/lib/backend-server";
 
 export const runtime = "nodejs";
+
+function resolveAccessToken(value: unknown) {
+  if (typeof value !== "string") return null;
+  const token = value.trim();
+  return token.length > 10 ? token : null;
+}
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
@@ -32,6 +39,8 @@ export async function POST(req: Request) {
 
   const user = sanitizeAuthUserProfile(data?.user);
   const res = NextResponse.json({ ok: true, user });
+  const accessToken =
+    resolveAccessToken(data?.accessToken) ?? resolveAccessToken(extractSetCookieValue(backendRes, "access_token"));
 
   res.cookies.set(SESSION_COOKIE, "1", {
     httpOnly: true,
@@ -51,16 +60,17 @@ export async function POST(req: Request) {
     });
   }
 
-  // Optional: forward backend cookies too (if your backend sets refresh/access cookies)
-  const getSetCookie = (backendRes.headers as any).getSetCookie?.bind(backendRes.headers);
-  const setCookies: string[] =
-    typeof getSetCookie === "function"
-      ? getSetCookie()
-      : backendRes.headers.get("set-cookie")
-        ? [backendRes.headers.get("set-cookie") as string]
-        : [];
+  if (accessToken) {
+    res.cookies.set(ACCESS_COOKIE, accessToken, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: cookieSecureFlag(),
+      path: "/",
+      maxAge: 60 * 15,
+    });
+  }
 
-  for (const c of setCookies) res.headers.append("set-cookie", c);
+  forwardSetCookies(backendRes, res);
 
   return res;
 }
