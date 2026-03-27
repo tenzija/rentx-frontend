@@ -712,6 +712,7 @@ export default function ClientDashboardShell({
   const [editingServiceId, setEditingServiceId] = React.useState<string | null>(null);
   const [editDraft, setEditDraft] = React.useState<ServiceDraftForm | null>(null);
   const [editImageRefs, setEditImageRefs] = React.useState<string[]>([]);
+  const [editImagePreviewByRef, setEditImagePreviewByRef] = React.useState<Record<string, string>>({});
   const [editInitialImageKeyCount, setEditInitialImageKeyCount] = React.useState(0);
   const [editHasUnresolvedImageUrls, setEditHasUnresolvedImageUrls] = React.useState(false);
   const [editPendingImages, setEditPendingImages] = React.useState<PendingServiceImage[]>([]);
@@ -891,12 +892,15 @@ export default function ClientDashboardShell({
     if (!editingServiceId) return;
     if (myServices.some((service) => service._id === editingServiceId)) return;
     setEditImageRefs([]);
+    setEditImagePreviewByRef({});
     setEditPendingImages((prev) => {
       for (const image of prev) {
         URL.revokeObjectURL(image.previewUrl);
       }
       return [];
     });
+    setEditInitialImageKeyCount(0);
+    setEditHasUnresolvedImageUrls(false);
     setEditImageError(null);
     setEditingServiceId(null);
     setEditDraft(null);
@@ -1311,6 +1315,41 @@ export default function ClientDashboardShell({
     return normalized;
   }
 
+  function toServiceEditImagePreviewByRef(service: Service, refs: string[]) {
+    const previewByRef: Record<string, string> = {};
+    if (refs.length === 0) return previewByRef;
+
+    const imageUrls = Array.isArray(service.images)
+      ? service.images.map((value) => String(value ?? "").trim()).filter((value) => isHttpImageRef(value))
+      : [];
+
+    const imageKeys = Array.isArray(service.imageKeys)
+      ? service.imageKeys.map((value) => String(value ?? "").trim()).filter(Boolean)
+      : [];
+
+    for (let index = 0; index < Math.min(imageKeys.length, imageUrls.length); index += 1) {
+      const key = imageKeys[index];
+      const url = imageUrls[index];
+      if (key && url && !previewByRef[key]) {
+        previewByRef[key] = url;
+      }
+    }
+
+    for (const ref of refs) {
+      if (previewByRef[ref]) continue;
+      if (isHttpImageRef(ref)) {
+        previewByRef[ref] = ref;
+        continue;
+      }
+      const matched = imageUrls.find((url) => url.includes(ref) || url.includes(encodeURIComponent(ref)));
+      if (matched) {
+        previewByRef[ref] = matched;
+      }
+    }
+
+    return previewByRef;
+  }
+
   function hasServiceImageUrlsWithoutKeys(service: Service) {
     const hasImageKeys = Array.isArray(service.imageKeys) && service.imageKeys.some((value) => String(value ?? "").trim().length > 0);
     if (hasImageKeys || !Array.isArray(service.images)) return false;
@@ -1328,6 +1367,7 @@ export default function ClientDashboardShell({
 
   function resetEditImageDraft() {
     setEditImageRefs([]);
+    setEditImagePreviewByRef({});
     setEditInitialImageKeyCount(0);
     setEditHasUnresolvedImageUrls(false);
     clearEditPendingImages();
@@ -1423,6 +1463,7 @@ export default function ClientDashboardShell({
     setEditImageError(null);
     const initialImageRefs = toServiceEditImageRefs(service);
     setEditImageRefs(initialImageRefs);
+    setEditImagePreviewByRef(toServiceEditImagePreviewByRef(service, initialImageRefs));
     setEditInitialImageKeyCount(initialImageRefs.length);
     setEditHasUnresolvedImageUrls(initialImageRefs.length === 0 && hasServiceImageUrlsWithoutKeys(service));
     setEditingServiceId(serviceId);
@@ -2397,34 +2438,37 @@ export default function ClientDashboardShell({
 
                               {(editImageRefs.length > 0 || editPendingImages.length > 0) && (
                                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                                  {editImageRefs.map((imageRef, imageIndex) => (
-                                    <div
-                                      key={`edit-existing-image-${imageIndex}-${imageRef}`}
-                                      className="overflow-hidden rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/35"
-                                    >
-                                      <div className="aspect-[4/3] bg-[color:var(--bg)]/55">
-                                        {isHttpImageRef(imageRef) ? (
-                                          // eslint-disable-next-line @next/next/no-img-element
-                                          <img src={imageRef} alt={`Service image ${imageIndex + 1}`} className="h-full w-full object-cover" />
-                                        ) : (
-                                          <div className="rx-muted grid h-full w-full place-items-center px-2 text-center text-[10px] break-all">
-                                            {imageRef}
-                                          </div>
-                                        )}
+                                  {editImageRefs.map((imageRef, imageIndex) => {
+                                    const previewUrl = editImagePreviewByRef[imageRef] ?? (isHttpImageRef(imageRef) ? imageRef : "");
+                                    return (
+                                      <div
+                                        key={`edit-existing-image-${imageIndex}-${imageRef}`}
+                                        className="overflow-hidden rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/35"
+                                      >
+                                        <div className="aspect-[4/3] bg-[color:var(--bg)]/55">
+                                          {previewUrl ? (
+                                            // eslint-disable-next-line @next/next/no-img-element
+                                            <img src={previewUrl} alt={`Service image ${imageIndex + 1}`} className="h-full w-full object-cover" />
+                                          ) : (
+                                            <div className="rx-muted grid h-full w-full place-items-center px-2 text-center text-[10px] break-all">
+                                              {imageRef}
+                                            </div>
+                                          )}
+                                        </div>
+                                        <div className="p-2">
+                                          <div className="rx-muted truncate text-[10px]">Current image</div>
+                                          <button
+                                            type="button"
+                                            className="mt-1 text-[11px] text-rose-500 hover:underline disabled:cursor-not-allowed disabled:opacity-70"
+                                            onClick={() => removeEditExistingImage(imageIndex)}
+                                            disabled={saveServiceLoading}
+                                          >
+                                            Remove
+                                          </button>
+                                        </div>
                                       </div>
-                                      <div className="p-2">
-                                        <div className="rx-muted truncate text-[10px]">Current image</div>
-                                        <button
-                                          type="button"
-                                          className="mt-1 text-[11px] text-rose-500 hover:underline disabled:cursor-not-allowed disabled:opacity-70"
-                                          onClick={() => removeEditExistingImage(imageIndex)}
-                                          disabled={saveServiceLoading}
-                                        >
-                                          Remove
-                                        </button>
-                                      </div>
-                                    </div>
-                                  ))}
+                                    );
+                                  })}
 
                                   {editPendingImages.map((image) => (
                                     <div
