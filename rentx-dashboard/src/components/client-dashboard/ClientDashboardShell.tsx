@@ -2107,65 +2107,67 @@ export default function ClientDashboardShell({
 
                               <div className="rx-muted mt-3 text-sm">{service.description ?? "No description"}</div>
 
-                              <div className="mt-3 rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
-                                <div className="flex items-start gap-2">
-                                  <MapPin size={14} className="mt-0.5 shrink-0 text-[color:var(--gold2)]" />
-                                  <div className="min-w-0">
-                                    <div className="text-xs font-semibold break-words">
-                                      {addressLine || "Address pending"}
-                                    </div>
-                                    <div className="rx-muted mt-1 text-xs break-words">
-                                      {areaLine || "City/country pending"}
-                                    </div>
-                                    <div className="rx-muted mt-1 text-[11px]">
-                                      {coordinates
-                                        ? `lat ${coordinates.latitude.toFixed(5)}, lng ${coordinates.longitude.toFixed(5)}`
-                                        : "Coordinates pending geocoding"}
+                              <div className="mt-auto grid grid-cols-1 gap-3 pt-4">
+                                <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
+                                  <div className="flex items-start gap-2">
+                                    <MapPin size={14} className="mt-0.5 shrink-0 text-[color:var(--gold2)]" />
+                                    <div className="min-w-0">
+                                      <div className="text-xs font-semibold break-words">
+                                        {addressLine || "Address pending"}
+                                      </div>
+                                      <div className="rx-muted mt-1 text-xs break-words">
+                                        {areaLine || "City/country pending"}
+                                      </div>
+                                      <div className="rx-muted mt-1 text-[11px]">
+                                        {coordinates
+                                          ? `lat ${coordinates.latitude.toFixed(5)}, lng ${coordinates.longitude.toFixed(5)}`
+                                          : "Coordinates pending geocoding"}
+                                      </div>
                                     </div>
                                   </div>
                                 </div>
-                              </div>
 
-                              <div className="mt-auto grid grid-cols-1 gap-2 pt-4">
-                                {(service.pricing ?? []).map((price, rowIndex) => (
-                                  (() => {
-                                    const normalizedToken = normalizeTokenAddress(price.paymentToken);
-                                    const tokenMeta = tokenMetaByAddress[normalizedToken];
-                                    const isNative = normalizedToken === ethers.ZeroAddress;
-                                    const tokenLabel =
-                                      tokenMeta?.label ??
-                                      (isNative
-                                        ? nativeTokenLabel
-                                        : ethers.isAddress(normalizedToken)
-                                        ? shortAddr(normalizedToken)
-                                        : normalizedToken || "N/A");
-                                    const tokenUnitSymbol =
-                                      tokenMeta?.symbol ??
-                                      (isNative
-                                        ? nativeTokenSymbolFromLabel(nativeTokenLabel)
-                                        : ethers.isAddress(normalizedToken)
-                                        ? shortAddr(normalizedToken)
-                                        : normalizedToken || "");
-                                    const formattedAmount = formatAmountPerUnit(
-                                      price.amountPerUnit,
-                                      tokenMeta?.decimals ?? (isNative ? 18 : 18)
-                                    );
-                                    return (
-                                      <div
-                                        key={`${service._id ?? index}-price-${rowIndex}`}
-                                        className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3 text-xs"
-                                      >
-                                        <div className="rx-muted">Token</div>
-                                        <div className="mt-1 font-semibold break-all">{tokenLabel}</div>
-                                        <div className="rx-muted mt-2">Amount per unit</div>
-                                        <div className="mt-1 font-semibold">
-                                          {formattedAmount}
-                                          {tokenUnitSymbol ? ` ${tokenUnitSymbol}` : ""}
+                                <div className="grid grid-cols-1 gap-2">
+                                  {(service.pricing ?? []).map((price, rowIndex) => (
+                                    (() => {
+                                      const normalizedToken = normalizeTokenAddress(price.paymentToken);
+                                      const tokenMeta = tokenMetaByAddress[normalizedToken];
+                                      const isNative = normalizedToken === ethers.ZeroAddress;
+                                      const tokenLabel =
+                                        tokenMeta?.label ??
+                                        (isNative
+                                          ? nativeTokenLabel
+                                          : ethers.isAddress(normalizedToken)
+                                          ? shortAddr(normalizedToken)
+                                          : normalizedToken || "N/A");
+                                      const tokenUnitSymbol =
+                                        tokenMeta?.symbol ??
+                                        (isNative
+                                          ? nativeTokenSymbolFromLabel(nativeTokenLabel)
+                                          : ethers.isAddress(normalizedToken)
+                                          ? shortAddr(normalizedToken)
+                                          : normalizedToken || "");
+                                      const formattedAmount = formatAmountPerUnit(
+                                        price.amountPerUnit,
+                                        tokenMeta?.decimals ?? (isNative ? 18 : 18)
+                                      );
+                                      return (
+                                        <div
+                                          key={`${service._id ?? index}-price-${rowIndex}`}
+                                          className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3 text-xs"
+                                        >
+                                          <div className="rx-muted">Token</div>
+                                          <div className="mt-1 font-semibold break-all">{tokenLabel}</div>
+                                          <div className="rx-muted mt-2">Amount per unit</div>
+                                          <div className="mt-1 font-semibold">
+                                            {formattedAmount}
+                                            {tokenUnitSymbol ? ` ${tokenUnitSymbol}` : ""}
+                                          </div>
                                         </div>
-                                      </div>
-                                    );
-                                  })()
-                                ))}
+                                      );
+                                    })()
+                                  ))}
+                                </div>
                               </div>
                             </article>
                           );
