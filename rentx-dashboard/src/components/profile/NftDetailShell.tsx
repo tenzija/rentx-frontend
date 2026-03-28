@@ -1470,7 +1470,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                   </button>
                 </div>
 
-                <div className="mt-4 max-h-[68vh] overflow-y-auto pr-1 sm:rx-scrollbar-none">
+                <div className="mt-4 max-h-[68vh] overflow-y-auto rx-scrollbar-none pr-1">
                   <p className="text-sm leading-relaxed break-words sm:text-base">{linkedServiceDescriptionText}</p>
                 </div>
               </div>
