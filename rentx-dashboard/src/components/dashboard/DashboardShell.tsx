@@ -624,7 +624,7 @@ export default function DashboardShell({ initialAuthed }: { initialAuthed: boole
       {/* App shell */}
       <div className="flex min-h-screen w-full flex-col overflow-visible lg:h-screen lg:overflow-hidden lg:flex-row">
         {/* Sidebar */}
-        <aside className="w-full shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/60 backdrop-blur-xl lg:h-screen lg:w-[260px] lg:overflow-y-auto xl:w-[300px] lg:border-b-0 lg:border-r">
+        <aside className="w-full shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/60 backdrop-blur-xl lg:h-screen lg:w-[260px] lg:overflow-y-auto lg:rx-scrollbar-none xl:w-[300px] lg:border-b-0 lg:border-r">
           <div className="flex h-full flex-col px-3 py-4">
             {/* Brand + mobile dropdown toggle */}
             <div className="flex items-center justify-between gap-3">

@@ -2210,7 +2210,7 @@ export default function ClientDashboardShell({
                         }}
                       >
                         <div
-                          className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)]/88 p-5 shadow-[var(--shadow)] backdrop-blur-xl sm:p-6"
+                          className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rx-scrollbar-none rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)]/88 p-5 shadow-[var(--shadow)] backdrop-blur-xl sm:p-6"
                           onClick={(event) => event.stopPropagation()}
                         >
                           <div className="flex items-start justify-between gap-3">
@@ -2666,7 +2666,7 @@ export default function ClientDashboardShell({
 
             {activeTab === "add-services" && (
               <section className="flex h-full min-h-0 w-full">
-                <div className="rx-card flex h-full min-h-0 w-full flex-col overflow-y-auto p-5">
+                <div className="rx-card flex h-full min-h-0 w-full flex-col overflow-y-auto rx-scrollbar-none p-5">
                   <div className="text-lg font-semibold font-display">Create service</div>
                   <div className="rx-muted mt-2 text-sm">Create a client service entry via `POST /api/services`.</div>
 
@@ -2907,7 +2907,7 @@ export default function ClientDashboardShell({
                         </button>
                       </div>
 
-                      <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+                      <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto rx-scrollbar-none pr-1">
                         {form.pricing.map((row, index) => (
                           <div key={`pricing-row-${index}`} className="grid grid-cols-1 gap-3 rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/45 p-3">
                             <input
