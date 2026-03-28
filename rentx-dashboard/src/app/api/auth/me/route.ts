@@ -96,6 +96,7 @@ function extractPatchProfileErrorMessage(
 export async function GET(req: Request) {
   const cookieStore = await cookies();
   const cachedUser = deserializeAuthUserProfileCookie(cookieStore.get(USER_PROFILE_COOKIE)?.value ?? null);
+  const hasSessionMarker = cookieStore.get(SESSION_COOKIE)?.value === "1";
   const rawCookie = req.headers.get("cookie") ?? "";
 
   let accessToken = resolveAccessToken(cookieStore.get(ACCESS_COOKIE)?.value ?? cookieStore.get("access_token")?.value);
@@ -142,6 +143,14 @@ export async function GET(req: Request) {
         accessToken = accessCheckToken;
       }
     }
+  }
+
+  // Resilience fallback: if backend checks fail transiently but local auth markers
+  // are still present, avoid forcing an immediate UI logout.
+  // Protected API routes still enforce auth server-side.
+  if (!authed && hasSessionMarker && accessToken && cachedUser) {
+    authed = true;
+    user = cachedUser;
   }
 
   const res = NextResponse.json(authed ? { authed: true, user } : { authed: false, user: null }, { status: 200 });
