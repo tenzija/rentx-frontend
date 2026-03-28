@@ -2829,7 +2829,7 @@ export default function ClientDashboardShell({
                         </div>
                       </div>
 
-                      <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/35 p-4 text-sm">
+                      <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/35 p-4 text-sm xl:mb-5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <div className="text-sm font-semibold">Service images</div>
@@ -2892,7 +2892,7 @@ export default function ClientDashboardShell({
                       </div>
                     </div>
 
-                    <div className="flex min-h-0 flex-col rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/35 p-4">
+                    <div className="flex min-h-0 flex-col rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg)]/35 p-4 xl:mb-5">
                       <div className="flex items-center justify-between">
                         <div className="text-sm font-semibold">Pricing rows</div>
                         <button
