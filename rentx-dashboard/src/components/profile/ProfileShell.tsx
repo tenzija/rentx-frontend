@@ -181,6 +181,7 @@ type NftMetadata = {
 type RefundRequestFeedback = { kind: "success" | "error"; message: string };
 
 const PROFILE_BOOKINGS_CACHE_TTL_MS = 20_000;
+const NFT_CARD_DESCRIPTION_MAX_LENGTH = 140;
 
 type ProfileBookingsCacheEntry = {
   bookings: Booking[];
@@ -250,6 +251,13 @@ function firstNonEmptyString(...values: unknown[]): string | null {
     if (trimmed.length > 0) return trimmed;
   }
   return null;
+}
+
+function truncateText(value: string, maxLength: number) {
+  if (maxLength <= 0) return "";
+  if (value.length <= maxLength) return value;
+  if (maxLength <= 3) return value.slice(0, maxLength);
+  return `${value.slice(0, maxLength - 3).trimEnd()}...`;
 }
 
 function resolveBookingServiceId(booking: Booking): string | null {
@@ -1536,6 +1544,7 @@ export default function ProfileShell({
                           const tokenId = normalizeTokenId(booking.tokenId);
                           if (!tokenId) return null;
                           const metadata = nftMetadata[tokenId];
+                          const nftDescription = metadata?.description ?? "Booking receipt NFT metadata.";
                           const normalizedPaymentToken = normalizeTokenAddress(booking.paymentToken);
                           const paymentTokenLabel =
                             tokenSymbolByAddress[normalizedPaymentToken] ??
@@ -1585,7 +1594,9 @@ export default function ProfileShell({
 
                               <div className="p-4 flex flex-1 flex-col justify-end">
                                 <div className="text-sm font-semibold">{metadata?.name ?? `RealChainX Booking #${tokenId}`}</div>
-                                <div className="rx-muted mt-1 text-sm">{metadata?.description ?? "Booking receipt NFT metadata."}</div>
+                                <div className="rx-muted mt-1 text-sm" title={nftDescription}>
+                                  {truncateText(nftDescription, NFT_CARD_DESCRIPTION_MAX_LENGTH)}
+                                </div>
 
                                 <div className="mt-3 flex flex-wrap gap-2">
                                   {(() => {
