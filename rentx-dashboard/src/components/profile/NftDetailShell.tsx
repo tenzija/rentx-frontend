@@ -22,6 +22,7 @@ import {
   Clock3,
   Copy,
   Gem,
+  MapPin,
   Moon,
   Shield,
   Sparkles,
@@ -83,6 +84,21 @@ type NftMetadata = {
   animation_url?: string;
   attributes?: MetadataAttribute[];
   properties?: Record<string, unknown>;
+};
+
+type ServiceAddressRecord = {
+  street?: unknown;
+  houseNumber?: unknown;
+  city?: unknown;
+  state?: unknown;
+  postalCode?: unknown;
+  country?: unknown;
+  formatted?: unknown;
+};
+
+type ServiceLocationInfo = {
+  street: string | null;
+  area: string | null;
 };
 
 const ERC20_METADATA_ABI = ["function symbol() view returns (string)", "function decimals() view returns (uint8)"] as const;
@@ -243,6 +259,66 @@ function firstNonEmptyString(...values: unknown[]): string | null {
   return null;
 }
 
+function sanitizeAddressPart(value: unknown) {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : "";
+}
+
+function serviceStreetLabel(address?: ServiceAddressRecord | null) {
+  const street = sanitizeAddressPart(address?.street);
+  const houseNumber = sanitizeAddressPart(address?.houseNumber);
+  const composed = [houseNumber, street].filter(Boolean).join(" ").trim();
+  if (composed) return composed;
+
+  const formatted = sanitizeAddressPart(address?.formatted);
+  if (!formatted) return null;
+  return formatted.split(",")[0]?.trim() ?? null;
+}
+
+function serviceAreaLabel(address?: ServiceAddressRecord | null) {
+  const city = sanitizeAddressPart(address?.city);
+  const state = sanitizeAddressPart(address?.state);
+  const postalCode = sanitizeAddressPart(address?.postalCode);
+  const country = sanitizeAddressPart(address?.country);
+  const composed = [city, state, postalCode, country].filter(Boolean).join(", ");
+  if (composed) return composed;
+
+  const formatted = sanitizeAddressPart(address?.formatted);
+  if (!formatted) return null;
+  const segments = formatted
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return segments.length > 1 ? segments.slice(1).join(", ") : null;
+}
+
+function serviceLocationAreaLabel(locationRecord?: Record<string, unknown> | null) {
+  if (!locationRecord) return null;
+  const city = firstNonEmptyString(locationRecord.city);
+  const country = firstNonEmptyString(locationRecord.country);
+  const composed = [city, country].filter(Boolean).join(", ");
+  return composed || null;
+}
+
+function resolveServiceLocationInfo(serviceValue: unknown): ServiceLocationInfo {
+  const serviceRecord = asRecord(serviceValue);
+  if (!serviceRecord) {
+    return { street: null, area: null };
+  }
+
+  const addressRecord = asRecord(serviceRecord.address) as ServiceAddressRecord | null;
+  const locationRecord = asRecord(serviceRecord.location);
+
+  return {
+    street: firstNonEmptyString(
+      serviceStreetLabel(addressRecord),
+      firstNonEmptyString(locationRecord?.label, locationRecord?.address)
+    ),
+    area: firstNonEmptyString(serviceAreaLabel(addressRecord), serviceLocationAreaLabel(locationRecord)),
+  };
+}
+
 function normalizeTraitType(value?: string) {
   return String(value ?? "")
     .trim()
@@ -303,12 +379,16 @@ function extractBookingServiceSnapshot(booking: Booking | null) {
       serviceId: null,
       title: null,
       description: null,
+      street: null,
+      area: null,
     };
   }
 
   const service = asRecord(booking.service) ?? asRecord(booking.serviceSnapshot);
   const item = asRecord(booking.item);
   const quoteItem = asRecord(booking.quoteItem);
+  const serviceLocation = resolveServiceLocationInfo(service);
+  const itemLocation = resolveServiceLocationInfo(item);
 
   return {
     serviceId: firstNonEmptyString(
@@ -328,6 +408,8 @@ function extractBookingServiceSnapshot(booking: Booking | null) {
       service?.description,
       item?.description
     ),
+    street: firstNonEmptyString(serviceLocation.street, itemLocation.street),
+    area: firstNonEmptyString(serviceLocation.area, itemLocation.area),
   };
 }
 
@@ -344,6 +426,19 @@ function metadataLinkedServiceDescription(metadata: NftMetadata | null) {
   );
 }
 
+function metadataLinkedServiceLocation(metadata: NftMetadata | null): ServiceLocationInfo {
+  const properties = asRecord(metadata?.properties);
+  const service = asRecord(properties?.service);
+  const item = asRecord(properties?.item);
+  const serviceLocation = resolveServiceLocationInfo(service);
+  const itemLocation = resolveServiceLocationInfo(item);
+
+  return {
+    street: firstNonEmptyString(serviceLocation.street, itemLocation.street),
+    area: firstNonEmptyString(serviceLocation.area, itemLocation.area),
+  };
+}
+
 export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   const { user, refresh } = useAuth();
   const { theme, setTheme } = useTheme();
@@ -358,9 +453,16 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   const [metadataLoading, setMetadataLoading] = React.useState(false);
   const [metadataError, setMetadataError] = React.useState<string | null>(null);
   const [metadata, setMetadata] = React.useState<NftMetadata | null>(null);
-  const [linkedService, setLinkedService] = React.useState<{ title: string | null; description: string | null }>({
+  const [linkedService, setLinkedService] = React.useState<{
+    title: string | null;
+    description: string | null;
+    street: string | null;
+    area: string | null;
+  }>({
     title: null,
     description: null,
+    street: null,
+    area: null,
   });
   const [linkedServiceLoading, setLinkedServiceLoading] = React.useState(false);
   const [paymentSymbol, setPaymentSymbol] = React.useState<string>("ETH");
@@ -473,7 +575,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   React.useEffect(() => {
     const serviceId = bookingServiceSnapshot.serviceId;
     if (!serviceId) {
-      setLinkedService({ title: null, description: null });
+      setLinkedService({ title: null, description: null, street: null, area: null });
       setLinkedServiceLoading(false);
       return;
     }
@@ -487,15 +589,18 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
         if (!res.ok) throw new Error("Failed to load linked service");
 
         const servicePayload = asRecord(data.service) ?? asRecord(data);
+        const serviceLocation = resolveServiceLocationInfo(servicePayload);
         if (!cancelled) {
           setLinkedService({
             title: firstNonEmptyString(servicePayload?.title),
             description: firstNonEmptyString(servicePayload?.description),
+            street: serviceLocation.street,
+            area: serviceLocation.area,
           });
         }
       } catch {
         if (!cancelled) {
-          setLinkedService({ title: null, description: null });
+          setLinkedService({ title: null, description: null, street: null, area: null });
         }
       } finally {
         if (!cancelled) setLinkedServiceLoading(false);
@@ -618,9 +723,6 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
     const delta = Math.floor((ownedBooking.end - ownedBooking.start) / 86400);
     return delta > 0 ? delta : null;
   }, [ownedBooking?.end, ownedBooking?.start]);
-  const nftDescription =
-    firstNonEmptyString(metadata?.description) ??
-    "This NFT captures your RealChainX booking ownership and payment details for transparent onchain verification.";
   const linkedServiceTitle = firstNonEmptyString(linkedService.title, bookingServiceSnapshot.title);
   const linkedServiceDescription = firstNonEmptyString(
     linkedService.description,
@@ -632,6 +734,21 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
     (linkedServiceLoading
       ? "Loading linked service description..."
       : "No linked service description is available for this booking.");
+  const metadataServiceLocation = metadataLinkedServiceLocation(metadata);
+  const linkedServiceStreet = firstNonEmptyString(
+    linkedService.street,
+    bookingServiceSnapshot.street,
+    metadataServiceLocation.street
+  );
+  const linkedServiceArea = firstNonEmptyString(
+    linkedService.area,
+    bookingServiceSnapshot.area,
+    metadataServiceLocation.area
+  );
+  const hasLinkedServiceLocation = Boolean(linkedServiceStreet || linkedServiceArea);
+  const linkedServiceLocationText = linkedServiceLoading
+    ? "Loading linked service location..."
+    : "No linked service location is available for this booking.";
 
   const imageUrl = metadataImageUrl(metadata);
   const amountLabel = formatTokenAmount(ownedBooking?.price, paymentDecimals);
@@ -1174,9 +1291,6 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                         {metadata?.name ?? `RentX Booking #${tokenId}`}
                       </span>
                     </h1>
-                    <p className="rx-muted mt-2 text-sm leading-relaxed sm:text-base">
-                      {nftDescription}
-                    </p>
                   </motion.div>
 
                   <motion.div
@@ -1338,6 +1452,23 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                     </motion.div>
                   ))}
                 </div>
+
+                <motion.div
+                  className="mt-5 rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4"
+                >
+                  <div className="flex items-center gap-2 text-sm font-semibold">
+                    <MapPin size={15} className="text-[color:var(--gold)]" />
+                    Service location
+                  </div>
+                  {hasLinkedServiceLocation ? (
+                    <div className="mt-3 space-y-1.5 text-sm">
+                      {linkedServiceStreet && <div className="font-medium break-words">{linkedServiceStreet}</div>}
+                      {linkedServiceArea && <div className="rx-muted break-words">{linkedServiceArea}</div>}
+                    </div>
+                  ) : (
+                    <div className="rx-muted mt-3 text-sm">{linkedServiceLocationText}</div>
+                  )}
+                </motion.div>
 
                 <motion.div
                   className="mt-5 rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4"
