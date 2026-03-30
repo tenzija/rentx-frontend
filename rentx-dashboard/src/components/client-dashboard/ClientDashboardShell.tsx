@@ -22,6 +22,7 @@ import {
   Sun,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { formatDateLabelFromUnix } from "@/lib/date-display";
 
 type ClientTab = "my-services" | "add-services" | "booked-services" | "withdraw-funds";
 type ClientSidebarIconKey = ClientTab;
@@ -323,8 +324,7 @@ function shortAddr(value?: string | null) {
 }
 
 function formatEpoch(value?: number) {
-  if (!value || value <= 0) return "N/A";
-  return new Date(value * 1000).toLocaleDateString();
+  return formatDateLabelFromUnix(value);
 }
 
 function serviceTypeLabel(type?: number) {
