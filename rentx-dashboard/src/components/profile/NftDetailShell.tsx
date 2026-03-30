@@ -470,6 +470,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   const [copiedField, setCopiedField] = React.useState<string | null>(null);
   const [desktopViewport, setDesktopViewport] = React.useState(false);
   const [serviceDescriptionModalOpen, setServiceDescriptionModalOpen] = React.useState(false);
+  const [serviceDetailsModalOpen, setServiceDetailsModalOpen] = React.useState(false);
   const [desktopServiceDescriptionTooLong, setDesktopServiceDescriptionTooLong] = React.useState(false);
   const serviceDescriptionMeasureRef = React.useRef<HTMLDivElement | null>(null);
 
@@ -749,6 +750,12 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   const linkedServiceLocationText = linkedServiceLoading
     ? "Loading linked service location..."
     : "No linked service location is available for this booking.";
+  const linkedServiceLocationSummary = hasLinkedServiceLocation
+    ? [linkedServiceStreet, linkedServiceArea].filter(Boolean).join(", ")
+    : linkedServiceLocationText;
+  const shouldShowServiceLocationInfo = hasLinkedServiceLocation || linkedServiceLoading;
+  const bookingWindowText = `${formatEpoch(ownedBooking?.start)} - ${formatEpoch(ownedBooking?.end)}`;
+  const recordCreatedText = formatTimestamp(ownedBooking?.createdAt);
 
   const imageUrl = metadataImageUrl(metadata);
   const amountLabel = formatTokenAmount(ownedBooking?.price, paymentDecimals);
@@ -857,11 +864,22 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
 
   function openServiceDescriptionModal() {
     if (!desktopViewport) return;
+    setServiceDetailsModalOpen(false);
     setServiceDescriptionModalOpen(true);
   }
 
   function closeServiceDescriptionModal() {
     setServiceDescriptionModalOpen(false);
+  }
+
+  function openServiceDetailsModal() {
+    if (!desktopViewport) return;
+    setServiceDescriptionModalOpen(false);
+    setServiceDetailsModalOpen(true);
+  }
+
+  function closeServiceDetailsModal() {
+    setServiceDetailsModalOpen(false);
   }
 
   React.useEffect(() => {
@@ -880,13 +898,13 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
   }, []);
 
   React.useEffect(() => {
-    if (!desktopViewport && serviceDescriptionModalOpen) {
-      setServiceDescriptionModalOpen(false);
-    }
-  }, [desktopViewport, serviceDescriptionModalOpen]);
+    if (desktopViewport) return;
+    if (serviceDescriptionModalOpen) setServiceDescriptionModalOpen(false);
+    if (serviceDetailsModalOpen) setServiceDetailsModalOpen(false);
+  }, [desktopViewport, serviceDescriptionModalOpen, serviceDetailsModalOpen]);
 
   React.useEffect(() => {
-    if (!serviceDescriptionModalOpen) return;
+    if (!serviceDescriptionModalOpen && !serviceDetailsModalOpen) return;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -894,6 +912,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setServiceDescriptionModalOpen(false);
+        setServiceDetailsModalOpen(false);
       }
     };
 
@@ -902,7 +921,7 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
       window.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = previousOverflow;
     };
-  }, [serviceDescriptionModalOpen]);
+  }, [serviceDescriptionModalOpen, serviceDetailsModalOpen]);
 
   React.useEffect(() => {
     if (!desktopViewport) {
@@ -1453,42 +1472,78 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                   ))}
                 </div>
 
-                <motion.div
-                  className="mt-5 rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4"
-                >
-                  <div className="flex items-center gap-2 text-sm font-semibold">
-                    <MapPin size={15} className="text-[color:var(--gold)]" />
-                    Service location
-                  </div>
-                  {hasLinkedServiceLocation ? (
-                    <div className="mt-3 space-y-1.5 text-sm">
-                      {linkedServiceStreet && <div className="font-medium break-words">{linkedServiceStreet}</div>}
-                      {linkedServiceArea && <div className="rx-muted break-words">{linkedServiceArea}</div>}
+                <motion.div className="mt-5">
+                  <div
+                    className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4 sm:cursor-pointer sm:transition-colors sm:hover:border-[color:var(--gold)]/50"
+                    onClick={openServiceDetailsModal}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        openServiceDetailsModal();
+                      }
+                    }}
+                    role={desktopViewport ? "button" : undefined}
+                    tabIndex={desktopViewport ? 0 : undefined}
+                    aria-haspopup={desktopViewport ? "dialog" : undefined}
+                    aria-expanded={desktopViewport ? serviceDetailsModalOpen : undefined}
+                  >
+                    <div className="flex items-center gap-2 text-sm font-semibold">
+                      <MapPin size={15} className="text-[color:var(--gold)]" />
+                      Service location and timeline
                     </div>
-                  ) : (
-                    <div className="rx-muted mt-3 text-sm">{linkedServiceLocationText}</div>
-                  )}
-                </motion.div>
 
-                <motion.div
-                  className="mt-5 rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)]/45 p-4"
-                >
-                  <div className="text-sm font-semibold">Timeline</div>
-                  <div className="mt-3 space-y-2 text-sm">
-                    <div className="flex items-start gap-2">
-                      <CalendarClock size={15} className="mt-[2px] shrink-0 text-[color:var(--gold)]" />
-                      <div>
-                        <div className="rx-muted text-xs">Booking window</div>
-                        <div className="font-medium">{formatEpoch(ownedBooking.start)} - {formatEpoch(ownedBooking.end)}</div>
+                    {desktopViewport ? (
+                      <div className="mt-3 space-y-2 text-sm">
+                        {shouldShowServiceLocationInfo && (
+                          <div>
+                            <div className="rx-muted text-xs">Location</div>
+                            <div className="font-medium break-words">{linkedServiceLocationSummary}</div>
+                          </div>
+                        )}
+                        <div>
+                          <div className="rx-muted text-xs">Booking window</div>
+                          <div className="font-medium break-words">{bookingWindowText}</div>
+                        </div>
+                        <div>
+                          <div className="rx-muted text-xs">Record created</div>
+                          <div className="font-medium break-words">{recordCreatedText}</div>
+                        </div>
+                        <div className="rx-muted hidden text-[11px] sm:block">Click to open full details</div>
                       </div>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <Clock3 size={15} className="mt-[2px] shrink-0 text-[color:var(--gold)]" />
-                      <div>
-                        <div className="rx-muted text-xs">Record created</div>
-                        <div className="font-medium">{formatTimestamp(ownedBooking.createdAt)}</div>
+                    ) : (
+                      <div className="mt-3 space-y-2 text-sm">
+                        {shouldShowServiceLocationInfo && (
+                          <div className="flex items-start gap-2">
+                            <MapPin size={15} className="mt-[2px] shrink-0 text-[color:var(--gold)]" />
+                            <div>
+                              <div className="rx-muted text-xs">Location</div>
+                              {hasLinkedServiceLocation ? (
+                                <>
+                                  {linkedServiceStreet && <div className="font-medium break-words">{linkedServiceStreet}</div>}
+                                  {linkedServiceArea && <div className="rx-muted break-words">{linkedServiceArea}</div>}
+                                </>
+                              ) : (
+                                <div className="font-medium break-words">{linkedServiceLocationText}</div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                        <div className="flex items-start gap-2">
+                          <CalendarClock size={15} className="mt-[2px] shrink-0 text-[color:var(--gold)]" />
+                          <div>
+                            <div className="rx-muted text-xs">Booking window</div>
+                            <div className="font-medium">{bookingWindowText}</div>
+                          </div>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <Clock3 size={15} className="mt-[2px] shrink-0 text-[color:var(--gold)]" />
+                          <div>
+                            <div className="rx-muted text-xs">Record created</div>
+                            <div className="font-medium">{recordCreatedText}</div>
+                          </div>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 </motion.div>
 
@@ -1603,6 +1658,115 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
 
                 <div className="mt-4 max-h-[68vh] overflow-y-auto rx-scrollbar-none pr-1">
                   <p className="text-sm leading-relaxed break-words sm:text-base">{linkedServiceDescriptionText}</p>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+        {serviceDetailsModalOpen && (
+          <motion.div
+            className="fixed inset-0 z-[140] hidden items-center justify-center p-6 sm:flex"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.button
+              type="button"
+              className="absolute inset-0"
+              initial={{
+                backgroundColor: "rgba(0, 0, 0, 0)",
+                backdropFilter: "blur(0px)",
+              }}
+              animate={{
+                backgroundColor: "rgba(0, 0, 0, 0.55)",
+                backdropFilter: "blur(4px)",
+                transition: {
+                  duration: reduceMotion ? 0 : 0.34,
+                  ease: "easeInOut",
+                },
+              }}
+              exit={{
+                backgroundColor: "rgba(0, 0, 0, 0)",
+                backdropFilter: "blur(0px)",
+                transition: {
+                  duration: reduceMotion ? 0 : 0.22,
+                  ease: "easeOut",
+                },
+              }}
+              onClick={closeServiceDetailsModal}
+              aria-label="Close service details dialog"
+            />
+
+            <motion.div
+              className="relative w-full max-w-3xl overflow-hidden rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)]/95 shadow-[0_28px_88px_rgba(0,0,0,0.45)]"
+              initial={{ opacity: 0, y: 22, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 18, scale: 0.98 }}
+              transition={{ duration: 0.24, ease: "easeOut" }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Service location and timeline"
+            >
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "radial-gradient(680px circle at 12% 12%, color-mix(in srgb, var(--gold) 22%, transparent), transparent 58%), radial-gradient(720px circle at 86% 84%, color-mix(in srgb, var(--gold2) 18%, transparent), transparent 62%)",
+                }}
+              />
+
+              <div className="relative p-5 sm:p-6">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="text-base font-semibold">Service location and timeline</div>
+                    {linkedServiceTitle && <div className="rx-muted mt-1 text-xs">{linkedServiceTitle}</div>}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={closeServiceDetailsModal}
+                    className="rx-btn rx-btn-ghost px-3 py-1.5 text-xs"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                <div className="mt-4 max-h-[68vh] space-y-4 overflow-y-auto rx-scrollbar-none pr-1 text-sm sm:text-base">
+                  {shouldShowServiceLocationInfo && (
+                    <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/55 p-4">
+                      <div className="flex items-center gap-2 text-sm font-semibold">
+                        <MapPin size={15} className="text-[color:var(--gold)]" />
+                        Service location
+                      </div>
+                      {hasLinkedServiceLocation ? (
+                        <div className="mt-3 space-y-1.5 text-sm">
+                          {linkedServiceStreet && <div className="font-medium break-words">{linkedServiceStreet}</div>}
+                          {linkedServiceArea && <div className="rx-muted break-words">{linkedServiceArea}</div>}
+                        </div>
+                      ) : (
+                        <div className="rx-muted mt-3 text-sm">{linkedServiceLocationText}</div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg)]/55 p-4">
+                    <div className="text-sm font-semibold">Timeline</div>
+                    <div className="mt-3 space-y-2 text-sm">
+                      <div className="flex items-start gap-2">
+                        <CalendarClock size={15} className="mt-[2px] shrink-0 text-[color:var(--gold)]" />
+                        <div>
+                          <div className="rx-muted text-xs">Booking window</div>
+                          <div className="font-medium">{bookingWindowText}</div>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <Clock3 size={15} className="mt-[2px] shrink-0 text-[color:var(--gold)]" />
+                        <div>
+                          <div className="rx-muted text-xs">Record created</div>
+                          <div className="font-medium">{recordCreatedText}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </motion.div>
