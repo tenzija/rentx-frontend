@@ -31,6 +31,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { formatDateLabel, formatDateLabelFromUnix } from "@/lib/date-display";
 
 type Booking = {
   _id?: string;
@@ -146,15 +147,11 @@ function normalizeTokenId(value: unknown): string | null {
 }
 
 function formatEpoch(value?: number) {
-  if (!value || value <= 0) return "N/A";
-  return new Date(value * 1000).toLocaleString();
+  return formatDateLabelFromUnix(value);
 }
 
 function formatTimestamp(value?: string) {
-  if (!value) return "N/A";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.valueOf())) return "N/A";
-  return parsed.toLocaleString();
+  return formatDateLabel(value);
 }
 
 function formatTokenAmount(rawAmount?: string, decimals = 18) {
@@ -1380,10 +1377,14 @@ export default function NftDetailShell({ tokenId }: { tokenId: string }) {
                                     return parsed == null ? rawValue : serviceTypeLabel(parsed);
                                   })()
                                 : rawValue;
+                            const dateAwareValue =
+                              normalizedTraitType === "start" || normalizedTraitType === "end"
+                                ? formatDateLabelFromUnix(attr.value)
+                                : mappedServiceTypeValue;
                             const normalizedPriceValue =
                               normalizedTraitType === "price"
-                                ? formatTokenAmount(mappedServiceTypeValue, paymentDecimals)
-                                : mappedServiceTypeValue;
+                                ? formatTokenAmount(dateAwareValue, paymentDecimals)
+                                : dateAwareValue;
                             const valueWithSymbol =
                               normalizedTraitType === "price" && normalizedPriceValue !== "N/A" && paymentSymbol !== "N/A"
                                 ? `${normalizedPriceValue} ${paymentSymbol}`

@@ -23,6 +23,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { formatDateLabelFromUnix } from "@/lib/date-display";
 
 type ProfileTab = "me" | "bookings" | "nfts";
 type ProfileSidebarIconKey = ProfileTab;
@@ -224,8 +225,7 @@ function shortAddr(value?: string | null) {
 }
 
 function formatEpoch(value?: number) {
-  if (!value || value <= 0) return "N/A";
-  return new Date(value * 1000).toLocaleDateString();
+  return formatDateLabelFromUnix(value);
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -1634,6 +1634,8 @@ export default function ProfileShell({
                                                 if (amount === "N/A") return amount;
                                                 return paymentTokenLabel ? `${amount} ${paymentTokenLabel}` : amount;
                                               })()
+                                            : normalizedTraitType === "start" || normalizedTraitType === "end"
+                                            ? formatDateLabelFromUnix(attr.value)
                                             : rawValue;
 
                                         return (

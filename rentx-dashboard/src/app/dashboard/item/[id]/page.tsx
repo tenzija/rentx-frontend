@@ -5,6 +5,7 @@ import { ethers } from "ethers";
 
 import { isAuthedServer } from "@/lib/auth-server";
 import { CATALOG, TabKey } from "@/lib/catalog";
+import { formatDateLabel } from "@/lib/date-display";
 import ReserveWidget from "@/components/booking/ReserveWidget";
 import ServiceImageCarousel from "@/components/dashboard/ServiceImageCarousel";
 import ItemLocationMap from "@/components/dashboard/ItemLocationMap";
@@ -358,10 +359,7 @@ export default async function Page({
     : [demo ? demo.image : "/images/beograd.jpg"];
   const mapLocation = resolveMapLocation(id, svc);
   const geocodedAtLabel = (() => {
-    if (!svc?.geocodedAt) return "";
-    const date = new Date(svc.geocodedAt);
-    if (Number.isNaN(date.getTime())) return "";
-    return date.toLocaleString();
+    return formatDateLabel(svc?.geocodedAt, "");
   })();
   const overviewPills = svc
     ? ["Reserve on-chain", "Live token pricing", "Verified provider wallet", "Geocoded location ready"]
